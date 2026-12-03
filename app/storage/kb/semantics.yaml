@@ -1,0 +1,25 @@
+tasks:
+  ELASTIC_SCATTERING_TASK:
+    keywords: ["упругое", "elastic", "optical", "оптическ", "dσ", "dsigma", "угловое", "fitting", "s-matrix", "numerov"]
+    phrases: ["упругое рассеяние", "elastic scattering", "optical model", "угловое распределение"]
+  INELASTIC_SCATTERING_TASK:
+    keywords: ["неупругое", "inelastic", "excited state", "coupled channels"]
+    phrases: ["неупругое рассеяние", "inelastic scattering", "связанные каналы"]
+  FUSION_TASK:
+    keywords: ["fusion", "слияние", "синтез", "сверхтяж", "compound", "evaporation", "driving potential"]
+    phrases: ["составное ядро", "heavy ion fusion", "evaporation residues", "получение сверхтяжелого"]
+  Q_VALUE_TASK:
+    keywords: ["q-value", "q value", "энергетический выход", "threshold", "порог"]
+    phrases: ["энергия реакции", "энергетический баланс"]
+  DECAY_TASK:
+    keywords: ["decay", "распад", "half-life", "полураспад", "alpha decay", "fission"]
+    phrases: ["цепочка распада", "период полураспада"]
+  TRANSFER_TASK:
+    keywords: ["transfer", "передача", "dwba", "stripping", "pickup", "spectroscopic"]
+    phrases: ["реакция передачи", "transfer reaction"]
+  DATABASE_ANALYTICS_TASK:
+    keywords: ["ontology", "онтология", "datasetframe", "правила", "база знаний", "jsonl"]
+    phrases: ["аналитика базы", "состав базы знаний"]
+  PUBLICATION_TASK:
+    keywords: ["статья", "article", "publication", "doi", "pdf", "авторы"]
+    phrases: ["разобрать статью", "извлечь знания"]

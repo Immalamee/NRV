@@ -1,0 +1,13 @@
+{
+  "projectile": "n",
+  "target": "Fe-56",
+  "energy_mev": 5.0,
+  "dataset_id": null,
+  "fetch_exfor": true,
+  "import_exfor": true,
+  "max_systematics": 10,
+  "solver_mode": "fast",
+  "allow_demo": false,
+  "include_external": true,
+  "save": true
+}

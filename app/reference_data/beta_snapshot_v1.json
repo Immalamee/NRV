@@ -1,0 +1,225 @@
+{
+  "version": "AME2020_ENSDF_control_snapshot_20261012_v1",
+  "coverage": "12 mass entries; accessible daughter levels for Ti-51, Co-60, Cs-137, Na-22. Other nuclei use installed evaluated local data when available. This is a subset, not a complete ENSDF distribution.",
+  "sources": [
+    {
+      "name": "AME2020 mass.mas20",
+      "version": "3 Mar 2021",
+      "url": "https://www-nds.iaea.org/amdc/ame2020/mass_1.mas20.txt"
+    },
+    {
+      "name": "ENSDF Ti-51",
+      "version": "March 2016",
+      "url": "https://www.nndc.bnl.gov/ensnds/51/Ti/adopted.pdf"
+    },
+    {
+      "name": "ENSDF Co-60",
+      "version": "December 2012",
+      "url": "https://www.nndc.bnl.gov/ensnds/60/Co/adopted.pdf"
+    },
+    {
+      "name": "ENSDF Cs-137",
+      "version": "October 2006",
+      "url": "https://www.nndc.bnl.gov/ensnds/137/Cs/adopted.pdf"
+    },
+    {
+      "name": "ENSDF Na-22",
+      "version": "April 2015",
+      "url": "https://www.nndc.bnl.gov/ensnds/22/Na/adopted.pdf"
+    },
+    {
+      "name": "ENSDF V-51",
+      "version": "March 2016",
+      "url": "https://www.nndc.bnl.gov/ensnds/51/V/adopted.pdf"
+    },
+    {
+      "name": "ENSDF Ni-60",
+      "version": "December 2013 update",
+      "url": "https://www.nndc.bnl.gov/ensnds/60/Ni/adopted.pdf"
+    },
+    {
+      "name": "ENSDF Ba-137",
+      "version": "October 2006",
+      "url": "https://www.nndc.bnl.gov/ensnds/137/Ba/adopted.pdf"
+    },
+    {
+      "name": "ENSDF Ne-22",
+      "version": "April 2015",
+      "url": "https://www.nndc.bnl.gov/ensnds/22/Ne/adopted.pdf"
+    }
+  ],
+  "nuclides": {
+    "Ti-51": {
+      "mass_excess_kev": -49732.965,
+      "mass_source": "AME2020 3 Mar 2021",
+      "spin_parity": "3/2-",
+      "half_life_s": 345.59999999999997,
+      "ensdf_evaluation": "March 2016",
+      "level_source": "https://www.nndc.bnl.gov/ensnds/51/Ti/adopted.pdf"
+    },
+    "V-51": {
+      "mass_excess_kev": -52203.105,
+      "mass_source": "AME2020 3 Mar 2021",
+      "spin_parity": "7/2-",
+      "levels": [
+        {
+          "energy_keV": 0,
+          "jpi": "7/2-"
+        },
+        {
+          "energy_keV": 320.0835,
+          "jpi": "5/2-"
+        },
+        {
+          "energy_keV": 470,
+          "jpi": null
+        },
+        {
+          "energy_keV": 928.64,
+          "jpi": "3/2-"
+        },
+        {
+          "energy_keV": 1010,
+          "jpi": null
+        },
+        {
+          "energy_keV": 1190,
+          "jpi": null
+        },
+        {
+          "energy_keV": 1609.236,
+          "jpi": "11/2-"
+        },
+        {
+          "energy_keV": 1813.249,
+          "jpi": "9/2-"
+        },
+        {
+          "energy_keV": 1910,
+          "jpi": null
+        },
+        {
+          "energy_keV": 2410.75,
+          "jpi": "3/2-"
+        }
+      ],
+      "levels_scope": "adopted levels in accessible Q window; tentative unassigned levels retained",
+      "ensdf_evaluation": "March 2016",
+      "level_source": "https://www.nndc.bnl.gov/ensnds/51/V/adopted.pdf"
+    },
+    "Sc-51": {
+      "mass_excess_kev": -43250.353,
+      "mass_source": "AME2020 3 Mar 2021"
+    },
+    "Co-60": {
+      "mass_excess_kev": -61650.437,
+      "mass_source": "AME2020 3 Mar 2021",
+      "spin_parity": "5+",
+      "half_life_s": 166344192.0,
+      "ensdf_evaluation": "December 2012",
+      "level_source": "https://www.nndc.bnl.gov/ensnds/60/Co/adopted.pdf"
+    },
+    "Ni-60": {
+      "mass_excess_kev": -64473.243,
+      "mass_source": "AME2020 3 Mar 2021",
+      "spin_parity": "0+",
+      "levels": [
+        {
+          "energy_keV": 0,
+          "jpi": "0+"
+        },
+        {
+          "energy_keV": 1332.514,
+          "jpi": "2+"
+        },
+        {
+          "energy_keV": 2158.632,
+          "jpi": "2+"
+        },
+        {
+          "energy_keV": 2284.8,
+          "jpi": "0+"
+        },
+        {
+          "energy_keV": 2505.753,
+          "jpi": "4+"
+        },
+        {
+          "energy_keV": 2626.06,
+          "jpi": "3+"
+        }
+      ],
+      "levels_scope": "adopted levels in accessible Q window; tentative unassigned levels retained",
+      "ensdf_evaluation": "December 2013 update",
+      "level_source": "https://www.nndc.bnl.gov/ensnds/60/Ni/adopted.pdf"
+    },
+    "Fe-60": {
+      "mass_excess_kev": -61413.174,
+      "mass_source": "AME2020 3 Mar 2021"
+    },
+    "Cs-137": {
+      "mass_excess_kev": -86545.772,
+      "mass_source": "AME2020 3 Mar 2021",
+      "spin_parity": "7/2+",
+      "half_life_s": 949232336.4864,
+      "ensdf_evaluation": "October 2006",
+      "level_source": "https://www.nndc.bnl.gov/ensnds/137/Cs/adopted.pdf"
+    },
+    "Ba-137": {
+      "mass_excess_kev": -87721.401,
+      "mass_source": "AME2020 3 Mar 2021",
+      "spin_parity": "3/2+",
+      "levels": [
+        {
+          "energy_keV": 0,
+          "jpi": "3/2+"
+        },
+        {
+          "energy_keV": 283.54,
+          "jpi": "1/2+"
+        },
+        {
+          "energy_keV": 661.659,
+          "jpi": "11/2-"
+        }
+      ],
+      "levels_scope": "adopted levels in accessible Q window; tentative unassigned levels retained",
+      "ensdf_evaluation": "October 2006",
+      "level_source": "https://www.nndc.bnl.gov/ensnds/137/Ba/adopted.pdf"
+    },
+    "Xe-137": {
+      "mass_excess_kev": -82383.414,
+      "mass_source": "AME2020 3 Mar 2021"
+    },
+    "Na-22": {
+      "mass_excess_kev": -5181.391,
+      "mass_source": "AME2020 3 Mar 2021",
+      "spin_parity": "3+",
+      "half_life_s": 82104810.274944,
+      "ensdf_evaluation": "April 2015",
+      "level_source": "https://www.nndc.bnl.gov/ensnds/22/Na/adopted.pdf"
+    },
+    "Ne-22": {
+      "mass_excess_kev": -8024.716,
+      "mass_source": "AME2020 3 Mar 2021",
+      "spin_parity": "0+",
+      "levels": [
+        {
+          "energy_keV": 0,
+          "jpi": "0+"
+        },
+        {
+          "energy_keV": 1274.537,
+          "jpi": "2+"
+        }
+      ],
+      "levels_scope": "adopted levels in accessible Q window; tentative unassigned levels retained",
+      "ensdf_evaluation": "April 2015",
+      "level_source": "https://www.nndc.bnl.gov/ensnds/22/Ne/adopted.pdf"
+    },
+    "Mg-22": {
+      "mass_excess_kev": -399.986,
+      "mass_source": "AME2020 3 Mar 2021"
+    }
+  }
+}

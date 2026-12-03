@@ -1,0 +1,254 @@
+const assert = require('node:assert/strict');
+const { chromium } = require(process.env.NRV_PLAYWRIGHT_MODULE || 'playwright');
+
+async function main() {
+  const base = process.env.NRV_UI_TEST_URL;
+  assert.ok(base, 'Point NRV_UI_TEST_URL at an isolated NRV instance.');
+  const browser = await chromium.launch({ headless: true, channel: 'msedge' });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1080 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(base);
+    await page.waitForFunction(() => !!document.querySelector('#fitChecks input'));
+    await page.evaluate(() => showPage('optical'));
+    assert.equal(await page.locator('#solverMode').inputValue(), 'nrv_original');
+    assert.equal(await page.locator('#optical #sourceMode').inputValue(), 'auto');
+    assert.deepEqual(await page.locator('#solverMode option').evaluateAll(items => items.map(x => x.value)),
+      ['nrv_original', 'numerov']);
+    const selector = page.locator('#solverMode');
+    const extra = page.locator('.es-extras');
+    const solverPanel = page.locator('.es-solver-panel');
+    const datasetPanel = page.locator('.es-dataset-panel');
+    const placeholder = solverPanel.locator('#yourSolver');
+    assert.equal(await selector.count(), 1);
+    assert.equal(await extra.locator('#solverMode').count(), 0);
+    assert.ok(await placeholder.isDisabled());
+    assert.equal(await placeholder.getAttribute('aria-describedby'), 'yourSolverStatus');
+    for (const locale of ['en','ru']) {
+      await page.evaluate(locale => { if (state.lang !== locale) toggleLanguage(); }, locale);
+      assert.equal(await placeholder.innerText(), locale === 'ru' ? 'Ваш решатель' : 'Your Solver');
+      for (const [width,height] of [[1440,900],[1366,768],[390,844]]) {
+        await page.setViewportSize({width,height});
+        assert.ok(await selector.isVisible());
+        const datasetBox = await datasetPanel.boundingBox();
+        const solverBox = await solverPanel.boundingBox();
+        assert.equal(solverBox.x, datasetBox.x);
+        assert.equal(solverBox.width, datasetBox.width);
+        assert.ok(solverBox.y >= datasetBox.y + datasetBox.height);
+        assert.ok(solverBox.x + solverBox.width <= width);
+        assert.ok(await solverPanel.evaluate(panel => panel.scrollWidth <= panel.clientWidth + 1));
+        await extra.locator('summary').first().click();
+        const expandedDataset = await datasetPanel.boundingBox();
+        const expandedSolver = await solverPanel.boundingBox();
+        assert.equal(expandedSolver.x, expandedDataset.x);
+        assert.ok(expandedSolver.y >= expandedDataset.y + expandedDataset.height);
+        await extra.locator('summary').first().click();
+      }
+    }
+    await page.evaluate(() => { if (state.lang !== 'en') toggleLanguage(); });
+    await page.setViewportSize({width:1440,height:1080});
+    assert.equal(await page.locator('#optical .es-dataset-track').count(), 0);
+    const spinStyle = await page.locator('.es-spin, .es-spin-orbit').evaluateAll(panels =>
+      panels.map(panel => {
+        const style = getComputedStyle(panel);
+        return [style.backgroundColor, style.borderTopColor];
+      }));
+    assert.equal(spinStyle.length, 2);
+    assert.deepEqual(spinStyle[0], spinStyle[1]);
+    const drift = page.locator('.fit-panel #fitDrift');
+    const limitDrift = page.locator('.fit-panel #fitLimitDrift');
+    assert.ok(await drift.isDisabled());
+    await limitDrift.check();
+    assert.ok(await drift.isEnabled());
+    await drift.fill('0.15');
+    assert.equal(await page.locator('#optical button[onclick="runOMPWorkflow(true)"]').count(), 1);
+
+    const submitted = page.waitForResponse(r => r.url().endsWith('/api/jobs') && r.request().method() === 'POST');
+    await page.locator('button[onclick="runOptical(false)"]').click();
+    const job = await (await submitted).json();
+    await page.waitForFunction(() => state.opticalResult?.backend_id === 'nrv_original');
+    const result = await page.evaluate(() => state.opticalResult);
+    assert.ok(result.series.total_mb_sr.length > 30);
+    assert.equal(result.solver_meta.native_calls[0].parent_job_id, job.id);
+    assert.match(await page.locator('#opticalSummary').innerText(), /NRV1 \(OpticMod\)/);
+    assert.equal(await page.locator('#opticalCrossChart').count(), 1);
+    assert.equal(await page.locator('#opticalPotentialChart').count(), 1);
+
+    const input = result.input;
+    const frame = await page.request.post(new URL('/api/kb/datasets', base).href, {
+      data: {
+        source: 'manual',
+        frame: {
+          title: 'Isolated NRV1 UI verification',
+          projectile: input.projectile, target: input.target,
+          energy_mev: input.energy_mev, energy_frame: input.energy_frame,
+          observable: 'absolute_mb_sr',
+          points: result.series.angles_deg.map((angle, i) => ({
+            angle_deg: angle, value: result.series.total_mb_sr[i],
+            uncertainty: result.series.total_mb_sr[i] * 0.04,
+          })),
+        },
+      },
+    });
+    assert.ok(frame.ok(), await frame.text());
+    const dataset = (await frame.json()).record;
+    await page.evaluate(() => refreshDatasetSelector());
+    await page.locator('#wsDataset').selectOption(dataset.id);
+    assert.equal(await page.locator('#wsDataset').inputValue(), dataset.id);
+    await datasetPanel.getByRole('button').click();
+    assert.equal(await page.locator('#wsDataset').inputValue(), '');
+    await page.evaluate(async dataset => {
+      await refreshDatasetSelector();
+      setCurrentDatasetLocal(dataset, { syncSystem: true });
+      document.getElementById('fitSteps').value = '8';
+      document.getElementById('fitPhysicalBounds').checked = false;
+      setFitPreset('central2');
+      updateScientificFitAvailability();
+    }, dataset);
+    const fitSubmitted = page.waitForResponse(r => r.url().endsWith('/api/jobs') && r.request().method() === 'POST');
+    await page.locator('button[onclick="runOptical(true)"]').click();
+    const fitResponse = await fitSubmitted;
+    const fitPayload = fitResponse.request().postDataJSON().payload;
+    assert.equal(fitPayload.fit_engine, 'nrv_legacy');
+    assert.equal(fitPayload.fit_limit_parameter_drift, true);
+    assert.equal(fitPayload.fit_max_relative_change, 0.15);
+    const fitJob = await fitResponse.json();
+    await page.waitForFunction(() => state.opticalResult?.fit?.native_trials?.length > 0, null, { timeout: 60000 });
+    const fit = await page.evaluate(() => state.opticalResult);
+    assert.equal(fit.backend_id, 'nrv_original');
+    assert.equal(fit.solver_meta_after.native_calls[0].parent_job_id, fitJob.id);
+
+    const engine = page.locator('.es-extras #fitEngine');
+    assert.equal(await engine.inputValue(), 'nrv_legacy');
+    await extra.locator('summary').first().click();
+    await page.locator('#sourceMode').selectOption('manual');
+    const startComparison = async autoFit => {
+      const submitted = page.waitForResponse(r => r.url().endsWith('/api/jobs') && r.request().method() === 'POST');
+      await page.locator(`.es-top-controls [onclick="runOMPWorkflow(${autoFit})"]`).click();
+      const response = await submitted;
+      assert.ok(response.ok(), await response.text());
+      const request = response.request().postDataJSON();
+      assert.equal(request.kind, 'optical_workflow');
+      assert.equal(request.payload.auto_fit, autoFit);
+      assert.equal(request.payload.fit_engine, await engine.inputValue());
+      assert.equal(request.payload.limit_parameter_drift, true);
+      assert.equal(request.payload.max_parameter_change, 0.15);
+      return (await response.json()).id;
+    };
+    const comparisonJob = await startComparison(false);
+    await page.waitForFunction(() => !state.activeOpticalJob && state.workflow?.status === 'completed');
+    const comparison = await (await page.request.get(`${base}/api/jobs/${comparisonJob}`)).json();
+    assert.ok(comparison.result.screening.length);
+    const workflowId = comparison.result.workflow_id;
+    await page.locator('[data-page="trace"]').click();
+    await page.locator(`#savedWorkflow option[value="${workflowId}"]`).waitFor({state:'attached'});
+    await page.locator('#savedWorkflow').selectOption(workflowId);
+    await page.waitForFunction(id => state.workflow?.workflow_id === id, workflowId);
+    await page.locator('[data-page="optical"]').click();
+    const adaptiveJob = await startComparison(true);
+    await page.waitForFunction(() => !state.activeOpticalJob && state.workflow?.status === 'completed', null, {timeout:120000});
+    const adaptive = await (await page.request.get(`${base}/api/jobs/${adaptiveJob}`)).json();
+    assert.ok(adaptive.result.result.intermediate_results.fit_trials.length);
+    assert.equal(adaptive.result.inputs.fit_engine, 'nrv_legacy');
+    const legacyTrial = adaptive.result.fit_trials.find(trial => trial.calculation?.fit?.native_summary_after);
+    assert.ok(legacyTrial, JSON.stringify(adaptive.result.fit_trials.map(trial => trial.error)));
+    const cancelComparison = async () => {
+      const id = await startComparison(true);
+      await page.locator('#opticalSummary [onclick="cancelOpticalJob()"]').click();
+      await page.waitForFunction(() => !state.activeOpticalJob);
+      await page.waitForFunction(async jobId => {
+        const response = await fetch(`/api/jobs/${jobId}?summary=true`);
+        if (!response.ok) return false;
+        const job = await response.json();
+        if (job.status === 'completed' || job.status === 'failed') {
+          throw new Error(`Expected cancellation, got ${job.status}`);
+        }
+        return job.status === 'cancelled';
+      }, id, { polling: 250 });
+      const stopped = await (await page.request.get(`${base}/api/jobs/${id}`)).json();
+      assert.equal(stopped.result, null);
+    };
+    await cancelComparison();
+    await engine.selectOption('nrv_ai');
+    const aiFitSubmitted = page.waitForResponse(r => r.url().endsWith('/api/jobs') && r.request().method() === 'POST');
+    await page.locator('button[onclick="runOptical(true)"]').click();
+    const aiFitResponse = await aiFitSubmitted;
+    assert.equal(aiFitResponse.request().postDataJSON().payload.fit_engine, 'nrv_ai');
+    await page.waitForFunction(() => state.opticalResult?.fit_engine === 'nrv_ai' && !state.activeOpticalJob);
+    const aiAdaptiveJob = await startComparison(true);
+    await page.waitForFunction(() => !state.activeOpticalJob && state.workflow?.status === 'completed', null, {timeout:120000});
+    const aiAdaptive = await (await page.request.get(`${base}/api/jobs/${aiAdaptiveJob}`)).json();
+    assert.equal(aiAdaptive.result.inputs.fit_engine, 'nrv_ai');
+    assert.ok(aiAdaptive.result.fit_trials.some(trial => trial.calculation?.fit?.native_trials?.length > 1));
+    await cancelComparison();
+
+    await selector.selectOption('numerov');
+    assert.ok(await page.locator('button[onclick="runOptical(true)"]').isEnabled());
+    const numerovRequest = page.waitForResponse(r => r.url().endsWith('/api/jobs') && r.request().method() === 'POST');
+    await page.locator('button[onclick="runOptical(false)"]').click();
+    const numerovResponse = await numerovRequest;
+    assert.equal(numerovResponse.request().postDataJSON().payload.solver_mode, 'numerov');
+    const numerovJob = (await numerovResponse.json()).id;
+    await page.waitForFunction(() => state.opticalResult?.input?.solver_mode === 'numerov' && !state.activeOpticalJob);
+    await engine.selectOption('nrv_legacy');
+    assert.ok(await page.locator('button[onclick="runOptical(true)"]').isDisabled());
+    assert.ok(await page.locator('button[onclick="runOMPWorkflow(true)"]').isDisabled());
+    assert.ok(await page.locator('button[onclick="runOMPWorkflow(false)"]').isEnabled());
+    await engine.selectOption('nrv_ai');
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector('#solverMode')?.value === 'numerov');
+    assert.equal(await engine.inputValue(), 'nrv_ai');
+    await page.evaluate(() => localStorage.setItem('nrv.solver.solverMode','fast'));
+    await page.reload();
+    await page.waitForFunction(() => localStorage.getItem('nrv.solver.solverMode') === 'nrv_original');
+    await page.evaluate(() => showPage('optical'));
+    assert.equal(await selector.inputValue(), 'nrv_original');
+    for (const mode of ['numerov','fast']) {
+      const snapshot = {
+        workspace: {projectile:input.projectile,target:input.target,energy_mev:input.energy_mev,energy_frame:input.energy_frame},
+        optical_parameters: {solver_mode:mode,v0:104},
+      };
+      await page.locator('#workspaceFile').setInputFiles({
+        name: 'workspace.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(snapshot)),
+      });
+      await page.waitForFunction(mode => {
+        const toast = document.querySelector('#toast')?.textContent || '';
+        return toast.includes('Workspace') &&
+          document.querySelector('#solverMode')?.value === (mode === 'fast' ? 'nrv_original' : mode) &&
+          (mode !== 'fast' || toast.includes('Fast screening'));
+      }, mode);
+      assert.equal(await selector.inputValue(), mode === 'fast' ? 'nrv_original' : mode);
+      assert.equal(await page.locator('#v0').inputValue(), '104');
+    }
+    assert.match(await page.locator('#toast').innerText(), /Fast screening.*NRV1/i);
+    const archiveResponse = await page.request.post(`${base}/api/optical/workflow`, {data: {
+      projectile:input.projectile,target:input.target,energy_mev:input.energy_mev,energy_frame:input.energy_frame,
+      solver_mode:'fast',source_mode:'manual',auto_fit:false,
+    }});
+    assert.ok(archiveResponse.ok(), await archiveResponse.text());
+    const archive = await archiveResponse.json();
+    await page.locator('[data-page="trace"]').click();
+    await page.locator(`#savedWorkflow option[value="${archive.workflow_id}"]`).waitFor({state:'attached'});
+    await page.locator('#savedWorkflow').selectOption(archive.workflow_id);
+    await page.waitForFunction(id => state.workflow?.workflow_id === id, archive.workflow_id);
+    assert.equal(await page.evaluate(() => state.workflow.inputs.solver_mode), 'fast');
+    await page.evaluate(() => { consumeWorkflow(state.workflow); showPage('optical'); });
+    assert.match(await page.locator('#opticalSummary').innerText(), /Fast screening/i);
+    assert.equal(await selector.inputValue(), 'nrv_original');
+    const postArchive = page.waitForResponse(r => r.url().endsWith('/api/jobs') && r.request().method() === 'POST');
+    await page.locator('button[onclick="runOptical(false)"]').click();
+    const postArchiveResponse = await postArchive;
+    assert.equal(postArchiveResponse.request().postDataJSON().payload.solver_mode, 'nrv_original');
+    const postArchiveJob = (await postArchiveResponse.json()).id;
+    await page.waitForFunction(() => state.opticalResult?.backend_id === 'nrv_original' && !state.activeOpticalJob);
+    assert.deepEqual(errors, []);
+    console.log(JSON.stringify({ job: job.id, fitJob: fitJob.id, adaptiveJob, aiAdaptiveJob, numerovJob, postArchiveJob,
+      archive: archive.workflow_id, fitTrials: fit.fit.native_trials.length,
+      points: result.series.total_mb_sr.length, pageErrors: errors }));
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });

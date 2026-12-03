@@ -1,0 +1,21 @@
+{
+  "id": "my-physics-calculator",
+  "name": "My physics calculator",
+  "version": "1.0",
+  "description": "Example manifest for a trusted external NRV calculation executable.",
+  "executable": "calculator.exe",
+  "args": [
+    "{input}",
+    "{output}"
+  ],
+  "input": {
+    "mode": "json_file",
+    "filename": "input.json"
+  },
+  "output": {
+    "mode": "json_file",
+    "filename": "output.json"
+  },
+  "timeout_seconds": 120,
+  "environment_allowlist": []
+}

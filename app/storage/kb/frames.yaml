@@ -1,0 +1,55 @@
+frames:
+  ELASTIC_SCATTERING_TASK:
+    title: "Упругое рассеяние"
+    recommended_modules: ["Nuclear Properties", "EXFOR", "DatasetFrame", "Optical Model", "Folding M3Y", "Fitting", "Legacy Validation"]
+    required_inputs: ["projectile", "target", "beam_energy", "experimental_angular_distribution"]
+    outputs: ["dσ/dΩ", "σ_elastic", "σ_reaction", "OMP parameters", "χ²", "validation report"]
+    explanation: "Система строит угловое распределение, подбирает параметры потенциала и сравнивает расчёт с экспериментом."
+  INELASTIC_SCATTERING_TASK:
+    title: "Неупругое рассеяние"
+    recommended_modules: ["Nuclear Properties", "EXFOR", "Coupled Channels", "DWBA"]
+    required_inputs: ["projectile", "target", "beam_energy", "excited_state"]
+    outputs: ["inelastic angular distribution", "transition strength"]
+    explanation: "Для неупругого канала требуется описание возбуждённого состояния и модель связанных каналов/DWBA."
+  FUSION_TASK:
+    title: "Слияние ядер"
+    recommended_modules: ["Nuclear Properties", "Q-value", "Fusion Screening", "Driving Potential", "Evaporation Residues", "Publications"]
+    required_inputs: ["projectile", "target", "beam_energy", "mass_data"]
+    outputs: ["compound nucleus", "Q-value estimate", "Coulomb barrier", "survival route"]
+    explanation: "Строится составное ядро, оценивается энергетика и формируется маршрут дальнейшего расчёта fusion."
+  Q_VALUE_TASK:
+    title: "Q-value"
+    recommended_modules: ["Nuclear Properties", "Mass Data", "Q-value Calculator"]
+    required_inputs: ["reactants", "products", "evaluated masses"]
+    outputs: ["Q-value", "threshold", "conservation checks"]
+    explanation: "Точный Q-value требует evaluated mass table; без неё доступна только screening-оценка."
+  DECAY_TASK:
+    title: "Распад"
+    recommended_modules: ["Nuclear Properties", "Decay Chains", "Publications"]
+    required_inputs: ["parent nucleus", "decay channel"]
+    outputs: ["daughter nucleus", "energy balance", "decay route"]
+    explanation: "Определяются дочерние ядра и проверяется энергетическая допустимость канала."
+  TRANSFER_TASK:
+    title: "Реакция передачи"
+    recommended_modules: ["Nuclear Properties", "EXFOR", "DWBA", "DatasetFrame"]
+    required_inputs: ["projectile", "target", "ejectile", "residual", "beam_energy"]
+    outputs: ["angular distribution", "spectroscopic factor", "model applicability"]
+    explanation: "Для transfer-задачи требуется явный канал и DWBA/родственная модель."
+  DATABASE_ANALYTICS_TASK:
+    title: "Аналитика базы знаний"
+    recommended_modules: ["Ontology", "Frames", "Decision Graph", "Rules", "DatasetFrame"]
+    required_inputs: []
+    outputs: ["KB overview", "matched rules", "data gaps"]
+    explanation: "Запрос относится к структуре и наполнению SQL-free базы знаний."
+  PUBLICATION_TASK:
+    title: "Публикации и извлечение знаний"
+    recommended_modules: ["Article Agent", "Local LLM", "Rule Review", "Knowledge Frames"]
+    required_inputs: ["article text or PDF"]
+    outputs: ["publication card", "rules", "knowledge frame", "dataset candidates"]
+    explanation: "Статья разбирается локальным агентом, после чего результаты требуют экспертного принятия."
+  OUT_OF_SCOPE:
+    title: "Вне области NRV"
+    recommended_modules: []
+    required_inputs: []
+    outputs: ["clarification request"]
+    explanation: "В запросе не обнаружены признаки предметной области NRV."

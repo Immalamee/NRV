@@ -1,0 +1,20 @@
+{
+  "id": "echo-json-example",
+  "name": "Echo JSON example",
+  "version": "1.0",
+  "description": "Reference contract for a trusted external calculation module.",
+  "executable": "run.bat",
+  "args": [
+    "{input}",
+    "{output}"
+  ],
+  "input": {
+    "mode": "json_file",
+    "filename": "input.json"
+  },
+  "output": {
+    "mode": "json_file",
+    "filename": "output.json"
+  },
+  "timeout_seconds": 30
+}

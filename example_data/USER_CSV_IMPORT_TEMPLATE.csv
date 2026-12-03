@@ -1,0 +1,15 @@
+# title: User angular distribution example
+# projectile: Li-7
+# target: Li-6
+# energy_mev: 42
+# energy_frame: lab
+# angle_frame: cm
+# observable: differential_cross_section
+# unit: mb/sr
+# comment: Synthetic values only; replace them with measured data.
+theta_deg,value,uncertainty
+10,100,5
+20,55,3
+30,30,2
+40,16,1.2
+50,9,0.8

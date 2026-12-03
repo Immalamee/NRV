@@ -1,0 +1,26 @@
+{
+  "source": "TUNL",
+  "notation": "C-12",
+  "version": "2017KE05; Table 12.13; NRV extract v1",
+  "source_url": "https://nucldata.tunl.duke.edu/nucldata/HTML/A=12/12_13_2017.pdf",
+  "source_sha256": "f24d1df603869579b2de604ea726e5de65b766985f8b07724d6dfa66a3c61727",
+  "coverage": "Selected first three levels only; full evaluation remains in source PDF",
+  "levels": [
+    {
+      "energy_keV": 0.0,
+      "uncertainty_keV": null,
+      "jpi": "0+",
+      "stable": true
+    },
+    {
+      "energy_keV": 4439.82,
+      "uncertainty_keV": 0.21,
+      "jpi": "2+"
+    },
+    {
+      "energy_keV": 7654.07,
+      "uncertainty_keV": 0.19,
+      "jpi": "0+"
+    }
+  ]
+}

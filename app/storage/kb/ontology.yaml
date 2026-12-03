@@ -1,0 +1,39 @@
+classes:
+  Nucleus:
+    description: "Нуклид с Z, A, N и оценочными/справочными свойствами."
+  Reaction:
+    description: "Ядерная реакция с projectile, target, channel, residual и observables."
+  PhysicsTask:
+    children:
+      - ELASTIC_SCATTERING_TASK
+      - INELASTIC_SCATTERING_TASK
+      - FUSION_TASK
+      - Q_VALUE_TASK
+      - DECAY_TASK
+      - TRANSFER_TASK
+      - DATABASE_ANALYTICS_TASK
+      - PUBLICATION_TASK
+  PhysicsModel:
+    children:
+      - OpticalModel
+      - FoldingM3Y
+      - DWBA
+      - CoupledChannels
+      - FusionScreening
+  DatasetFrame:
+    description: "SQL-free фрейм набора данных: реакция, энергия, observable, точки и источник."
+  Publication:
+    description: "Публикация и извлечённые из неё знания."
+  ExpertRule:
+    description: "Проверяемое экспертное правило с evidence и confidence."
+  AgentRun:
+    description: "Трасса решения: маршрутизация, поиск данных, выбор модели, расчёт, объяснение."
+relations:
+  has_projectile: [Reaction, Nucleus]
+  has_target: [Reaction, Nucleus]
+  has_product: [Reaction, Nucleus]
+  uses_model: [PhysicsTask, PhysicsModel]
+  supported_by: [PhysicsTask, DatasetFrame]
+  extracted_from: [ExpertRule, Publication]
+  produces: [PhysicsModel, DatasetFrame]
+  explained_by: [AgentRun, ExpertRule]

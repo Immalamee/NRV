@@ -1,0 +1,11 @@
+{
+  "projectile": "He-3",
+  "target": "C-14",
+  "energy_mev": 72.0,
+  "energy_frame": "lab",
+  "parameters": {
+    "v0": 112.382,
+    "r0": 0.435,
+    "a": 0.86
+  }
+}

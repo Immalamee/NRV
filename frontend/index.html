@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>NRV — Nuclear Reactions Vision</title>
+<link href="/static/styles.css" rel="stylesheet"/>
+<link href="/static/chart-navigation.css" rel="stylesheet"/>
+<link id="hubMathStyles" href="/static/vendor/katex-0.19.1/katex.min.css" rel="stylesheet"/>
+<link href="/static/hub-chat.css" rel="stylesheet"/>
+<link href="/static/nuclide-panel.css" rel="stylesheet"/>
+<link href="/static/elastic-template.css" rel="stylesheet"/>
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar">
+<div class="brand"><b>NRV</b></div>
+<nav id="tabs">
+<button data-i18n="nav_experiments" data-page="experiments">Experiments</button>
+<button data-i18n="nav_optical" data-page="optical">Elastic Scattering</button>
+<button data-i18n="nav_trace" data-page="trace">Calculation history</button>
+<button data-i18n="nav_modules" data-page="modules">Modules</button>
+<button data-i18n="nav_knowledge" data-page="knowledge">Knowledge</button>
+</nav>
+<div class="sidebar-current">
+<span data-i18n="current_calculation">Current calculation</span>
+<b id="sidebarSystem">He-3 + C-14</b>
+<small id="sidebarDataset">No dataset selected</small>
+</div>
+<div class="sidebar-footer">
+<button class="ghost" id="langBtn" onclick="toggleLanguage()">RU</button>
+<span class="status" data-i18n="checking" id="health">checking…</span>
+</div>
+</aside>
+<div class="app-content">
+<main>
+<section class="page" id="experiments">
+<div class="panel search-row">
+<div class="panel-head"><h2 data-i18n="experimental_search">Experimental-data search</h2></div>
+<div class="inline">
+<label><span data-i18n="projectile">Projectile</span><span class="input-with-picker"><input id="expProjectile" value="He-3"/><button class="icon" type="button" onclick="openNuclideChooser('projectile','expProjectile')" title="Choose isotope">▦</button></span></label>
+<label><span data-i18n="target">Target</span><span class="input-with-picker"><input id="expTarget" value="C-14"/><button class="icon" type="button" onclick="openNuclideChooser('target','expTarget')" title="Choose isotope">▦</button></span></label>
+<label><span data-i18n="energy">E lab, MeV</span><input id="expEnergy" step="any" type="number" value="72"/></label>
+<label><span data-i18n="csv_angle_frame">CSV angle frame</span><select id="expAngleFrame"><option value="cm">c.m.</option><option value="lab">lab</option></select></label>
+<label><span data-i18n="csv_value_frame">CSV cross-section frame</span><select id="expValueFrame"><option value="cm">c.m.</option><option value="lab">lab</option></select></label>
+<button class="accent" data-i18n="search" onclick="searchExperiments()">Search</button>
+<button data-i18n="local_data" onclick="loadLocalExperiments()">Local data</button>
+<input accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" hidden id="experimentCsvFile" onchange="uploadExperimentCsv(event)" type="file"/>
+<button data-i18n="import_csv" onclick="$('experimentCsvFile').click()">Import CSV/TSV</button>
+<button data-i18n="use_system" onclick="useExperimentSearchSystem()">Use this system</button>
+</div>
+<div class="toolbar tight">
+<label><span data-i18n="presentation_case">Presentation case</span><select id="presentationCase"><option value="" data-i18n="choose_case">Choose case</option></select></label><button type="button" onclick="loadPresentationCase()" data-i18n="load_case">Load instantly</button><span id="presentationCaseStatus" role="status"></span></div>
+</div>
+<div class="experiment-layout">
+<article class="panel list-panel"><div class="panel-head"><h3 data-i18n="matches">Matches</h3><span class="pill" id="experimentCount">0</span></div><div class="selection-list" id="experimentList"></div></article>
+<article class="panel experiment-main">
+<div class="detail-head experiment-detail-head"><div id="experimentHeader"><h2 data-i18n="select_dataset">Select a dataset</h2></div><button class="small data-download-button" id="experimentDownloadBtn" data-i18n="download_data" onclick="downloadExperimentData()" disabled>Download data</button></div>
+<div class="chart tall" id="experimentChart"></div>
+<div class="dataset-quality" id="experimentQuality"></div>
+<div class="metadata-grid" id="experimentMeta"></div>
+<div class="toolbar experiment-actions"><button class="accent" id="useExperimentBtn" data-i18n="use_for_calculation" onclick="selectCurrentExperiment(false)">Use for calculation</button><button id="useExperimentOpenBtn" data-i18n="use_and_open_calculator" onclick="selectCurrentExperiment(true)">Use and open optical model</button></div>
+</article>
+<article class="panel table-panel"><div class="panel-head"><h3 data-i18n="data_points">Data points</h3><span class="pill" id="uncertaintyCoverage">σ —</span></div><div class="table-wrap"><table><thead><tr><th data-i18n="theta_cm_deg">θ c.m., deg</th><th data-i18n="theta_source_deg">θ source</th><th data-i18n="value">Value</th><th data-i18n="uncertainty_percent">±, %</th></tr></thead><tbody id="pointTable"></tbody></table></div></article>
+</div>
+</section>
+<section class="page" id="optical">
+<div class="elastic-config-bar">
+<div class="reaction-fields">
+<label><span data-i18n="projectile">Projectile</span><input id="wsProjectile" value="He-3"/><button class="icon" type="button" onclick="openNuclideChooser('projectile')" title="Choose isotope">▦</button></label>
+<span class="reaction-plus">+</span>
+<label><span data-i18n="target">Target</span><input id="wsTarget" value="C-14"/><button class="icon" type="button" onclick="openNuclideChooser('target')" title="Choose isotope">▦</button></label>
+<label><span data-i18n="energy">Energy, MeV</span><input id="wsEnergy" step="any" type="number" value="72"/></label>
+<label><span data-i18n="energy_frame">Frame</span><select id="wsEnergyFrame"><option value="lab">lab</option><option value="cm">c.m.</option><option value="per_nucleon">E/A</option></select></label>
+</div>
+<div class="dataset-field">
+<label><span data-i18n="dataset">Dataset</span><select id="wsDataset"><option data-i18n="none" value="">None</option></select></label>
+<button class="small" type="button" onclick="clearWorkspaceDataset()" data-i18n="clear">Clear</button>
+</div>
+<label><span data-i18n="solver">Solver</span><select id="solverMode"><option value="nrv_original">NRV1 (OpticMod)</option><option data-i18n="numerov" value="numerov">Numerov</option></select></label>
+<button type="button" disabled id="yourSolver" aria-describedby="yourSolverStatus" data-i18n="your_solver">Your Solver</button>
+<small id="yourSolverStatus" data-i18n="your_solver_status">Coming soon</small>
+<div class="toolbar tight workspace-file-actions"><button type="button" onclick="loadSample()" data-i18n="sample">Sample</button><button type="button" onclick="openWorkspaceFile()" data-i18n="open">Open</button><button type="button" onclick="saveWorkspaceFile()" data-i18n="save">Save</button><button type="button" onclick="applyWorkspace()" data-i18n="apply">Apply</button></div><span class="visually-hidden" id="workspaceHint"></span>
+<input accept="application/json,.json" hidden id="workspaceFile" onchange="loadWorkspaceFile(event)" type="file"/>
+</div>
+<div class="elastic-action-row">
+<section class="elastic-omp-actions panel">
+<div class="elastic-omp-title" data-i18n="global_omp">Global OMP</div>
+<button type="button" onclick="openGlobalOMP()" data-i18n="view_global_omp">View Global OMP</button>
+<div class="elastic-omp-buttons"><button type="button" onclick="runOMPWorkflow(false)" data-i18n="compare_omp">Compare OMP</button><button type="button" onclick="runOMPWorkflow(true)" data-i18n="auto_workflow">Compare OMP and fit</button></div>
+</section>
+<button class="accent elastic-calculate" type="button" onclick="runOptical(false)" data-i18n="calculate_no_fit">Calculate</button>
+</div>
+<div class="elastic-channel-head">
+<div><span class="eyebrow" data-i18n="elastic_channel">Elastic scattering channel</span><h1 data-i18n="elastic_title">Elastic scattering</h1><p class="muted" data-i18n="elastic_subtitle">Set the reaction, inspect the potential and compare measured and calculated angular distributions.</p></div>
+<div class="elastic-context"><b id="elasticReactionLabel">He-3 + C-14</b><span id="elasticEnergyLabel">72 MeV · lab</span></div>
+</div>
+<div class="agent-progress" id="agentProgress" aria-label="Agent progress">
+<div class="agent-progress-track"><span id="agentProgressFill"></span></div>
+<div class="agent-progress-caption"><span id="agentProgressStage" data-i18n="progress_idle">Ready to calculate</span><span id="agentProgressPercent"></span></div>
+</div>
+<div class="elastic-layout">
+<div class="optical-workspace">
+<article class="panel parameter-panel">
+<div class="panel-head">
+<h2 data-i18n="optical_parameters">Optical-model parameters</h2>
+<div class="toolbar tight"><button data-i18n="global_omp" onclick="openGlobalOMP()">Global OMP</button><button data-i18n="defaults" onclick="applyIntegrationDefaults()">Default integration parameters</button></div>
+</div>
+<div class="form-row four">
+<label><span data-i18n="real_form">Real form</span><select id="realForm"><option data-i18n="ws_volume" value="volume">W.S. Volume</option><option data-i18n="ws_surface" value="surface">W.S. Surface</option><option data-i18n="superposition" value="superposition">Superposition</option></select></label>
+<label><span data-i18n="imag_form">Absorptive form</span><select id="imagForm"><option data-i18n="ws_volume" value="volume">W.S. Volume</option><option data-i18n="ws_surface" value="surface">W.S. Surface</option><option data-i18n="superposition" selected="" value="superposition">Superposition</option></select></label>
+<label><span data-i18n="source_mode">Potential source</span><select id="sourceMode"><option data-i18n="auto" value="auto">Auto</option><option data-i18n="ripl_only" value="ripl">RIPL-4 only</option><option data-i18n="calculated_systematics" value="formula">Calculated systematics</option><option data-i18n="manual" value="manual">Manual</option></select></label>
+<label class="es-field"><span data-i18n="fit_engine">Fitting module</span><select id="fitEngine"><option value="nrv_legacy">NRV Legacy</option><option value="nrv_ai">NRV-AI</option></select></label>
+</div>
+<div class="participant-geometry-strip">
+<div class="geometry-party"><b data-i18n="projectile">Projectile</b><label><span>r₀</span><input id="projectileRadiusR0" step="any" type="number" value="1.2"/></label><label><span>R, fm</span><input id="projectileRadiusR" readonly type="text" value="—"/></label></div>
+<div class="geometry-party"><b data-i18n="target">Target</b><label><span>r₀</span><input id="targetRadiusR0" step="any" type="number" value="1.2"/></label><label><span>R, fm</span><input id="targetRadiusR" readonly type="text" value="—"/></label></div>
+</div>
+<table class="parameter-table">
+<thead><tr><th data-i18n="component">Component</th><th>V₀, MeV</th><th>W₀, MeV</th><th data-i18n="radius_fm">r₀, fm</th><th data-i18n="diffuseness_fm">a, fm</th><th data-i18n="state">State</th></tr></thead>
+<tbody>
+<tr><th data-i18n="real_volume">Real volume</th><td><input id="v0" step="any" type="number" value="112.382"/></td><td class="disabled-cell">—</td><td><input id="r0" step="any" type="number" value="0.435"/></td><td><input id="a0" step="any" type="number" value="0.86"/></td><td id="stateRealVolume"></td></tr>
+<tr><th data-i18n="real_surface">Real surface</th><td><input id="surfaceV0" step="any" type="number" value="0"/></td><td class="disabled-cell">—</td><td><input id="surfaceRealR0" step="any" type="number" value="0.633"/></td><td><input id="surfaceRealA" step="any" type="number" value="0.425"/></td><td id="stateRealSurface"></td></tr>
+<tr><th data-i18n="imag_volume">Imag. volume</th><td class="disabled-cell">—</td><td><input id="w0" step="any" type="number" value="4.477"/></td><td><input id="imagR0" step="any" type="number" value="1.839"/></td><td><input id="imagA" step="any" type="number" value="0.469"/></td><td id="stateImagVolume"></td></tr>
+<tr><th data-i18n="imag_surface">Imag. surface</th><td class="disabled-cell">—</td><td><input id="surfaceW0" step="any" type="number" value="6.8"/></td><td><input id="surfaceImagR0" step="any" type="number" value="0.633"/></td><td><input id="surfaceImagA" step="any" type="number" value="0.425"/></td><td id="stateImagSurface"></td></tr>
+<tr><th data-i18n="spin_orbit">Spin–orbit</th><td><input id="soV0" step="any" type="number" value="0.9"/></td><td><input id="soW0" step="any" type="number" value="0"/></td><td><input id="soR0" step="any" type="number" value="0.96"/></td><td><input id="soA" step="any" type="number" value="0.444"/></td><td><select id="projectileSpin"><option data-i18n="auto_spin" value="">Auto spin</option><option data-i18n="spin_zero" value="0">Spin 0</option><option data-i18n="spin_half" selected="" value="0.5">Spin 1/2</option></select></td></tr>
+<tr><th data-i18n="coulomb">Coulomb</th><td class="disabled-cell">—</td><td class="disabled-cell">—</td><td><input id="coulombR0" step="any" type="number" value="0.65"/></td><td class="disabled-cell">—</td><td class="disabled-cell">—</td></tr>
+</tbody>
+</table>
+<details><summary data-i18n="integration">Integration parameters</summary>
+<div class="form-row six">
+<label><span data-i18n="initial_angle">Initial angle</span><input id="angleMin" type="number" value="1"/></label>
+<label><span data-i18n="maximum_angle">Maximum angle</span><input id="angleMax" type="number" value="179"/></label>
+<label><span data-i18n="angle_step">Angle step</span><input id="angleStep" step="any" type="number" value="1"/></label>
+<label>L<sub>cut</sub><input id="lcut" type="number" value="0"/></label>
+<label>L<sub>max</sub><input id="lmax" type="number" value="56"/></label>
+<label><span data-i18n="rmax_fm">Rmax, fm</span><input id="rmax" step="any" type="number" value="20"/></label>
+<label><span data-i18n="dr_fm">Integration step, fm</span><input id="radialStep" step="any" type="number" value="0.11"/></label>
+<label class="check integration-auto"><input id="autoIntegrationGrid" checked type="checkbox"/><span data-i18n="auto_integration_grid">Auto integration grid</span></label>
+<label><span data-i18n="fit_steps">Fit steps ≤</span><input id="fitSteps" max="50" min="1" type="number" value="50"/></label>
+<label><span data-i18n="fit_stop">Stop Δχ²/χ²</span><input id="fitStop" step="any" type="number" value="0.00001"/></label>
+<label><span data-i18n="parameter_drift">Parameter drift ≤</span><input disabled id="fitDrift" max="5" min="0" step="0.05" type="number" value="0.10"/></label>
+</div>
+</details>
+</article>
+<article class="panel fit-panel">
+<div class="panel-head"><h2 data-i18n="fitted_parameters">Fitted parameters</h2><span class="pill" id="fitCount">2 / 5</span></div>
+<p class="muted" data-i18n="fit_policy">The automatic protocol follows geometry → amplitudes → diffuseness and always checks physical bounds.</p>
+<div class="fit-options">
+<label><span data-i18n="legacy_fit_steps">Max steps</span><input id="legacyFitSteps" min="1" max="100" type="number" value="50"></label>
+<label><span data-i18n="legacy_fit_accuracy">Accuracy</span><input id="legacyFitAccuracy" min="0.001" max="1" step="any" type="number" value="0.001"></label>
+<label class="check"><input id="fitLimitDrift" type="checkbox"/><span data-i18n="limit_parameter_drift">Limit parameter drift</span></label>
+<label class="check"><input checked id="fitPhysicalBounds" type="checkbox"/><span data-i18n="enforce_physical_bounds">Enforce physical bounds</span></label>
+<label class="check"><input checked id="agentParameterControl" type="checkbox"/><span data-i18n="agent_parameter_control">Select potential forms and parameters automatically</span></label>
+</div>
+<div class="fit-checks" id="fitChecks"></div>
+<div class="preset-buttons">
+<button data-i18n="central2" onclick="setFitPreset('central2')">Central 2</button>
+<button data-i18n="volume4" onclick="setFitPreset('volume4')">Volume 4</button>
+<button data-i18n="shape5" onclick="setFitPreset('shape5')">Shape 5</button>
+<button data-i18n="absorption5" onclick="setFitPreset('absorption5')">Absorption 5</button>
+</div>
+<div class="toolbar vertical">
+<button data-i18n="fit_selected" onclick="runOptical(true)">Fit parameters</button>
+<button class="small" data-i18n="autofit_details" onclick="openAutofitDetails()" disabled>Autofit details</button>
+</div>
+<div class="result compact" id="opticalSummary"></div>
+<div class="legacy-result-table" id="legacyResultTable"></div><button class="small result-details-button" data-i18n="open_result_details" onclick="openResultDetails()">Detailed results</button>
+<div class="table-wrap" id="parameterComparison"></div>
+</article>
+</div>
+<div class="optical-top">
+<article class="panel"><div class="panel-head"><h2 data-i18n="elastic_graph">Graph</h2><div class="toolbar tight"><button class="small data-download-button" data-i18n="download_data" onclick="downloadCrossSectionData('opticalCrossChart')">Download data</button><span class="pill" id="chiBadge">χ² —</span></div></div><div class="chart" id="opticalCrossChart"></div></article>
+<article class="panel"><div class="panel-head"><h2 data-i18n="elastic_potential_graph">Potential graph</h2><span class="pill hidden" data-i18n="no_fit" id="fitBadge">no fit</span></div><div class="chart potential-chart" id="opticalPotentialChart"></div></article>
+</div>
+<details class="panel full-width hidden" id="solverComparisonPanel"><summary data-i18n="solver_agent_compare">Compare solvers</summary><span class="pill" id="solverSelectedBadge"></span><p id="solverDecisionText"></p><div class="grid two"><div><h3>Fast screening</h3><div class="chart" id="solverFastChart"></div><div id="solverFastAudit"></div></div><div><h3>Numerov</h3><div class="chart" id="solverNumerovChart"></div><div id="solverNumerovAudit"></div></div></div></details>
+</section>
+<section class="page" id="trace">
+<div class="panel toolbar tight"><label><span data-i18n="agent_decisions">Calculation history</span><select id="savedWorkflow" onchange="openSavedWorkflow(this.value)"></select></label><button type="button" data-i18n="refresh" onclick="loadSavedWorkflows()">Refresh</button><span class="pill" id="workflowId"></span><span class="muted" id="workflowState"></span><button type="button" data-i18n="resume_workflow" id="resumeWorkflowBtn" onclick="resumeCurrentWorkflow()" disabled>Resume workflow</button></div>
+<div id="traceRunStatus" role="status"></div>
+<div class="trace-layout">
+<article class="panel"><div class="panel-head"><h2 data-i18n="agent_decisions">Calculation history</h2><button class="ghost small" onclick="downloadTrace()">JSON</button></div><div class="trace-list empty" data-i18n="no_trace" id="traceList">No trace yet</div></article>
+<article class="panel trace-inspector-panel">
+<div class="panel-head"><h2 data-i18n="stage_inspector">Stage inspector</h2><span class="pill" id="selectedStageId">—</span></div>
+<div class="trace-tabs"><button class="active" data-trace-view="decision" onclick="setTraceView('decision')">Decision</button><button data-trace-view="tools" onclick="setTraceView('tools')">Tools</button><button data-trace-view="raw" onclick="setTraceView('raw')">Raw JSON</button></div>
+<div class="json-view" data-i18n="select_stage" id="traceInspector">Select a stage.</div>
+<details class="intervention-box"><summary data-i18n="intervene_and_resume">Intervene and resume</summary>
+<p class="muted" data-i18n="intervention_help">Edit only the fields listed by the selected stage. JSON changes invalidate that stage and all downstream stages, while earlier artifacts are reused.</p>
+<textarea id="interventionJson">{}</textarea>
+<div class="inline"><button class="accent" data-i18n="resume_from_stage" onclick="resumeFromSelectedStage()">Resume from this stage</button><button data-i18n="clear_intervention" onclick="clearIntervention()">Clear</button></div>
+</details>
+</article>
+</div>
+</section>
+<section class="page" id="modules">
+<div class="grid two">
+<article class="panel">
+<div class="panel-head"><h2 data-i18n="external_modules">External executable modules</h2><div class="toolbar tight"><button data-i18n="create_example" onclick="createExampleModule()">Create example</button><button data-i18n="refresh" onclick="loadModules()">Refresh</button></div></div>
+<div class="module-upload"><input accept=".zip,application/zip" id="moduleBundle" type="file"/><label class="check"><input id="replaceModule" type="checkbox"/><span data-i18n="replace_module">Replace existing</span></label><button class="accent" data-i18n="install_module" onclick="uploadModuleBundle()">Install ZIP module</button></div>
+<details><summary>Module requirements</summary><div class="notice"><span data-i18n="module_notice_before">Trusted scientific executables are discovered from </span><code>app/storage/modules/&lt;module&gt;/module.json</code><span data-i18n="module_notice_after">. Each run receives a separate input/output directory, no shell invocation, a time limit, and captured stdout/stderr. This is a bounded process contract, not a malware sandbox.</span></div></details>
+<div class="selection-list" id="moduleList"></div>
+</article>
+<article class="panel">
+<div class="panel-head"><h2 data-i18n="module_run">Module run</h2><span class="pill" data-i18n="none_lower" id="selectedModule">none</span></div>
+<textarea id="modulePayload">{
+  "projectile": "He-3",
+  "target": "C-14",
+  "energy_mev": 72
+}</textarea>
+<label class="module-files"><span data-i18n="module_input_files">Input files</span><input id="moduleInputFiles" multiple type="file"/></label>
+<div class="inline"><label><span data-i18n="timeout_s">Timeout, s</span><input id="moduleTimeout" type="number" value="120"/></label><button class="accent" data-i18n="run_executable" onclick="runSelectedModule()">Run executable</button></div>
+<div class="result" id="moduleResult"></div>
+</article>
+</div>
+</section>
+<section class="page" id="knowledge">
+<div class="grid three knowledge-summary">
+<article class="panel"><div class="panel-head"><h2 data-i18n="knowledge_base">Knowledge base</h2><button data-i18n="refresh" onclick="loadKnowledge()">Refresh</button></div><div class="metrics" id="kbOverview"></div><div class="muted knowledge-sync" id="knowledgeSyncState"></div></article>
+<article class="panel"><div class="panel-head"><h2 data-i18n="recent_runs">Recent runs</h2></div><div class="selection-list" id="recentRuns"></div></article>
+<article class="panel"><div class="panel-head"><h2 data-i18n="article_ingestion">Article ingestion</h2><button class="small" data-i18n="resync_saved" onclick="syncSavedArticleResults()">Resync saved results</button></div><div class="selection-list article-extraction-list" id="articleExtractionList"></div></article>
+</div>
+<article class="panel knowledge-rules-panel">
+<div class="panel-head"><h2><span data-i18n="knowledge_rules">Rules</span> <span class="pill" id="knowledgeRuleCount">0</span></h2><div class="toolbar tight"><input data-i18n-placeholder="rule_search_placeholder" id="knowledgeRuleSearch" oninput="filterKnowledgeRules()" placeholder="Search condition, action, source…"/><select id="knowledgeRuleType" onchange="filterKnowledgeRules()"><option data-i18n="all_rule_types" value="">All rule types</option></select><button data-i18n="reload" onclick="loadKnowledgeRules()">Reload</button></div></div>
+<div class="knowledge-browser">
+<div class="selection-list rule-list" id="knowledgeRuleList"></div>
+<div class="rule-detail empty" id="knowledgeRuleDetail" data-i18n="select_rule">Select a rule to inspect its condition, action, applicability, evidence and source.</div>
+</div>
+</article>
+</section>
+</main>
+</div>
+</div>
+<div class="modal hidden" id="ompModal">
+<div class="modal-card wide">
+<div class="panel-head"><h2 data-i18n="global_omp_browser">Global OMP browser</h2><button class="icon" onclick="closeModal('ompModal')">×</button></div>
+<div class="modal-grid">
+<div><div class="inline"><select id="ompFilter"><option data-i18n="all_sources" value="auto">All sources</option><option data-i18n="ripl4" value="RIPL-4">RIPL-4</option><option data-i18n="calculated_formulas" value="NRV built-in">Calculated formulas</option><option value="ROSE formula adapter">ROSE KD / WLH</option></select><button data-i18n="reload" onclick="loadGlobalOMPCandidates()">Reload</button></div><div class="selection-list modal-list" id="ompList"></div></div>
+<div class="omp-detail-column"><div class="omp-action-bar"><button class="accent" data-i18n="use_starting_potential" disabled="" id="applyOmpBtn" onclick="applySelectedOMP()">Use as starting potential</button></div><div class="result compact" data-i18n="select_potential" id="ompDetail">Select a potential.</div><div class="chart potential-chart" id="ompPreview"></div></div>
+</div>
+</div>
+</div>
+<div class="modal hidden" id="nuclideModal">
+<div class="modal-card wide nuclide-browser-card">
+<div class="panel-head"><h2 data-i18n="choose_isotope">Choose isotope</h2><button class="icon" onclick="closeModal('nuclideModal')">×</button></div>
+<div class="nuclide-tabs" role="tablist"><button class="active" id="periodicTabBtn" type="button" role="tab" aria-controls="periodicTableView" aria-selected="true" onclick="switchNuclideMode('periodic')" data-i18n="periodic_table">Periodic table</button><button id="nuclideMapTabBtn" type="button" role="tab" aria-controls="nuclideMapView" aria-selected="false" onclick="switchNuclideMode('map')" data-i18n="nuclide_map">Nuclide map</button></div>
+<div class="nuclide-browser-body">
+  <section class="nuclide-main-pane">
+    <div class="inline nuclide-search"><input data-i18n-placeholder="element_placeholder" id="elementQuery" placeholder="lithium / Li / iron"/><button data-i18n="find" type="button" onclick="resolveElement()">Find</button></div>
+    <div id="periodicTableView" role="tabpanel" aria-labelledby="periodicTabBtn"><div class="periodic-table" id="periodicTable"></div></div>
+    <div class="hidden" id="nuclideMapView" role="tabpanel" aria-labelledby="nuclideMapTabBtn"><div class="nuclide-map-toolbar"><span data-i18n="nuclide_map_hint">Zoom, move and choose a nuclide</span><div class="toolbar tight"><button class="small" type="button" onclick="zoomNuclideMap(1.25)" aria-label="Zoom in">＋</button><button class="small" type="button" onclick="zoomNuclideMap(0.8)" aria-label="Zoom out">−</button><button class="small" type="button" onclick="resetNuclideMapView()" data-i18n="reset_view">Reset view</button></div></div><div id="pickerNuclideLegend" class="picker-nuclide-legend"></div><div class="nuclide-map-viewport" id="nuclideMapViewport" tabindex="0"><div class="nuclide-map-surface" id="nuclideMapSurface"></div></div></div>
+  </section>
+  <aside class="isotope-choice-pane hidden" id="isotopeChoicePane" aria-live="polite"><h3 id="isotopeChoiceTitle" data-i18n="available_isotopes">Available isotopes</h3><div class="isotope-grid" id="isotopeChoices"></div></aside>
+</div>
+</div>
+</div>
+<div class="modal hidden" id="autofitModal"><div class="modal-card wide autofit-modal-card"><div class="panel-head"><h2 id="autofitModalTitle">OMP and fitting trials</h2><div class="toolbar tight"><label class="autofit-sort-label"><span data-i18n="sort_by">Sort by</span><select id="autofitSort" onchange="setAutofitSort(this.value)"><option value="chi2_asc" data-i18n="chi2_best_first">χ²/N: best first</option><option value="arrival" data-i18n="calculation_order">Calculation order</option></select></label><button class="icon" onclick="closeModal('autofitModal')">×</button></div></div><div class="autofit-layout"><div class="selection-list autofit-trial-list" id="autofitTrialList"></div><div><div class="result compact" id="autofitTrialDetail"></div><div class="autofit-chart-grid"><div class="chart square-chart" id="autofitCrossChart"></div><div class="chart square-chart" id="autofitPotentialChart"></div></div></div></div></div></div>
+<div class="modal hidden chart-modal" id="chartModal"><div class="modal-card chart-modal-card"><div class="panel-head"><h2 id="chartModalTitle">Chart</h2><button class="icon" onclick="closeModal('chartModal')">×</button></div><div class="chart enlarged" id="chartModalContent"></div></div></div>
+<div class="modal hidden" id="resultModal"><div class="modal-card wide detailed-results-modal-card"><div class="panel-head"><h2 data-i18n="detailed_results">Detailed results</h2><button class="icon" onclick="closeModal('resultModal')">×</button></div><div class="result-detail-grid" id="resultModalContent"></div></div></div>
+<div class="chart-context-menu hidden" id="chartContextMenu" role="menu">
+<button onclick="exportActiveChartSvg()">SVG</button>
+<button data-i18n="save_chart_png" onclick="exportActiveChartPng()">Save chart as PNG</button>
+<button data-i18n="save_chart_csv" onclick="exportActiveChartTable('csv')">Save data table as CSV</button>
+<button data-i18n="save_chart_tsv" onclick="exportActiveChartTable('tsv')">Save data table as TSV</button>
+</div>
+<div class="toast hidden" id="toast"></div>
+<script src="/static/vendor/markdown-it-15.0.3/markdown-it.umd.min.js"></script>
+<script src="/static/vendor/katex-0.19.1/katex.min.js"></script>
+<script src="/static/hub-chat-renderer.js"></script>
+<script src="/static/nuclide-panel.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/chart-navigation.js"></script>
+<script src="/static/scientific-ui.js"></script>
+<script src="/static/elastic-template.js"></script>
+</body>
+</html>

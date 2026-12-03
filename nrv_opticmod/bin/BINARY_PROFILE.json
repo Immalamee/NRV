@@ -1,0 +1,14 @@
+{
+  "name": "OpticMod.exe",
+  "sha256": "d64f8d839fcf0c61238a1ee075b25c10859e11112cb2b83fc57a2ed77e9f05f7",
+  "bytes": 146944,
+  "origin": "user attached NRVJINR.7z: NRVJINR/Scripts/scattering/OpticMod.exe",
+  "architecture": "PE32 / x86",
+  "modified": false,
+  "success_exit_codes": [
+    0,
+    1
+  ],
+  "exit_policy_evidence": "static main entry @0040DBAB ends with EAX=1 @0040DFFF; success still requires fresh validated artifacts",
+  "runtime_calibration": "pending Windows probe"
+}

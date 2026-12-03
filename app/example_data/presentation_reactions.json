@@ -1,0 +1,5615 @@
+{
+  "version": "2.5.16",
+  "cases": [
+    {
+      "id": "p-ca40-30",
+      "label": "p + Ca-40 @ 30 MeV",
+      "projectile": "p",
+      "target": "Ca-40",
+      "energy_mev": 30.0,
+      "energy_frame": "lab",
+      "angle_frame": "cm",
+      "value_frame": "cm",
+      "observable": "differential_cross_section",
+      "y_unit": "mb/sr",
+      "points": [
+        {
+          "angle_deg": 0.0,
+          "value": 6.2713470422023635e+19,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3.135673521101182e+18
+        },
+        {
+          "angle_deg": 2.0,
+          "value": 6738846.440399444,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 336942.3220199722
+        },
+        {
+          "angle_deg": 4.0,
+          "value": 421472.6651407111,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 21073.63325703556
+        },
+        {
+          "angle_deg": 6.0,
+          "value": 84729.85715741164,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 4236.492857870582
+        },
+        {
+          "angle_deg": 8.0,
+          "value": 28185.76730851568,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1409.288365425784
+        },
+        {
+          "angle_deg": 10.0,
+          "value": 12714.369855865596,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 635.7184927932799
+        },
+        {
+          "angle_deg": 12.0,
+          "value": 7135.321743481516,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 356.76608717407584
+        },
+        {
+          "angle_deg": 14.0,
+          "value": 4679.397646301837,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 233.96988231509187
+        },
+        {
+          "angle_deg": 16.0,
+          "value": 3331.095923700505,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 166.55479618502525
+        },
+        {
+          "angle_deg": 18.0,
+          "value": 2478.609627607345,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 123.93048138036725
+        },
+        {
+          "angle_deg": 20.0,
+          "value": 1988.0366716444519,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 99.4018335822226
+        },
+        {
+          "angle_deg": 22.0,
+          "value": 1643.4734156123138,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 82.1736707806157
+        },
+        {
+          "angle_deg": 24.0,
+          "value": 1352.732307200741,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 67.63661536003706
+        },
+        {
+          "angle_deg": 26.0,
+          "value": 1189.9179308039497,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 59.49589654019749
+        },
+        {
+          "angle_deg": 28.0,
+          "value": 1021.5241740000608,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 51.07620870000304
+        },
+        {
+          "angle_deg": 30.0,
+          "value": 936.4089291131221,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 46.82044645565611
+        },
+        {
+          "angle_deg": 32.0,
+          "value": 840.1117283677225,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 42.00558641838613
+        },
+        {
+          "angle_deg": 34.0,
+          "value": 807.063847918427,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 40.353192395921354
+        },
+        {
+          "angle_deg": 36.0,
+          "value": 763.2279262422984,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 38.161396312114924
+        },
+        {
+          "angle_deg": 38.0,
+          "value": 750.4453876863715,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 37.52226938431858
+        },
+        {
+          "angle_deg": 40.0,
+          "value": 765.2413779370835,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 38.262068896854174
+        },
+        {
+          "angle_deg": 42.0,
+          "value": 769.5316432895947,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 38.47658216447974
+        },
+        {
+          "angle_deg": 44.0,
+          "value": 787.8247765331843,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 39.39123882665922
+        },
+        {
+          "angle_deg": 46.0,
+          "value": 832.0582905549014,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 41.60291452774507
+        },
+        {
+          "angle_deg": 48.0,
+          "value": 884.7740020855547,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 44.23870010427774
+        },
+        {
+          "angle_deg": 50.0,
+          "value": 933.8839022391301,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 46.6941951119565
+        },
+        {
+          "angle_deg": 52.0,
+          "value": 979.5854784196351,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 48.97927392098176
+        },
+        {
+          "angle_deg": 54.0,
+          "value": 1024.0566424653034,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 51.202832123265175
+        },
+        {
+          "angle_deg": 56.0,
+          "value": 1066.290292358406,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 53.31451461792031
+        },
+        {
+          "angle_deg": 58.0,
+          "value": 1102.979225913854,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 55.1489612956927
+        },
+        {
+          "angle_deg": 60.0,
+          "value": 1130.4364744514742,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 56.521823722573714
+        },
+        {
+          "angle_deg": 62.0,
+          "value": 1145.1111826968813,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 57.25555913484407
+        },
+        {
+          "angle_deg": 64.0,
+          "value": 1142.259510882577,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 57.11297554412885
+        },
+        {
+          "angle_deg": 66.0,
+          "value": 1114.7693186609918,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 55.73846593304959
+        },
+        {
+          "angle_deg": 68.0,
+          "value": 1058.494945131095,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 52.92474725655475
+        },
+        {
+          "angle_deg": 70.0,
+          "value": 985.6178515958393,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 49.28089257979197
+        },
+        {
+          "angle_deg": 72.0,
+          "value": 919.7414833373435,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 45.98707416686718
+        },
+        {
+          "angle_deg": 74.0,
+          "value": 853.1707876230488,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 42.658539381152444
+        },
+        {
+          "angle_deg": 76.0,
+          "value": 757.8525788393586,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 37.89262894196793
+        },
+        {
+          "angle_deg": 78.0,
+          "value": 670.9048469418616,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 33.54524234709308
+        },
+        {
+          "angle_deg": 80.0,
+          "value": 604.9184775394818,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 30.245923876974093
+        },
+        {
+          "angle_deg": 82.0,
+          "value": 519.1178575186046,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 25.955892875930232
+        },
+        {
+          "angle_deg": 84.0,
+          "value": 464.13354553053983,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 23.206677276526992
+        },
+        {
+          "angle_deg": 86.0,
+          "value": 399.8405093872315,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 19.99202546936158
+        },
+        {
+          "angle_deg": 88.0,
+          "value": 358.26642658486935,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 17.91332132924347
+        },
+        {
+          "angle_deg": 90.0,
+          "value": 310.8545857576121,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.542729287880604
+        },
+        {
+          "angle_deg": 92.0,
+          "value": 284.8439551184934,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.242197755924671
+        },
+        {
+          "angle_deg": 94.0,
+          "value": 254.1524810240217,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 12.707624051201087
+        },
+        {
+          "angle_deg": 96.0,
+          "value": 234.34072594278305,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.717036297139153
+        },
+        {
+          "angle_deg": 98.0,
+          "value": 224.1634440600405,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.208172203002025
+        },
+        {
+          "angle_deg": 100.0,
+          "value": 212.8100297657049,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.640501488285246
+        },
+        {
+          "angle_deg": 102.0,
+          "value": 205.611884922909,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.280594246145451
+        },
+        {
+          "angle_deg": 104.0,
+          "value": 206.18802472181807,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.309401236090904
+        },
+        {
+          "angle_deg": 106.0,
+          "value": 211.6535697023243,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.582678485116215
+        },
+        {
+          "angle_deg": 108.0,
+          "value": 219.20570474538226,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.960285237269114
+        },
+        {
+          "angle_deg": 110.0,
+          "value": 228.24620142371828,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.412310071185914
+        },
+        {
+          "angle_deg": 112.0,
+          "value": 239.06503400830906,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.953251700415453
+        },
+        {
+          "angle_deg": 114.0,
+          "value": 251.79409541779816,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 12.58970477088991
+        },
+        {
+          "angle_deg": 116.0,
+          "value": 266.17274992193387,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 13.308637496096694
+        },
+        {
+          "angle_deg": 118.0,
+          "value": 281.49182401759305,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.074591200879652
+        },
+        {
+          "angle_deg": 120.0,
+          "value": 296.3549907716438,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.817749538582191
+        },
+        {
+          "angle_deg": 122.0,
+          "value": 308.59807514549175,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.429903757274587
+        },
+        {
+          "angle_deg": 124.0,
+          "value": 316.59192663703834,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.829596331851917
+        },
+        {
+          "angle_deg": 126.0,
+          "value": 322.14664534122727,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 16.107332267061363
+        },
+        {
+          "angle_deg": 128.0,
+          "value": 329.2797446250519,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 16.463987231252595
+        },
+        {
+          "angle_deg": 130.0,
+          "value": 333.4597067423921,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 16.672985337119606
+        },
+        {
+          "angle_deg": 132.0,
+          "value": 323.4485978526047,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 16.172429892630234
+        },
+        {
+          "angle_deg": 134.0,
+          "value": 309.34759184743933,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.467379592371968
+        },
+        {
+          "angle_deg": 136.0,
+          "value": 299.66840114352806,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.983420057176403
+        },
+        {
+          "angle_deg": 138.0,
+          "value": 274.3611726887784,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 13.718058634438922
+        },
+        {
+          "angle_deg": 140.0,
+          "value": 254.0784232530864,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 12.703921162654321
+        },
+        {
+          "angle_deg": 142.0,
+          "value": 229.02543470827712,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.451271735413856
+        },
+        {
+          "angle_deg": 144.0,
+          "value": 204.57675169864456,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.22883758493223
+        },
+        {
+          "angle_deg": 146.0,
+          "value": 180.0960546021592,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.00480273010796
+        },
+        {
+          "angle_deg": 148.0,
+          "value": 159.91619809183973,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 7.995809904591987
+        },
+        {
+          "angle_deg": 150.0,
+          "value": 137.00016119828047,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.850008059914024
+        },
+        {
+          "angle_deg": 152.0,
+          "value": 122.33533975077093,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.116766987538547
+        },
+        {
+          "angle_deg": 154.0,
+          "value": 106.76329769949281,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5.338164884974641
+        },
+        {
+          "angle_deg": 156.0,
+          "value": 92.8135278773539,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 4.640676393867696
+        },
+        {
+          "angle_deg": 158.0,
+          "value": 83.79653558642373,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 4.189826779321186
+        },
+        {
+          "angle_deg": 160.0,
+          "value": 76.78216461627842,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3.8391082308139213
+        },
+        {
+          "angle_deg": 162.0,
+          "value": 70.40832771826672,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3.520416385913336
+        },
+        {
+          "angle_deg": 164.0,
+          "value": 65.38273008780655,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3.2691365043903278
+        },
+        {
+          "angle_deg": 166.0,
+          "value": 62.17302936843837,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3.1086514684219186
+        },
+        {
+          "angle_deg": 168.0,
+          "value": 60.62403908816312,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3.0312019544081563
+        },
+        {
+          "angle_deg": 170.0,
+          "value": 60.40085747045603,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3.0200428735228018
+        },
+        {
+          "angle_deg": 172.0,
+          "value": 61.23434537395289,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3.061717268697645
+        },
+        {
+          "angle_deg": 174.0,
+          "value": 62.96183121723262,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3.1480915608616313
+        },
+        {
+          "angle_deg": 176.0,
+          "value": 65.53295734157263,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3.2766478670786316
+        },
+        {
+          "angle_deg": 178.0,
+          "value": 68.99927628307749,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3.449963814153875
+        },
+        {
+          "angle_deg": 180.0,
+          "value": 73.32405532412976,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3.666202766206488
+        }
+      ],
+      "preset": "proton_volume_surface"
+    },
+    {
+      "id": "p-fe56-35",
+      "label": "p + Fe-56 @ 35 MeV",
+      "projectile": "p",
+      "target": "Fe-56",
+      "energy_mev": 35.0,
+      "energy_frame": "lab",
+      "angle_frame": "cm",
+      "value_frame": "cm",
+      "observable": "differential_cross_section",
+      "y_unit": "mb/sr",
+      "points": [
+        {
+          "angle_deg": 0.0,
+          "value": 7.678561839446647e+19,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3.8392809197233234e+18
+        },
+        {
+          "angle_deg": 2.0,
+          "value": 8250788.618829493,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 412539.4309414747
+        },
+        {
+          "angle_deg": 4.0,
+          "value": 515874.0927883476,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 25793.70463941738
+        },
+        {
+          "angle_deg": 6.0,
+          "value": 103568.34831383705,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5178.4174156918525
+        },
+        {
+          "angle_deg": 8.0,
+          "value": 34333.24000305826,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1716.662000152913
+        },
+        {
+          "angle_deg": 10.0,
+          "value": 15387.148727840684,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 769.3574363920343
+        },
+        {
+          "angle_deg": 12.0,
+          "value": 8552.799812911302,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 427.63999064556515
+        },
+        {
+          "angle_deg": 14.0,
+          "value": 5543.022873922847,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 277.15114369614236
+        },
+        {
+          "angle_deg": 16.0,
+          "value": 3896.108679572768,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 194.8054339786384
+        },
+        {
+          "angle_deg": 18.0,
+          "value": 2864.1570850674493,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 143.20785425337246
+        },
+        {
+          "angle_deg": 20.0,
+          "value": 2274.1899889259776,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 113.70949944629888
+        },
+        {
+          "angle_deg": 22.0,
+          "value": 1867.4196080236968,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 93.37098040118485
+        },
+        {
+          "angle_deg": 24.0,
+          "value": 1533.9210014601467,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 76.69605007300734
+        },
+        {
+          "angle_deg": 26.0,
+          "value": 1354.4319332002244,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 67.72159666001123
+        },
+        {
+          "angle_deg": 28.0,
+          "value": 1174.9470096406674,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 58.74735048203337
+        },
+        {
+          "angle_deg": 30.0,
+          "value": 1095.7705822894732,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 54.78852911447366
+        },
+        {
+          "angle_deg": 32.0,
+          "value": 1006.3437698843719,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 50.3171884942186
+        },
+        {
+          "angle_deg": 34.0,
+          "value": 994.2090416521924,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 49.71045208260962
+        },
+        {
+          "angle_deg": 36.0,
+          "value": 969.2128725607594,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 48.46064362803797
+        },
+        {
+          "angle_deg": 38.0,
+          "value": 982.2013243467712,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 49.11006621733856
+        },
+        {
+          "angle_deg": 40.0,
+          "value": 1029.5696573169666,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 51.478482865848335
+        },
+        {
+          "angle_deg": 42.0,
+          "value": 1059.4120739734692,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 52.970603698673465
+        },
+        {
+          "angle_deg": 44.0,
+          "value": 1103.2810394409444,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 55.16405197204722
+        },
+        {
+          "angle_deg": 46.0,
+          "value": 1177.554239819327,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 58.877711990966354
+        },
+        {
+          "angle_deg": 48.0,
+          "value": 1256.9810401174632,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 62.84905200587316
+        },
+        {
+          "angle_deg": 50.0,
+          "value": 1323.3091874982827,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 66.16545937491414
+        },
+        {
+          "angle_deg": 52.0,
+          "value": 1376.2004129169807,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 68.81002064584904
+        },
+        {
+          "angle_deg": 54.0,
+          "value": 1418.6349361871203,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 70.93174680935601
+        },
+        {
+          "angle_deg": 56.0,
+          "value": 1449.483450866138,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 72.47417254330689
+        },
+        {
+          "angle_deg": 58.0,
+          "value": 1464.9438988753986,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 73.24719494376994
+        },
+        {
+          "angle_deg": 60.0,
+          "value": 1461.4032071381669,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 73.07016035690835
+        },
+        {
+          "angle_deg": 62.0,
+          "value": 1436.2096038578659,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 71.8104801928933
+        },
+        {
+          "angle_deg": 64.0,
+          "value": 1386.053043251735,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 69.30265216258675
+        },
+        {
+          "angle_deg": 66.0,
+          "value": 1305.8108540578157,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 65.29054270289079
+        },
+        {
+          "angle_deg": 68.0,
+          "value": 1194.9980623976724,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 59.74990311988362
+        },
+        {
+          "angle_deg": 70.0,
+          "value": 1071.4995474928662,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 53.57497737464331
+        },
+        {
+          "angle_deg": 72.0,
+          "value": 962.8747974324807,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 48.143739871624035
+        },
+        {
+          "angle_deg": 74.0,
+          "value": 861.1337007263362,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 43.056685036316814
+        },
+        {
+          "angle_deg": 76.0,
+          "value": 739.4021120244053,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 36.97010560122026
+        },
+        {
+          "angle_deg": 78.0,
+          "value": 635.5025563248706,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 31.775127816243533
+        },
+        {
+          "angle_deg": 80.0,
+          "value": 559.9328986468688,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 27.996644932343443
+        },
+        {
+          "angle_deg": 82.0,
+          "value": 473.77190355215146,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 23.688595177607574
+        },
+        {
+          "angle_deg": 84.0,
+          "value": 422.49753089196577,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 21.12487654459829
+        },
+        {
+          "angle_deg": 86.0,
+          "value": 368.16536062841493,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 18.408268031420747
+        },
+        {
+          "angle_deg": 88.0,
+          "value": 339.0643463574738,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 16.95321731787369
+        },
+        {
+          "angle_deg": 90.0,
+          "value": 307.5240275781714,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.37620137890857
+        },
+        {
+          "angle_deg": 92.0,
+          "value": 299.3582269288448,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.96791134644224
+        },
+        {
+          "angle_deg": 94.0,
+          "value": 287.6235438468618,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.381177192343092
+        },
+        {
+          "angle_deg": 96.0,
+          "value": 288.1924298663011,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.409621493315056
+        },
+        {
+          "angle_deg": 98.0,
+          "value": 300.5897146237933,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.029485731189666
+        },
+        {
+          "angle_deg": 100.0,
+          "value": 310.288531917256,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.514426595862801
+        },
+        {
+          "angle_deg": 102.0,
+          "value": 323.2318267334435,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 16.161591336672174
+        },
+        {
+          "angle_deg": 104.0,
+          "value": 345.00914847405267,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 17.250457423702635
+        },
+        {
+          "angle_deg": 106.0,
+          "value": 371.1003489615658,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 18.555017448078292
+        },
+        {
+          "angle_deg": 108.0,
+          "value": 396.0100800348622,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 19.80050400174311
+        },
+        {
+          "angle_deg": 110.0,
+          "value": 417.84029478980653,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 20.892014739490328
+        },
+        {
+          "angle_deg": 112.0,
+          "value": 436.63284821865767,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 21.831642410932886
+        },
+        {
+          "angle_deg": 114.0,
+          "value": 452.46730004152323,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 22.623365002076163
+        },
+        {
+          "angle_deg": 116.0,
+          "value": 464.9331741937092,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 23.246658709685462
+        },
+        {
+          "angle_deg": 118.0,
+          "value": 473.0580311120764,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 23.65290155560382
+        },
+        {
+          "angle_deg": 120.0,
+          "value": 475.06820795717175,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 23.753410397858588
+        },
+        {
+          "angle_deg": 122.0,
+          "value": 468.5625345599748,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 23.42812672799874
+        },
+        {
+          "angle_deg": 124.0,
+          "value": 452.7205900352329,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 22.636029501761644
+        },
+        {
+          "angle_deg": 126.0,
+          "value": 431.9165202312668,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 21.595826011563343
+        },
+        {
+          "angle_deg": 128.0,
+          "value": 412.5634211333091,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 20.628171056665455
+        },
+        {
+          "angle_deg": 130.0,
+          "value": 389.59818552292677,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 19.47990927614634
+        },
+        {
+          "angle_deg": 132.0,
+          "value": 352.0752608888412,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 17.60376304444206
+        },
+        {
+          "angle_deg": 134.0,
+          "value": 313.87537649444323,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.693768824722163
+        },
+        {
+          "angle_deg": 136.0,
+          "value": 284.0436894188089,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.202184470940447
+        },
+        {
+          "angle_deg": 138.0,
+          "value": 243.97152781752322,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 12.198576390876163
+        },
+        {
+          "angle_deg": 140.0,
+          "value": 213.38807798455787,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.669403899227895
+        },
+        {
+          "angle_deg": 142.0,
+          "value": 183.42925537297793,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.171462768648897
+        },
+        {
+          "angle_deg": 144.0,
+          "value": 158.30629107676523,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 7.915314553838262
+        },
+        {
+          "angle_deg": 146.0,
+          "value": 136.92555242892652,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.846277621446326
+        },
+        {
+          "angle_deg": 148.0,
+          "value": 121.92421787329056,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.096210893664528
+        },
+        {
+          "angle_deg": 150.0,
+          "value": 107.24604008119248,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5.362302004059624
+        },
+        {
+          "angle_deg": 152.0,
+          "value": 100.87143245127318,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5.043571622563659
+        },
+        {
+          "angle_deg": 154.0,
+          "value": 95.12970902571577,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 4.756485451285789
+        },
+        {
+          "angle_deg": 156.0,
+          "value": 91.47180070986798,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 4.573590035493399
+        },
+        {
+          "angle_deg": 158.0,
+          "value": 93.03816777287183,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 4.651908388643592
+        },
+        {
+          "angle_deg": 160.0,
+          "value": 97.13002287384029,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 4.8565011436920145
+        },
+        {
+          "angle_deg": 162.0,
+          "value": 101.76601729171612,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5.088300864585807
+        },
+        {
+          "angle_deg": 164.0,
+          "value": 107.34211216824325,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5.367105608412163
+        },
+        {
+          "angle_deg": 166.0,
+          "value": 114.35755700923994,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5.717877850461997
+        },
+        {
+          "angle_deg": 168.0,
+          "value": 122.4680209532134,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.12340104766067
+        },
+        {
+          "angle_deg": 170.0,
+          "value": 130.85131427786212,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.542565713893106
+        },
+        {
+          "angle_deg": 172.0,
+          "value": 138.6693546524379,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.933467732621896
+        },
+        {
+          "angle_deg": 174.0,
+          "value": 145.30893644326997,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 7.265446822163499
+        },
+        {
+          "angle_deg": 176.0,
+          "value": 150.51681501459,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 7.5258407507295
+        },
+        {
+          "angle_deg": 178.0,
+          "value": 154.39770734815673,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 7.719885367407837
+        },
+        {
+          "angle_deg": 180.0,
+          "value": 156.93763768208427,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 7.846881884104214
+        }
+      ],
+      "preset": "proton_volume_surface"
+    },
+    {
+      "id": "p-ni58-40",
+      "label": "p + Ni-58 @ 40 MeV",
+      "projectile": "p",
+      "target": "Ni-58",
+      "energy_mev": 40.0,
+      "energy_frame": "lab",
+      "angle_frame": "cm",
+      "value_frame": "cm",
+      "observable": "differential_cross_section",
+      "y_unit": "mb/sr",
+      "points": [
+        {
+          "angle_deg": 0.0,
+          "value": 6.809884370942168e+19,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3.4049421854710845e+18
+        },
+        {
+          "angle_deg": 2.0,
+          "value": 7317877.281782009,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 365893.86408910045
+        },
+        {
+          "angle_deg": 4.0,
+          "value": 457984.29556107626,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 22899.214778053814
+        },
+        {
+          "angle_deg": 6.0,
+          "value": 92283.52895486238,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 4614.17644774312
+        },
+        {
+          "angle_deg": 8.0,
+          "value": 30836.19840411382,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1541.809920205691
+        },
+        {
+          "angle_deg": 10.0,
+          "value": 13988.027683128785,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 699.4013841564392
+        },
+        {
+          "angle_deg": 12.0,
+          "value": 7886.739719775154,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 394.33698598875776
+        },
+        {
+          "angle_deg": 14.0,
+          "value": 5183.410394811486,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 259.1705197405743
+        },
+        {
+          "angle_deg": 16.0,
+          "value": 3688.220526765242,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 184.4110263382621
+        },
+        {
+          "angle_deg": 18.0,
+          "value": 2738.894344960315,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 136.94471724801573
+        },
+        {
+          "angle_deg": 20.0,
+          "value": 2192.880181800435,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 109.64400909002175
+        },
+        {
+          "angle_deg": 22.0,
+          "value": 1813.4795899012997,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 90.673979495065
+        },
+        {
+          "angle_deg": 24.0,
+          "value": 1499.3068572251134,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 74.96534286125568
+        },
+        {
+          "angle_deg": 26.0,
+          "value": 1332.3249036280001,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 66.6162451814
+        },
+        {
+          "angle_deg": 28.0,
+          "value": 1163.393201050962,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 58.1696600525481
+        },
+        {
+          "angle_deg": 30.0,
+          "value": 1092.5142367448725,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 54.62571183724363
+        },
+        {
+          "angle_deg": 32.0,
+          "value": 1010.5629827460829,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 50.52814913730415
+        },
+        {
+          "angle_deg": 34.0,
+          "value": 1005.5650452677105,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 50.278252263385525
+        },
+        {
+          "angle_deg": 36.0,
+          "value": 987.0306226688778,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 49.35153113344389
+        },
+        {
+          "angle_deg": 38.0,
+          "value": 1006.4983963338136,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 50.32491981669068
+        },
+        {
+          "angle_deg": 40.0,
+          "value": 1060.6738779641403,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 53.03369389820702
+        },
+        {
+          "angle_deg": 42.0,
+          "value": 1096.108586447299,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 54.80542932236496
+        },
+        {
+          "angle_deg": 44.0,
+          "value": 1145.163485304254,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 57.2581742652127
+        },
+        {
+          "angle_deg": 46.0,
+          "value": 1224.8982459147778,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 61.24491229573889
+        },
+        {
+          "angle_deg": 48.0,
+          "value": 1309.0793587965109,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 65.45396793982555
+        },
+        {
+          "angle_deg": 50.0,
+          "value": 1378.6105236532362,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 68.93052618266181
+        },
+        {
+          "angle_deg": 52.0,
+          "value": 1433.0977320841725,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 71.65488660420863
+        },
+        {
+          "angle_deg": 54.0,
+          "value": 1475.682255842488,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 73.7841127921244
+        },
+        {
+          "angle_deg": 56.0,
+          "value": 1505.2786498941675,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 75.26393249470838
+        },
+        {
+          "angle_deg": 58.0,
+          "value": 1518.0791443884561,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 75.90395721942281
+        },
+        {
+          "angle_deg": 60.0,
+          "value": 1510.5445067849078,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 75.52722533924539
+        },
+        {
+          "angle_deg": 62.0,
+          "value": 1480.20614406183,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 74.0103072030915
+        },
+        {
+          "angle_deg": 64.0,
+          "value": 1423.9915324769488,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 71.19957662384745
+        },
+        {
+          "angle_deg": 66.0,
+          "value": 1337.0513444898208,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 66.85256722449104
+        },
+        {
+          "angle_deg": 68.0,
+          "value": 1219.3642956593676,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 60.96821478296838
+        },
+        {
+          "angle_deg": 70.0,
+          "value": 1089.5965900829458,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 54.47982950414729
+        },
+        {
+          "angle_deg": 72.0,
+          "value": 975.9422651286898,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 48.79711325643449
+        },
+        {
+          "angle_deg": 74.0,
+          "value": 870.2809578090043,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 43.51404789045022
+        },
+        {
+          "angle_deg": 76.0,
+          "value": 745.5190368533455,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 37.275951842667276
+        },
+        {
+          "angle_deg": 78.0,
+          "value": 639.8229833105069,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 31.991149165525343
+        },
+        {
+          "angle_deg": 80.0,
+          "value": 563.5801075746946,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 28.17900537873473
+        },
+        {
+          "angle_deg": 82.0,
+          "value": 477.44357098089614,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 23.872178549044808
+        },
+        {
+          "angle_deg": 84.0,
+          "value": 427.0662614676545,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 21.353313073382726
+        },
+        {
+          "angle_deg": 86.0,
+          "value": 374.0274475405583,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 18.701372377027916
+        },
+        {
+          "angle_deg": 88.0,
+          "value": 346.90540563316864,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 17.345270281658433
+        },
+        {
+          "angle_deg": 90.0,
+          "value": 317.4359512284623,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.871797561423115
+        },
+        {
+          "angle_deg": 92.0,
+          "value": 312.162702632259,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.608135131612952
+        },
+        {
+          "angle_deg": 94.0,
+          "value": 303.1676343288025,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.158381716440125
+        },
+        {
+          "angle_deg": 96.0,
+          "value": 306.9829013617497,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.349145068087488
+        },
+        {
+          "angle_deg": 98.0,
+          "value": 323.2613882829618,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 16.16306941414809
+        },
+        {
+          "angle_deg": 100.0,
+          "value": 336.3670191294889,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 16.818350956474443
+        },
+        {
+          "angle_deg": 102.0,
+          "value": 352.52981709665033,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 17.626490854832518
+        },
+        {
+          "angle_deg": 104.0,
+          "value": 377.7964412678086,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 18.88982206339043
+        },
+        {
+          "angle_deg": 106.0,
+          "value": 407.1915203305733,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 20.359576016528667
+        },
+        {
+          "angle_deg": 108.0,
+          "value": 434.61147761468084,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 21.730573880734042
+        },
+        {
+          "angle_deg": 110.0,
+          "value": 457.9283829289122,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 22.89641914644561
+        },
+        {
+          "angle_deg": 112.0,
+          "value": 477.203690873356,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 23.8601845436678
+        },
+        {
+          "angle_deg": 114.0,
+          "value": 492.5843678353241,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 24.629218391766205
+        },
+        {
+          "angle_deg": 116.0,
+          "value": 503.7136609783146,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 25.18568304891573
+        },
+        {
+          "angle_deg": 118.0,
+          "value": 509.656672875534,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 25.4828336437767
+        },
+        {
+          "angle_deg": 120.0,
+          "value": 508.6587716201564,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 25.43293858100782
+        },
+        {
+          "angle_deg": 122.0,
+          "value": 498.35927825179783,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 24.917963912589894
+        },
+        {
+          "angle_deg": 124.0,
+          "value": 478.1493916090421,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 23.907469580452105
+        },
+        {
+          "angle_deg": 126.0,
+          "value": 452.90115260734586,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 22.645057630367294
+        },
+        {
+          "angle_deg": 128.0,
+          "value": 429.4773123362505,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 21.473865616812528
+        },
+        {
+          "angle_deg": 130.0,
+          "value": 402.6825349830195,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 20.134126749150976
+        },
+        {
+          "angle_deg": 132.0,
+          "value": 361.42623255067093,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 18.071311627533547
+        },
+        {
+          "angle_deg": 134.0,
+          "value": 320.21041021119913,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 16.010520510559957
+        },
+        {
+          "angle_deg": 136.0,
+          "value": 288.2400665068862,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.41200332534431
+        },
+        {
+          "angle_deg": 138.0,
+          "value": 246.58567324604152,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 12.329283662302077
+        },
+        {
+          "angle_deg": 140.0,
+          "value": 215.19236113011493,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.759618056505747
+        },
+        {
+          "angle_deg": 142.0,
+          "value": 184.9865738093955,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.249328690469776
+        },
+        {
+          "angle_deg": 144.0,
+          "value": 160.09792055231023,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.004896027615512
+        },
+        {
+          "angle_deg": 146.0,
+          "value": 139.30313519672396,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.965156759836198
+        },
+        {
+          "angle_deg": 148.0,
+          "value": 125.20079197191488,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.260039598595744
+        },
+        {
+          "angle_deg": 150.0,
+          "value": 111.51248777511088,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5.575624388755545
+        },
+        {
+          "angle_deg": 152.0,
+          "value": 106.48070689565405,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5.324035344782703
+        },
+        {
+          "angle_deg": 154.0,
+          "value": 102.11486038389332,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5.105743019194666
+        },
+        {
+          "angle_deg": 156.0,
+          "value": 99.88341317910019,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 4.99417065895501
+        },
+        {
+          "angle_deg": 158.0,
+          "value": 103.25065085502597,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5.162532542751299
+        },
+        {
+          "angle_deg": 160.0,
+          "value": 109.32212559994669,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5.466106279997335
+        },
+        {
+          "angle_deg": 162.0,
+          "value": 115.83273013713165,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5.791636506856583
+        },
+        {
+          "angle_deg": 164.0,
+          "value": 123.15425405639942,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.157712702819971
+        },
+        {
+          "angle_deg": 166.0,
+          "value": 131.8107459074738,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.59053729537369
+        },
+        {
+          "angle_deg": 168.0,
+          "value": 141.37111494373326,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 7.068555747186664
+        },
+        {
+          "angle_deg": 170.0,
+          "value": 150.85730142453744,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 7.542865071226872
+        },
+        {
+          "angle_deg": 172.0,
+          "value": 159.29231437036495,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 7.964615718518248
+        },
+        {
+          "angle_deg": 174.0,
+          "value": 165.99115216899634,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.299557608449817
+        },
+        {
+          "angle_deg": 176.0,
+          "value": 170.71401821674806,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.535700910837404
+        },
+        {
+          "angle_deg": 178.0,
+          "value": 173.64817151024985,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.682408575512493
+        },
+        {
+          "angle_deg": 180.0,
+          "value": 174.85391783790593,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.742695891895297
+        }
+      ],
+      "preset": "proton_volume_surface"
+    },
+    {
+      "id": "p-zr90-35",
+      "label": "p + Zr-90 @ 35 MeV",
+      "projectile": "p",
+      "target": "Zr-90",
+      "energy_mev": 35.0,
+      "energy_frame": "lab",
+      "angle_frame": "cm",
+      "value_frame": "cm",
+      "observable": "differential_cross_section",
+      "y_unit": "mb/sr",
+      "points": [
+        {
+          "angle_deg": 0.0,
+          "value": 1.7934004787748238e+20,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.96700239387412e+18
+        },
+        {
+          "angle_deg": 2.0,
+          "value": 19266082.759273358,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 963304.137963668
+        },
+        {
+          "angle_deg": 4.0,
+          "value": 1200721.80483806,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 60036.090241903
+        },
+        {
+          "angle_deg": 6.0,
+          "value": 238053.52167256156,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11902.67608362808
+        },
+        {
+          "angle_deg": 8.0,
+          "value": 76696.57886754135,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3834.828943377068
+        },
+        {
+          "angle_deg": 10.0,
+          "value": 32799.05159893506,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1639.952579946753
+        },
+        {
+          "angle_deg": 12.0,
+          "value": 17147.826368366324,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 857.3913184183162
+        },
+        {
+          "angle_deg": 14.0,
+          "value": 10385.542414541467,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 519.2771207270733
+        },
+        {
+          "angle_deg": 16.0,
+          "value": 6829.9892678365095,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 341.4994633918255
+        },
+        {
+          "angle_deg": 18.0,
+          "value": 4728.662132798886,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 236.4331066399443
+        },
+        {
+          "angle_deg": 20.0,
+          "value": 3570.4699224841243,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 178.52349612420622
+        },
+        {
+          "angle_deg": 22.0,
+          "value": 2820.3017996181206,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 141.01508998090603
+        },
+        {
+          "angle_deg": 24.0,
+          "value": 2256.9664897431926,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 112.84832448715963
+        },
+        {
+          "angle_deg": 26.0,
+          "value": 1967.7178065537496,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 98.38589032768749
+        },
+        {
+          "angle_deg": 28.0,
+          "value": 1708.0313506612208,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 85.40156753306104
+        },
+        {
+          "angle_deg": 30.0,
+          "value": 1613.3099150685232,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 80.66549575342617
+        },
+        {
+          "angle_deg": 32.0,
+          "value": 1514.7673637247392,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 75.73836818623697
+        },
+        {
+          "angle_deg": 34.0,
+          "value": 1538.295822825822,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 76.9147911412911
+        },
+        {
+          "angle_deg": 36.0,
+          "value": 1542.8363032252983,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 77.14181516126492
+        },
+        {
+          "angle_deg": 38.0,
+          "value": 1603.038365352802,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 80.1519182676401
+        },
+        {
+          "angle_deg": 40.0,
+          "value": 1711.160406052127,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 85.55802030260635
+        },
+        {
+          "angle_deg": 42.0,
+          "value": 1777.1686792295345,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 88.85843396147673
+        },
+        {
+          "angle_deg": 44.0,
+          "value": 1849.7403741714586,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 92.48701870857293
+        },
+        {
+          "angle_deg": 46.0,
+          "value": 1953.7723274369173,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 97.68861637184587
+        },
+        {
+          "angle_deg": 48.0,
+          "value": 2044.6156453827034,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 102.23078226913518
+        },
+        {
+          "angle_deg": 50.0,
+          "value": 2092.153386634453,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 104.60766933172266
+        },
+        {
+          "angle_deg": 52.0,
+          "value": 2098.5012142215483,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 104.92506071107742
+        },
+        {
+          "angle_deg": 54.0,
+          "value": 2072.225112424528,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 103.6112556212264
+        },
+        {
+          "angle_deg": 56.0,
+          "value": 2016.3164294599526,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 100.81582147299764
+        },
+        {
+          "angle_deg": 58.0,
+          "value": 1931.0412857635047,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 96.55206428817525
+        },
+        {
+          "angle_deg": 60.0,
+          "value": 1818.2304173483603,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 90.91152086741802
+        },
+        {
+          "angle_deg": 62.0,
+          "value": 1681.8646325461916,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 84.09323162730959
+        },
+        {
+          "angle_deg": 64.0,
+          "value": 1525.6181229174026,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 76.28090614587013
+        },
+        {
+          "angle_deg": 66.0,
+          "value": 1351.4849096369953,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 67.57424548184977
+        },
+        {
+          "angle_deg": 68.0,
+          "value": 1166.0759377210438,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 58.3037968860522
+        },
+        {
+          "angle_deg": 70.0,
+          "value": 991.3031359316369,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 49.565156796581846
+        },
+        {
+          "angle_deg": 72.0,
+          "value": 852.3760078411794,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 42.61880039205897
+        },
+        {
+          "angle_deg": 74.0,
+          "value": 739.3074695352466,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 36.96537347676233
+        },
+        {
+          "angle_deg": 76.0,
+          "value": 626.924365156783,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 31.34621825783915
+        },
+        {
+          "angle_deg": 78.0,
+          "value": 544.4007288135149,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 27.220036440675745
+        },
+        {
+          "angle_deg": 80.0,
+          "value": 497.6044386159179,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 24.880221930795898
+        },
+        {
+          "angle_deg": 82.0,
+          "value": 449.22938177613247,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 22.461469088806624
+        },
+        {
+          "angle_deg": 84.0,
+          "value": 439.03475191738715,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 21.95173759586936
+        },
+        {
+          "angle_deg": 86.0,
+          "value": 428.55925613110355,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 21.42796280655518
+        },
+        {
+          "angle_deg": 88.0,
+          "value": 448.27787973488404,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 22.413893986744203
+        },
+        {
+          "angle_deg": 90.0,
+          "value": 463.46930846229014,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 23.173465423114507
+        },
+        {
+          "angle_deg": 92.0,
+          "value": 510.71819769847934,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 25.535909884923967
+        },
+        {
+          "angle_deg": 94.0,
+          "value": 546.4805711364544,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 27.32402855682272
+        },
+        {
+          "angle_deg": 96.0,
+          "value": 595.8281319248871,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 29.791406596244357
+        },
+        {
+          "angle_deg": 98.0,
+          "value": 658.1670785642212,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 32.90835392821106
+        },
+        {
+          "angle_deg": 100.0,
+          "value": 699.531713191876,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 34.9765856595938
+        },
+        {
+          "angle_deg": 102.0,
+          "value": 730.2213826060351,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 36.511069130301756
+        },
+        {
+          "angle_deg": 104.0,
+          "value": 762.0029532831841,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 38.1001476641592
+        },
+        {
+          "angle_deg": 106.0,
+          "value": 784.2517464371247,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 39.21258732185623
+        },
+        {
+          "angle_deg": 108.0,
+          "value": 786.3197037798736,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 39.315985188993686
+        },
+        {
+          "angle_deg": 110.0,
+          "value": 767.8909688228932,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 38.394548441144664
+        },
+        {
+          "angle_deg": 112.0,
+          "value": 733.7164125774675,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 36.68582062887338
+        },
+        {
+          "angle_deg": 114.0,
+          "value": 688.6328964825922,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 34.43164482412961
+        },
+        {
+          "angle_deg": 116.0,
+          "value": 636.3605169072121,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 31.818025845360605
+        },
+        {
+          "angle_deg": 118.0,
+          "value": 579.5579650315923,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 28.977898251579617
+        },
+        {
+          "angle_deg": 120.0,
+          "value": 519.8188390185197,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 25.990941950925986
+        },
+        {
+          "angle_deg": 122.0,
+          "value": 458.18811166254386,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 22.909405583127196
+        },
+        {
+          "angle_deg": 124.0,
+          "value": 397.1928801082104,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 19.85964400541052
+        },
+        {
+          "angle_deg": 126.0,
+          "value": 342.71760575369217,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 17.13588028768461
+        },
+        {
+          "angle_deg": 128.0,
+          "value": 299.9042667852904,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.995213339264522
+        },
+        {
+          "angle_deg": 130.0,
+          "value": 264.32312627238406,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 13.216156313619203
+        },
+        {
+          "angle_deg": 132.0,
+          "value": 228.55413064846573,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.427706532423286
+        },
+        {
+          "angle_deg": 134.0,
+          "value": 201.14093093206463,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.057046546603232
+        },
+        {
+          "angle_deg": 136.0,
+          "value": 186.38734692923316,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.319367346461659
+        },
+        {
+          "angle_deg": 138.0,
+          "value": 170.60173059174332,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.530086529587166
+        },
+        {
+          "angle_deg": 140.0,
+          "value": 165.48806516821503,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.274403258410752
+        },
+        {
+          "angle_deg": 142.0,
+          "value": 163.5523573490759,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.177617867453796
+        },
+        {
+          "angle_deg": 144.0,
+          "value": 166.92496706643936,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.346248353321968
+        },
+        {
+          "angle_deg": 146.0,
+          "value": 173.71664011954286,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.685832005977144
+        },
+        {
+          "angle_deg": 148.0,
+          "value": 186.96636528329333,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.348318264164666
+        },
+        {
+          "angle_deg": 150.0,
+          "value": 197.11716385608327,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.855858192804163
+        },
+        {
+          "angle_deg": 152.0,
+          "value": 217.7744592086966,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.888722960434832
+        },
+        {
+          "angle_deg": 154.0,
+          "value": 234.1772777533116,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.708863887665581
+        },
+        {
+          "angle_deg": 156.0,
+          "value": 247.616861431066,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 12.3808430715533
+        },
+        {
+          "angle_deg": 158.0,
+          "value": 266.25166662704964,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 13.312583331352483
+        },
+        {
+          "angle_deg": 160.0,
+          "value": 282.43096537527504,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.121548268763753
+        },
+        {
+          "angle_deg": 162.0,
+          "value": 289.63127017794915,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.481563508897459
+        },
+        {
+          "angle_deg": 164.0,
+          "value": 289.15198887089565,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.457599443544783
+        },
+        {
+          "angle_deg": 166.0,
+          "value": 283.27515219932224,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.163757609966112
+        },
+        {
+          "angle_deg": 168.0,
+          "value": 272.3842301854611,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 13.619211509273056
+        },
+        {
+          "angle_deg": 170.0,
+          "value": 256.37846146540215,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 12.818923073270108
+        },
+        {
+          "angle_deg": 172.0,
+          "value": 235.90469787741742,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.795234893870871
+        },
+        {
+          "angle_deg": 174.0,
+          "value": 212.4603313207614,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.623016566038071
+        },
+        {
+          "angle_deg": 176.0,
+          "value": 188.01633566283,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.400816783141499
+        },
+        {
+          "angle_deg": 178.0,
+          "value": 164.48869906109903,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.224434953054951
+        },
+        {
+          "angle_deg": 180.0,
+          "value": 143.01614398593702,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 7.150807199296851
+        }
+      ],
+      "preset": "proton_volume_surface"
+    },
+    {
+      "id": "p-sn120-30",
+      "label": "p + Sn-120 @ 30 MeV",
+      "projectile": "p",
+      "target": "Sn-120",
+      "energy_mev": 30.0,
+      "energy_frame": "lab",
+      "angle_frame": "cm",
+      "value_frame": "cm",
+      "observable": "differential_cross_section",
+      "y_unit": "mb/sr",
+      "points": [
+        {
+          "angle_deg": 0.0,
+          "value": 3.787255256800482e+20,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1.893627628400241e+19
+        },
+        {
+          "angle_deg": 2.0,
+          "value": 40617243.13190798,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 2030862.156595399
+        },
+        {
+          "angle_deg": 4.0,
+          "value": 2524069.4739107974,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 126203.47369553987
+        },
+        {
+          "angle_deg": 6.0,
+          "value": 496745.0509314555,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 24837.252546572778
+        },
+        {
+          "angle_deg": 8.0,
+          "value": 157580.9279580294,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 7879.046397901471
+        },
+        {
+          "angle_deg": 10.0,
+          "value": 65683.58819458535,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3284.1794097292677
+        },
+        {
+          "angle_deg": 12.0,
+          "value": 33161.44372781677,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1658.0721863908384
+        },
+        {
+          "angle_deg": 14.0,
+          "value": 19274.155051307604,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 963.7077525653802
+        },
+        {
+          "angle_deg": 16.0,
+          "value": 12135.01825017333,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 606.7509125086666
+        },
+        {
+          "angle_deg": 18.0,
+          "value": 8051.153482646275,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 402.55767413231376
+        },
+        {
+          "angle_deg": 20.0,
+          "value": 5843.778974045817,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 292.1889487022909
+        },
+        {
+          "angle_deg": 22.0,
+          "value": 4457.316486420748,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 222.86582432103742
+        },
+        {
+          "angle_deg": 24.0,
+          "value": 3463.4762250913273,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 173.17381125456637
+        },
+        {
+          "angle_deg": 26.0,
+          "value": 2948.856530416309,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 147.44282652081546
+        },
+        {
+          "angle_deg": 28.0,
+          "value": 2515.799726746958,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 125.78998633734791
+        },
+        {
+          "angle_deg": 30.0,
+          "value": 2348.97218536733,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 117.44860926836651
+        },
+        {
+          "angle_deg": 32.0,
+          "value": 2190.5483396957165,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 109.52741698478583
+        },
+        {
+          "angle_deg": 34.0,
+          "value": 2215.357121595372,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 110.7678560797686
+        },
+        {
+          "angle_deg": 36.0,
+          "value": 2213.1539746272083,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 110.65769873136043
+        },
+        {
+          "angle_deg": 38.0,
+          "value": 2286.1631838929297,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 114.30815919464649
+        },
+        {
+          "angle_deg": 40.0,
+          "value": 2418.034654853766,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 120.9017327426883
+        },
+        {
+          "angle_deg": 42.0,
+          "value": 2477.299364833578,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 123.8649682416789
+        },
+        {
+          "angle_deg": 44.0,
+          "value": 2531.9664587279008,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 126.59832293639505
+        },
+        {
+          "angle_deg": 46.0,
+          "value": 2614.425237860746,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 130.7212618930373
+        },
+        {
+          "angle_deg": 48.0,
+          "value": 2662.889543179405,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 133.14447715897026
+        },
+        {
+          "angle_deg": 50.0,
+          "value": 2640.968682281875,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 132.04843411409374
+        },
+        {
+          "angle_deg": 52.0,
+          "value": 2557.669599906801,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 127.88347999534005
+        },
+        {
+          "angle_deg": 54.0,
+          "value": 2430.2320167166276,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 121.51160083583139
+        },
+        {
+          "angle_deg": 56.0,
+          "value": 2268.802025878675,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 113.44010129393376
+        },
+        {
+          "angle_deg": 58.0,
+          "value": 2080.5242891443786,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 104.02621445721894
+        },
+        {
+          "angle_deg": 60.0,
+          "value": 1874.2386272669553,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 93.71193136334777
+        },
+        {
+          "angle_deg": 62.0,
+          "value": 1660.2169130321145,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 83.01084565160573
+        },
+        {
+          "angle_deg": 64.0,
+          "value": 1446.87719970947,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 72.3438599854735
+        },
+        {
+          "angle_deg": 66.0,
+          "value": 1239.1252229236034,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 61.95626114618017
+        },
+        {
+          "angle_deg": 68.0,
+          "value": 1043.7774413340935,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 52.188872066704675
+        },
+        {
+          "angle_deg": 70.0,
+          "value": 878.3648044031779,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 43.9182402201589
+        },
+        {
+          "angle_deg": 72.0,
+          "value": 761.1756268996645,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 38.058781344983224
+        },
+        {
+          "angle_deg": 74.0,
+          "value": 679.5674301621976,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 33.97837150810988
+        },
+        {
+          "angle_deg": 76.0,
+          "value": 606.4107460269901,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 30.320537301349503
+        },
+        {
+          "angle_deg": 78.0,
+          "value": 565.5722914247343,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 28.278614571236716
+        },
+        {
+          "angle_deg": 80.0,
+          "value": 563.7095346357353,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 28.185476731786764
+        },
+        {
+          "angle_deg": 82.0,
+          "value": 558.6694198919731,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 27.933470994598657
+        },
+        {
+          "angle_deg": 84.0,
+          "value": 597.7470875362595,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 29.88735437681298
+        },
+        {
+          "angle_deg": 86.0,
+          "value": 631.3708772378162,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 31.568543861890813
+        },
+        {
+          "angle_deg": 88.0,
+          "value": 701.5737049544801,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 35.07868524772401
+        },
+        {
+          "angle_deg": 90.0,
+          "value": 753.9662147150385,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 37.698310735751924
+        },
+        {
+          "angle_deg": 92.0,
+          "value": 844.1194391799337,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 42.205971958996685
+        },
+        {
+          "angle_deg": 94.0,
+          "value": 898.5576009542424,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 44.92788004771212
+        },
+        {
+          "angle_deg": 96.0,
+          "value": 956.5073668768907,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 47.82536834384454
+        },
+        {
+          "angle_deg": 98.0,
+          "value": 1015.4900177970005,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 50.77450088985003
+        },
+        {
+          "angle_deg": 100.0,
+          "value": 1024.3240433694991,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 51.21620216847496
+        },
+        {
+          "angle_deg": 102.0,
+          "value": 1004.7027567091849,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 50.23513783545925
+        },
+        {
+          "angle_deg": 104.0,
+          "value": 977.7628345967858,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 48.88814172983929
+        },
+        {
+          "angle_deg": 106.0,
+          "value": 933.4985875225416,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 46.67492937612708
+        },
+        {
+          "angle_deg": 108.0,
+          "value": 865.2971285779189,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 43.264856428895946
+        },
+        {
+          "angle_deg": 110.0,
+          "value": 780.0828556541152,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 39.00414278270576
+        },
+        {
+          "angle_deg": 112.0,
+          "value": 688.5388745854249,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 34.426943729271244
+        },
+        {
+          "angle_deg": 114.0,
+          "value": 598.8132276086862,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 29.940661380434314
+        },
+        {
+          "angle_deg": 116.0,
+          "value": 515.874939560151,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 25.79374697800755
+        },
+        {
+          "angle_deg": 118.0,
+          "value": 442.3026946663563,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 22.115134733317817
+        },
+        {
+          "angle_deg": 120.0,
+          "value": 378.86747071648506,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 18.943373535824254
+        },
+        {
+          "angle_deg": 122.0,
+          "value": 325.27662472817525,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 16.263831236408762
+        },
+        {
+          "angle_deg": 124.0,
+          "value": 281.71318361747416,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.085659180873709
+        },
+        {
+          "angle_deg": 126.0,
+          "value": 250.32820676039532,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 12.516410338019767
+        },
+        {
+          "angle_deg": 128.0,
+          "value": 233.20255665767064,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.660127832883532
+        },
+        {
+          "angle_deg": 130.0,
+          "value": 226.06243467120063,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.303121733560033
+        },
+        {
+          "angle_deg": 132.0,
+          "value": 220.9767745776798,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.048838728883991
+        },
+        {
+          "angle_deg": 134.0,
+          "value": 223.7336964398367,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.186684821991836
+        },
+        {
+          "angle_deg": 136.0,
+          "value": 239.6340164542573,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.981700822712867
+        },
+        {
+          "angle_deg": 138.0,
+          "value": 251.23844332183333,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 12.561922166091668
+        },
+        {
+          "angle_deg": 140.0,
+          "value": 273.4148216574461,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 13.670741082872306
+        },
+        {
+          "angle_deg": 142.0,
+          "value": 294.45133034642714,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.722566517321358
+        },
+        {
+          "angle_deg": 144.0,
+          "value": 316.8283461313253,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.841417306566266
+        },
+        {
+          "angle_deg": 146.0,
+          "value": 336.23521964535195,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 16.811760982267597
+        },
+        {
+          "angle_deg": 148.0,
+          "value": 357.88708435185913,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 17.89435421759296
+        },
+        {
+          "angle_deg": 150.0,
+          "value": 363.2842110559869,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 18.164210552799343
+        },
+        {
+          "angle_deg": 152.0,
+          "value": 377.92366796547475,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 18.896183398273738
+        },
+        {
+          "angle_deg": 154.0,
+          "value": 375.82919438842674,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 18.791459719421336
+        },
+        {
+          "angle_deg": 156.0,
+          "value": 362.3673296828228,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 18.11836648414114
+        },
+        {
+          "angle_deg": 158.0,
+          "value": 351.4523648448776,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 17.57261824224388
+        },
+        {
+          "angle_deg": 160.0,
+          "value": 333.70178420490146,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 16.685089210245074
+        },
+        {
+          "angle_deg": 162.0,
+          "value": 304.91260516598834,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.245630258299418
+        },
+        {
+          "angle_deg": 164.0,
+          "value": 270.8245833842294,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 13.541229169211471
+        },
+        {
+          "angle_deg": 166.0,
+          "value": 236.5185913699366,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.82592956849683
+        },
+        {
+          "angle_deg": 168.0,
+          "value": 203.9973091855149,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.199865459275745
+        },
+        {
+          "angle_deg": 170.0,
+          "value": 174.18695298705393,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.709347649352697
+        },
+        {
+          "angle_deg": 172.0,
+          "value": 147.94745435099586,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 7.397372717549793
+        },
+        {
+          "angle_deg": 174.0,
+          "value": 126.02133547476147,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.301066773738074
+        },
+        {
+          "angle_deg": 176.0,
+          "value": 108.86450199304038,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5.443225099652019
+        },
+        {
+          "angle_deg": 178.0,
+          "value": 96.59777366985469,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 4.829888683492735
+        },
+        {
+          "angle_deg": 180.0,
+          "value": 88.90458633512435,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 4.445229316756218
+        }
+      ],
+      "preset": "proton_volume_surface"
+    },
+    {
+      "id": "p-sm144-40",
+      "label": "p + Sm-144 @ 40 MeV",
+      "projectile": "p",
+      "target": "Sm-144",
+      "energy_mev": 40.0,
+      "energy_frame": "lab",
+      "angle_frame": "cm",
+      "value_frame": "cm",
+      "observable": "differential_cross_section",
+      "y_unit": "mb/sr",
+      "points": [
+        {
+          "angle_deg": 0.0,
+          "value": 3.2665796028718645e+20,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1.6332898014359323e+19
+        },
+        {
+          "angle_deg": 2.0,
+          "value": 35034525.441830456,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1751726.2720915228
+        },
+        {
+          "angle_deg": 4.0,
+          "value": 2178324.6118878783,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 108916.23059439391
+        },
+        {
+          "angle_deg": 6.0,
+          "value": 429571.88424519956,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 21478.59421225998
+        },
+        {
+          "angle_deg": 8.0,
+          "value": 136873.48491857664,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6843.6742459288325
+        },
+        {
+          "angle_deg": 10.0,
+          "value": 57451.994849234674,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 2872.599742461734
+        },
+        {
+          "angle_deg": 12.0,
+          "value": 29266.83169751699,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1463.3415848758495
+        },
+        {
+          "angle_deg": 14.0,
+          "value": 17182.36091525634,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 859.118045762817
+        },
+        {
+          "angle_deg": 16.0,
+          "value": 10933.49700738857,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 546.6748503694286
+        },
+        {
+          "angle_deg": 18.0,
+          "value": 7337.652552501795,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 366.88262762508975
+        },
+        {
+          "angle_deg": 20.0,
+          "value": 5397.838282402119,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 269.891914120106
+        },
+        {
+          "angle_deg": 22.0,
+          "value": 4187.666906469942,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 209.3833453234971
+        },
+        {
+          "angle_deg": 24.0,
+          "value": 3326.741510580509,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 166.33707552902547
+        },
+        {
+          "angle_deg": 26.0,
+          "value": 2913.273885839121,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 145.66369429195603
+        },
+        {
+          "angle_deg": 28.0,
+          "value": 2570.354900956634,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 128.5177450478317
+        },
+        {
+          "angle_deg": 30.0,
+          "value": 2489.697971350055,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 124.48489856750275
+        },
+        {
+          "angle_deg": 32.0,
+          "value": 2407.503897372781,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 120.37519486863906
+        },
+        {
+          "angle_deg": 34.0,
+          "value": 2513.9645510423907,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 125.69822755211953
+        },
+        {
+          "angle_deg": 36.0,
+          "value": 2574.9388889604284,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 128.74694444802142
+        },
+        {
+          "angle_deg": 38.0,
+          "value": 2704.3100666293353,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 135.21550333146678
+        },
+        {
+          "angle_deg": 40.0,
+          "value": 2883.5435990463757,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 144.1771799523188
+        },
+        {
+          "angle_deg": 42.0,
+          "value": 2955.170659727207,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 147.75853298636034
+        },
+        {
+          "angle_deg": 44.0,
+          "value": 3001.046043549314,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 150.05230217746572
+        },
+        {
+          "angle_deg": 46.0,
+          "value": 3061.5075244033587,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 153.07537622016795
+        },
+        {
+          "angle_deg": 48.0,
+          "value": 3066.3273746530845,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 153.31636873265424
+        },
+        {
+          "angle_deg": 50.0,
+          "value": 2979.083064523617,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 148.95415322618086
+        },
+        {
+          "angle_deg": 52.0,
+          "value": 2817.9133534297357,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 140.8956676714868
+        },
+        {
+          "angle_deg": 54.0,
+          "value": 2609.609363575861,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 130.48046817879307
+        },
+        {
+          "angle_deg": 56.0,
+          "value": 2371.760328266822,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 118.58801641334111
+        },
+        {
+          "angle_deg": 58.0,
+          "value": 2117.4580337290254,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 105.87290168645127
+        },
+        {
+          "angle_deg": 60.0,
+          "value": 1860.0562722633297,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 93.0028136131665
+        },
+        {
+          "angle_deg": 62.0,
+          "value": 1612.4458544868548,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 80.62229272434274
+        },
+        {
+          "angle_deg": 64.0,
+          "value": 1383.6446000725612,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 69.18223000362806
+        },
+        {
+          "angle_deg": 66.0,
+          "value": 1177.4008838243212,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 58.87004419121607
+        },
+        {
+          "angle_deg": 68.0,
+          "value": 997.5504352259477,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 49.87752176129739
+        },
+        {
+          "angle_deg": 70.0,
+          "value": 856.9893936096574,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 42.849469680482876
+        },
+        {
+          "angle_deg": 72.0,
+          "value": 770.4794740703763,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 38.52397370351882
+        },
+        {
+          "angle_deg": 74.0,
+          "value": 724.4366608195818,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 36.22183304097909
+        },
+        {
+          "angle_deg": 76.0,
+          "value": 688.3342221941762,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 34.41671110970881
+        },
+        {
+          "angle_deg": 78.0,
+          "value": 686.6683028252231,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 34.333415141261156
+        },
+        {
+          "angle_deg": 80.0,
+          "value": 729.86429251322,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 36.493214625661004
+        },
+        {
+          "angle_deg": 82.0,
+          "value": 763.9293332314415,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 38.19646666157208
+        },
+        {
+          "angle_deg": 84.0,
+          "value": 851.0037395910674,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 42.550186979553374
+        },
+        {
+          "angle_deg": 86.0,
+          "value": 920.7922834315037,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 46.03961417157519
+        },
+        {
+          "angle_deg": 88.0,
+          "value": 1031.4468974035503,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 51.57234487017752
+        },
+        {
+          "angle_deg": 90.0,
+          "value": 1101.3784078800652,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 55.068920394003264
+        },
+        {
+          "angle_deg": 92.0,
+          "value": 1210.2047568970352,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 60.51023784485176
+        },
+        {
+          "angle_deg": 94.0,
+          "value": 1251.7247713519862,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 62.58623856759931
+        },
+        {
+          "angle_deg": 96.0,
+          "value": 1284.3727813250737,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 64.21863906625369
+        },
+        {
+          "angle_deg": 98.0,
+          "value": 1306.2441269162284,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 65.31220634581142
+        },
+        {
+          "angle_deg": 100.0,
+          "value": 1256.33973021537,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 62.81698651076851
+        },
+        {
+          "angle_deg": 102.0,
+          "value": 1171.1429007129198,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 58.55714503564599
+        },
+        {
+          "angle_deg": 104.0,
+          "value": 1081.1636433356837,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 54.058182166784185
+        },
+        {
+          "angle_deg": 106.0,
+          "value": 978.8239804030377,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 48.941199020151885
+        },
+        {
+          "angle_deg": 108.0,
+          "value": 861.6674197681018,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 43.08337098840509
+        },
+        {
+          "angle_deg": 110.0,
+          "value": 740.5784588782002,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 37.02892294391001
+        },
+        {
+          "angle_deg": 112.0,
+          "value": 627.4835728754591,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 31.374178643772957
+        },
+        {
+          "angle_deg": 114.0,
+          "value": 529.4773598075348,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 26.47386799037674
+        },
+        {
+          "angle_deg": 116.0,
+          "value": 449.33642743517606,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 22.466821371758805
+        },
+        {
+          "angle_deg": 118.0,
+          "value": 387.14521880703603,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 19.357260940351804
+        },
+        {
+          "angle_deg": 120.0,
+          "value": 341.36095802745876,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 17.06804790137294
+        },
+        {
+          "angle_deg": 122.0,
+          "value": 309.6760020850874,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.483800104254371
+        },
+        {
+          "angle_deg": 124.0,
+          "value": 290.4857868619851,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.524289343099255
+        },
+        {
+          "angle_deg": 126.0,
+          "value": 284.8931267110881,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.244656335554405
+        },
+        {
+          "angle_deg": 128.0,
+          "value": 295.58728266473463,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.779364133236733
+        },
+        {
+          "angle_deg": 130.0,
+          "value": 318.2432810309492,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.912164051547462
+        },
+        {
+          "angle_deg": 132.0,
+          "value": 340.7696399019122,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 17.038481995095612
+        },
+        {
+          "angle_deg": 134.0,
+          "value": 369.8076118488537,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 18.490380592442687
+        },
+        {
+          "angle_deg": 136.0,
+          "value": 413.783670014347,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 20.689183500717352
+        },
+        {
+          "angle_deg": 138.0,
+          "value": 441.61399818736294,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 22.08069990936815
+        },
+        {
+          "angle_deg": 140.0,
+          "value": 477.8126474936705,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 23.890632374683527
+        },
+        {
+          "angle_deg": 142.0,
+          "value": 501.4350985033168,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 25.07175492516584
+        },
+        {
+          "angle_deg": 144.0,
+          "value": 517.300834831911,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 25.865041741595547
+        },
+        {
+          "angle_deg": 146.0,
+          "value": 519.7371015937919,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 25.986855079689594
+        },
+        {
+          "angle_deg": 148.0,
+          "value": 518.7466780663893,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 25.93733390331947
+        },
+        {
+          "angle_deg": 150.0,
+          "value": 490.3567155881001,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 24.517835779405004
+        },
+        {
+          "angle_deg": 152.0,
+          "value": 472.8312877971984,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 23.641564389859923
+        },
+        {
+          "angle_deg": 154.0,
+          "value": 434.7486469404129,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 21.737432347020647
+        },
+        {
+          "angle_deg": 156.0,
+          "value": 387.44901452714026,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 19.372450726357016
+        },
+        {
+          "angle_deg": 158.0,
+          "value": 348.11769727539297,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 17.40588486376965
+        },
+        {
+          "angle_deg": 160.0,
+          "value": 307.8533943852783,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.392669719263916
+        },
+        {
+          "angle_deg": 162.0,
+          "value": 264.4388239745303,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 13.221941198726515
+        },
+        {
+          "angle_deg": 164.0,
+          "value": 223.95430723535577,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.19771536176779
+        },
+        {
+          "angle_deg": 166.0,
+          "value": 190.24282625421645,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.512141312710822
+        },
+        {
+          "angle_deg": 168.0,
+          "value": 163.81115447508515,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.190557723754258
+        },
+        {
+          "angle_deg": 170.0,
+          "value": 144.10087593549784,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 7.205043796774892
+        },
+        {
+          "angle_deg": 172.0,
+          "value": 130.52284517359942,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.526142258679972
+        },
+        {
+          "angle_deg": 174.0,
+          "value": 122.60022634415368,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.130011317207685
+        },
+        {
+          "angle_deg": 176.0,
+          "value": 119.99754239786674,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5.999877119893338
+        },
+        {
+          "angle_deg": 178.0,
+          "value": 122.54354062745965,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.127177031372983
+        },
+        {
+          "angle_deg": 180.0,
+          "value": 129.94611056548106,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.497305528274054
+        }
+      ],
+      "preset": "proton_volume_surface"
+    },
+    {
+      "id": "p-au197-30",
+      "label": "p + Au-197 @ 30 MeV",
+      "projectile": "p",
+      "target": "Au-197",
+      "energy_mev": 30.0,
+      "energy_frame": "lab",
+      "angle_frame": "cm",
+      "value_frame": "cm",
+      "observable": "differential_cross_section",
+      "y_unit": "mb/sr",
+      "points": [
+        {
+          "angle_deg": 0.0,
+          "value": 9.393521433336009e+20,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 4.696760716668005e+19
+        },
+        {
+          "angle_deg": 2.0,
+          "value": 100735440.19464275,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5036772.009732138
+        },
+        {
+          "angle_deg": 4.0,
+          "value": 6253519.7264248235,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 312675.9863212412
+        },
+        {
+          "angle_deg": 6.0,
+          "value": 1225751.131177989,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 61287.55655889946
+        },
+        {
+          "angle_deg": 8.0,
+          "value": 385192.94203976507,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 19259.647101988256
+        },
+        {
+          "angle_deg": 10.0,
+          "value": 157936.29341880622,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 7896.814670940312
+        },
+        {
+          "angle_deg": 12.0,
+          "value": 77872.67205053262,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3893.6336025266314
+        },
+        {
+          "angle_deg": 14.0,
+          "value": 43947.57517339391,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 2197.378758669696
+        },
+        {
+          "angle_deg": 16.0,
+          "value": 26774.671331259186,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1338.7335665629594
+        },
+        {
+          "angle_deg": 18.0,
+          "value": 17176.42015464165,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 858.8210077320826
+        },
+        {
+          "angle_deg": 20.0,
+          "value": 12074.875920794218,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 603.7437960397109
+        },
+        {
+          "angle_deg": 22.0,
+          "value": 8953.70769443076,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 447.68538472153796
+        },
+        {
+          "angle_deg": 24.0,
+          "value": 6800.969530705139,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 340.04847653525695
+        },
+        {
+          "angle_deg": 26.0,
+          "value": 5698.990262216922,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 284.9495131108461
+        },
+        {
+          "angle_deg": 28.0,
+          "value": 4819.457780143577,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 240.97288900717888
+        },
+        {
+          "angle_deg": 30.0,
+          "value": 4485.738626072307,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 224.28693130361535
+        },
+        {
+          "angle_deg": 32.0,
+          "value": 4179.026214484374,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 208.9513107242187
+        },
+        {
+          "angle_deg": 34.0,
+          "value": 4211.268715076417,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 210.56343575382084
+        },
+        {
+          "angle_deg": 36.0,
+          "value": 4162.758746073271,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 208.13793730366356
+        },
+        {
+          "angle_deg": 38.0,
+          "value": 4212.34281844833,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 210.61714092241652
+        },
+        {
+          "angle_deg": 40.0,
+          "value": 4315.2017728697165,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 215.76008864348583
+        },
+        {
+          "angle_deg": 42.0,
+          "value": 4233.710626706961,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 211.68553133534806
+        },
+        {
+          "angle_deg": 44.0,
+          "value": 4100.59736527814,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 205.02986826390702
+        },
+        {
+          "angle_deg": 46.0,
+          "value": 3975.6014453229286,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 198.78007226614645
+        },
+        {
+          "angle_deg": 48.0,
+          "value": 3772.845710523158,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 188.6422855261579
+        },
+        {
+          "angle_deg": 50.0,
+          "value": 3465.730102895418,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 173.2865051447709
+        },
+        {
+          "angle_deg": 52.0,
+          "value": 3097.1582607532537,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 154.85791303766268
+        },
+        {
+          "angle_deg": 54.0,
+          "value": 2712.9413921958317,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 135.6470696097916
+        },
+        {
+          "angle_deg": 56.0,
+          "value": 2341.2905800451085,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 117.06452900225543
+        },
+        {
+          "angle_deg": 58.0,
+          "value": 1999.9146618263374,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 99.99573309131688
+        },
+        {
+          "angle_deg": 60.0,
+          "value": 1701.6553233348536,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 85.08276616674269
+        },
+        {
+          "angle_deg": 62.0,
+          "value": 1454.460738429121,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 72.72303692145606
+        },
+        {
+          "angle_deg": 64.0,
+          "value": 1259.6309515559242,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 62.98154757779621
+        },
+        {
+          "angle_deg": 66.0,
+          "value": 1112.0150030303278,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 55.600750151516394
+        },
+        {
+          "angle_deg": 68.0,
+          "value": 1005.8199112081497,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 50.29099556040749
+        },
+        {
+          "angle_deg": 70.0,
+          "value": 945.7489907769933,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 47.28744953884967
+        },
+        {
+          "angle_deg": 72.0,
+          "value": 945.5713560067754,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 47.27856780033878
+        },
+        {
+          "angle_deg": 74.0,
+          "value": 991.7872777440413,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 49.58936388720207
+        },
+        {
+          "angle_deg": 76.0,
+          "value": 1040.2336500860836,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 52.01168250430418
+        },
+        {
+          "angle_deg": 78.0,
+          "value": 1120.9014953691092,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 56.045074768455464
+        },
+        {
+          "angle_deg": 80.0,
+          "value": 1250.9576971569886,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 62.54788485784943
+        },
+        {
+          "angle_deg": 82.0,
+          "value": 1333.8493202351822,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 66.69246601175911
+        },
+        {
+          "angle_deg": 84.0,
+          "value": 1471.1531836320728,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 73.55765918160364
+        },
+        {
+          "angle_deg": 86.0,
+          "value": 1537.433514890671,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 76.87167574453355
+        },
+        {
+          "angle_deg": 88.0,
+          "value": 1629.7790542350717,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 81.4889527117536
+        },
+        {
+          "angle_deg": 90.0,
+          "value": 1620.4856127201579,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 81.0242806360079
+        },
+        {
+          "angle_deg": 92.0,
+          "value": 1637.609188353007,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 81.88045941765036
+        },
+        {
+          "angle_deg": 94.0,
+          "value": 1543.6630357196477,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 77.18315178598239
+        },
+        {
+          "angle_deg": 96.0,
+          "value": 1434.7982178978289,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 71.73991089489145
+        },
+        {
+          "angle_deg": 98.0,
+          "value": 1317.8598078959908,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 65.89299039479954
+        },
+        {
+          "angle_deg": 100.0,
+          "value": 1145.1953661082287,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 57.259768305411434
+        },
+        {
+          "angle_deg": 102.0,
+          "value": 969.0074878206178,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 48.45037439103089
+        },
+        {
+          "angle_deg": 104.0,
+          "value": 820.18985846762,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 41.009492923381
+        },
+        {
+          "angle_deg": 106.0,
+          "value": 692.4095132282825,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 34.620475661414126
+        },
+        {
+          "angle_deg": 108.0,
+          "value": 582.8129977556339,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 29.140649887781695
+        },
+        {
+          "angle_deg": 110.0,
+          "value": 495.5027861656806,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 24.775139308284032
+        },
+        {
+          "angle_deg": 112.0,
+          "value": 433.07977923889865,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 21.653988961944933
+        },
+        {
+          "angle_deg": 114.0,
+          "value": 394.8893597655126,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 19.74446798827563
+        },
+        {
+          "angle_deg": 116.0,
+          "value": 378.75872205233753,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 18.937936102616877
+        },
+        {
+          "angle_deg": 118.0,
+          "value": 382.2332772508378,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 19.11166386254189
+        },
+        {
+          "angle_deg": 120.0,
+          "value": 402.50982804714124,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 20.125491402357063
+        },
+        {
+          "angle_deg": 122.0,
+          "value": 435.73484740187945,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 21.786742370093975
+        },
+        {
+          "angle_deg": 124.0,
+          "value": 477.73654723051624,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 23.886827361525814
+        },
+        {
+          "angle_deg": 126.0,
+          "value": 528.1387910721435,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 26.406939553607174
+        },
+        {
+          "angle_deg": 128.0,
+          "value": 590.4282002937057,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 29.521410014685287
+        },
+        {
+          "angle_deg": 130.0,
+          "value": 653.3898558199122,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 32.66949279099561
+        },
+        {
+          "angle_deg": 132.0,
+          "value": 688.1570902367388,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 34.40785451183694
+        },
+        {
+          "angle_deg": 134.0,
+          "value": 707.2363726354455,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 35.36181863177227
+        },
+        {
+          "angle_deg": 136.0,
+          "value": 726.7705338799642,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 36.33852669399821
+        },
+        {
+          "angle_deg": 138.0,
+          "value": 695.6926891728729,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 34.784634458643644
+        },
+        {
+          "angle_deg": 140.0,
+          "value": 663.4747490243548,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 33.17373745121774
+        },
+        {
+          "angle_deg": 142.0,
+          "value": 606.4789487030162,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 30.32394743515081
+        },
+        {
+          "angle_deg": 144.0,
+          "value": 541.280289338555,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 27.064014466927752
+        },
+        {
+          "angle_deg": 146.0,
+          "value": 469.6637206869661,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 23.483186034348307
+        },
+        {
+          "angle_deg": 148.0,
+          "value": 406.4111371372765,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 20.320556856863828
+        },
+        {
+          "angle_deg": 150.0,
+          "value": 336.6010460339755,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 16.830052301698775
+        },
+        {
+          "angle_deg": 152.0,
+          "value": 289.75975052713767,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.487987526356884
+        },
+        {
+          "angle_deg": 154.0,
+          "value": 244.71491746034212,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 12.235745873017107
+        },
+        {
+          "angle_deg": 156.0,
+          "value": 208.3237325953718,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.41618662976859
+        },
+        {
+          "angle_deg": 158.0,
+          "value": 187.83399457016588,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.391699728508295
+        },
+        {
+          "angle_deg": 160.0,
+          "value": 176.37898203518958,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.818949101759479
+        },
+        {
+          "angle_deg": 162.0,
+          "value": 170.4620655425216,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.523103277126081
+        },
+        {
+          "angle_deg": 164.0,
+          "value": 171.0340690113899,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.551703450569496
+        },
+        {
+          "angle_deg": 166.0,
+          "value": 178.7111328661889,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.935556643309445
+        },
+        {
+          "angle_deg": 168.0,
+          "value": 192.6216866070262,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.63108433035131
+        },
+        {
+          "angle_deg": 170.0,
+          "value": 211.00486817339294,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.550243408669647
+        },
+        {
+          "angle_deg": 172.0,
+          "value": 231.70602177856807,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.585301088928404
+        },
+        {
+          "angle_deg": 174.0,
+          "value": 252.48731425950592,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 12.624365712975298
+        },
+        {
+          "angle_deg": 176.0,
+          "value": 271.41863500055496,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 13.570931750027748
+        },
+        {
+          "angle_deg": 178.0,
+          "value": 287.1722107273613,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.358610536368065
+        },
+        {
+          "angle_deg": 180.0,
+          "value": 298.3901478852685,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.919507394263427
+        }
+      ],
+      "preset": "proton_volume_surface"
+    },
+    {
+      "id": "p-pb208-30",
+      "label": "p + Pb-208 @ 30 MeV",
+      "projectile": "p",
+      "target": "Pb-208",
+      "energy_mev": 30.0,
+      "energy_frame": "lab",
+      "angle_frame": "cm",
+      "value_frame": "cm",
+      "observable": "differential_cross_section",
+      "y_unit": "mb/sr",
+      "points": [
+        {
+          "angle_deg": 0.0,
+          "value": 1.0115094090482938e+21,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5.057547045241469e+19
+        },
+        {
+          "angle_deg": 2.0,
+          "value": 108473147.87171966,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5423657.393585984
+        },
+        {
+          "angle_deg": 4.0,
+          "value": 6733528.592904496,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 336676.4296452248
+        },
+        {
+          "angle_deg": 6.0,
+          "value": 1319575.2011640845,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 65978.76005820422
+        },
+        {
+          "angle_deg": 8.0,
+          "value": 414481.0533915927,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 20724.052669579636
+        },
+        {
+          "angle_deg": 10.0,
+          "value": 169801.3164823439,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8490.065824117195
+        },
+        {
+          "angle_deg": 12.0,
+          "value": 83618.8489117815,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 4180.942445589076
+        },
+        {
+          "angle_deg": 14.0,
+          "value": 47116.17026806405,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 2355.8085134032026
+        },
+        {
+          "angle_deg": 16.0,
+          "value": 28654.544704984037,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1432.7272352492018
+        },
+        {
+          "angle_deg": 18.0,
+          "value": 18350.04716081828,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 917.5023580409141
+        },
+        {
+          "angle_deg": 20.0,
+          "value": 12879.951721654328,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 643.9975860827165
+        },
+        {
+          "angle_deg": 22.0,
+          "value": 9539.96383361832,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 476.998191680916
+        },
+        {
+          "angle_deg": 24.0,
+          "value": 7242.685301059911,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 362.13426505299554
+        },
+        {
+          "angle_deg": 26.0,
+          "value": 6070.697061250478,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 303.53485306252395
+        },
+        {
+          "angle_deg": 28.0,
+          "value": 5138.608538751261,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 256.9304269375631
+        },
+        {
+          "angle_deg": 30.0,
+          "value": 4788.717780856467,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 239.43588904282333
+        },
+        {
+          "angle_deg": 32.0,
+          "value": 4465.342983266593,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 223.2671491633297
+        },
+        {
+          "angle_deg": 34.0,
+          "value": 4499.384135494272,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 224.96920677471363
+        },
+        {
+          "angle_deg": 36.0,
+          "value": 4440.594759235548,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 222.0297379617774
+        },
+        {
+          "angle_deg": 38.0,
+          "value": 4478.966877851606,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 223.9483438925803
+        },
+        {
+          "angle_deg": 40.0,
+          "value": 4566.022915046101,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 228.30114575230505
+        },
+        {
+          "angle_deg": 42.0,
+          "value": 4451.445478848545,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 222.57227394242724
+        },
+        {
+          "angle_deg": 44.0,
+          "value": 4278.855741540871,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 213.9427870770436
+        },
+        {
+          "angle_deg": 46.0,
+          "value": 4112.9405930637895,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 205.6470296531895
+        },
+        {
+          "angle_deg": 48.0,
+          "value": 3867.066128432819,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 193.35330642164095
+        },
+        {
+          "angle_deg": 50.0,
+          "value": 3518.160910033837,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 175.90804550169184
+        },
+        {
+          "angle_deg": 52.0,
+          "value": 3114.1083511302522,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 155.70541755651263
+        },
+        {
+          "angle_deg": 54.0,
+          "value": 2703.7183443556937,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 135.1859172177847
+        },
+        {
+          "angle_deg": 56.0,
+          "value": 2316.181291304277,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 115.80906456521384
+        },
+        {
+          "angle_deg": 58.0,
+          "value": 1968.812028658781,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 98.44060143293905
+        },
+        {
+          "angle_deg": 60.0,
+          "value": 1673.084728124691,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 83.65423640623456
+        },
+        {
+          "angle_deg": 62.0,
+          "value": 1435.0423431104318,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 71.75211715552159
+        },
+        {
+          "angle_deg": 64.0,
+          "value": 1254.0436195315162,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 62.70218097657582
+        },
+        {
+          "angle_deg": 66.0,
+          "value": 1123.218270542789,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 56.160913527139456
+        },
+        {
+          "angle_deg": 68.0,
+          "value": 1035.2424325543711,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 51.76212162771856
+        },
+        {
+          "angle_deg": 70.0,
+          "value": 993.9938510692867,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 49.69969255346434
+        },
+        {
+          "angle_deg": 72.0,
+          "value": 1014.0861959099852,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 50.70430979549926
+        },
+        {
+          "angle_deg": 74.0,
+          "value": 1081.6828076059505,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 54.08414038029753
+        },
+        {
+          "angle_deg": 76.0,
+          "value": 1147.7513386815128,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 57.38756693407564
+        },
+        {
+          "angle_deg": 78.0,
+          "value": 1243.7588701708287,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 62.18794350854144
+        },
+        {
+          "angle_deg": 80.0,
+          "value": 1387.9015929573743,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 69.39507964786871
+        },
+        {
+          "angle_deg": 82.0,
+          "value": 1472.2383169396967,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 73.61191584698484
+        },
+        {
+          "angle_deg": 84.0,
+          "value": 1608.7477933064617,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 80.4373896653231
+        },
+        {
+          "angle_deg": 86.0,
+          "value": 1660.252017405461,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 83.01260087027305
+        },
+        {
+          "angle_deg": 88.0,
+          "value": 1733.7262504149478,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 86.68631252074739
+        },
+        {
+          "angle_deg": 90.0,
+          "value": 1695.0637740683937,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 84.7531887034197
+        },
+        {
+          "angle_deg": 92.0,
+          "value": 1682.3363711535965,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 84.11681855767984
+        },
+        {
+          "angle_deg": 94.0,
+          "value": 1556.4852474713794,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 77.82426237356897
+        },
+        {
+          "angle_deg": 96.0,
+          "value": 1420.0047091800852,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 71.00023545900426
+        },
+        {
+          "angle_deg": 98.0,
+          "value": 1281.3015258293929,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 64.06507629146965
+        },
+        {
+          "angle_deg": 100.0,
+          "value": 1095.9596132800216,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 54.79798066400108
+        },
+        {
+          "angle_deg": 102.0,
+          "value": 915.8912779346663,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 45.794563896733315
+        },
+        {
+          "angle_deg": 104.0,
+          "value": 769.6152706237351,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 38.48076353118676
+        },
+        {
+          "angle_deg": 106.0,
+          "value": 649.638216244557,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 32.48191081222785
+        },
+        {
+          "angle_deg": 108.0,
+          "value": 551.6810023233198,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 27.584050116165994
+        },
+        {
+          "angle_deg": 110.0,
+          "value": 477.95462293566703,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 23.897731146783354
+        },
+        {
+          "angle_deg": 112.0,
+          "value": 429.67762899744463,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 21.483881449872232
+        },
+        {
+          "angle_deg": 114.0,
+          "value": 405.6397494927891,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 20.281987474639458
+        },
+        {
+          "angle_deg": 116.0,
+          "value": 403.64888348827907,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 20.182444174413956
+        },
+        {
+          "angle_deg": 118.0,
+          "value": 421.31831364769704,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 21.065915682384855
+        },
+        {
+          "angle_deg": 120.0,
+          "value": 455.5489755279088,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 22.777448776395442
+        },
+        {
+          "angle_deg": 122.0,
+          "value": 501.49802698760266,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 25.074901349380134
+        },
+        {
+          "angle_deg": 124.0,
+          "value": 553.530815002928,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 27.6765407501464
+        },
+        {
+          "angle_deg": 126.0,
+          "value": 610.40478280585,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 30.520239140292503
+        },
+        {
+          "angle_deg": 128.0,
+          "value": 675.5143821290612,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 33.77571910645306
+        },
+        {
+          "angle_deg": 130.0,
+          "value": 735.5951759302587,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 36.77975879651294
+        },
+        {
+          "angle_deg": 132.0,
+          "value": 758.9336097146157,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 37.94668048573079
+        },
+        {
+          "angle_deg": 134.0,
+          "value": 761.5955248092747,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 38.07977624046374
+        },
+        {
+          "angle_deg": 136.0,
+          "value": 762.509176135971,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 38.12545880679855
+        },
+        {
+          "angle_deg": 138.0,
+          "value": 710.2196077513618,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 35.51098038756809
+        },
+        {
+          "angle_deg": 140.0,
+          "value": 658.8011767752844,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 32.94005883876422
+        },
+        {
+          "angle_deg": 142.0,
+          "value": 586.0870735263944,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 29.30435367631972
+        },
+        {
+          "angle_deg": 144.0,
+          "value": 510.01781092801394,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 25.500890546400697
+        },
+        {
+          "angle_deg": 146.0,
+          "value": 432.9782218086975,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 21.64891109043488
+        },
+        {
+          "angle_deg": 148.0,
+          "value": 368.6029477366469,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 18.430147386832346
+        },
+        {
+          "angle_deg": 150.0,
+          "value": 302.76876358048884,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.138438179024442
+        },
+        {
+          "angle_deg": 152.0,
+          "value": 261.27240555542045,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 13.063620277771022
+        },
+        {
+          "angle_deg": 154.0,
+          "value": 224.08465162314403,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.204232581157202
+        },
+        {
+          "angle_deg": 156.0,
+          "value": 196.4196244435612,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.82098122217806
+        },
+        {
+          "angle_deg": 158.0,
+          "value": 184.59295257622543,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.229647628811271
+        },
+        {
+          "angle_deg": 160.0,
+          "value": 182.0741812643724,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.103709063218622
+        },
+        {
+          "angle_deg": 162.0,
+          "value": 185.06176918261684,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.253088459130842
+        },
+        {
+          "angle_deg": 164.0,
+          "value": 194.1862116870487,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.709310584352437
+        },
+        {
+          "angle_deg": 166.0,
+          "value": 209.9024017236837,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.495120086184187
+        },
+        {
+          "angle_deg": 168.0,
+          "value": 230.90924390574503,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.545462195287252
+        },
+        {
+          "angle_deg": 170.0,
+          "value": 254.66831549726706,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 12.733415774863353
+        },
+        {
+          "angle_deg": 172.0,
+          "value": 278.1602460408179,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 13.908012302040897
+        },
+        {
+          "angle_deg": 174.0,
+          "value": 298.51744278693167,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.925872139346584
+        },
+        {
+          "angle_deg": 176.0,
+          "value": 313.6435711417566,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.68217855708783
+        },
+        {
+          "angle_deg": 178.0,
+          "value": 322.5402203867659,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 16.127011019338294
+        },
+        {
+          "angle_deg": 180.0,
+          "value": 324.47738915424327,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 16.223869457712166
+        }
+      ],
+      "preset": "proton_volume_surface"
+    },
+    {
+      "id": "alpha-ca40-50",
+      "label": "alpha + Ca-40 @ 50 MeV",
+      "projectile": "alpha",
+      "target": "Ca-40",
+      "energy_mev": 50.0,
+      "energy_frame": "lab",
+      "angle_frame": "cm",
+      "value_frame": "cm",
+      "observable": "differential_cross_section",
+      "y_unit": "mb/sr",
+      "points": [
+        {
+          "angle_deg": 0.0,
+          "value": 1.028566371950975e+20,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5.142831859754876e+18
+        },
+        {
+          "angle_deg": 2.0,
+          "value": 11005165.738763869,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 550258.2869381935
+        },
+        {
+          "angle_deg": 4.0,
+          "value": 691982.6076719622,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 34599.130383598116
+        },
+        {
+          "angle_deg": 6.0,
+          "value": 143372.05227855584,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 7168.602613927793
+        },
+        {
+          "angle_deg": 8.0,
+          "value": 50946.30345273805,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 2547.315172636903
+        },
+        {
+          "angle_deg": 10.0,
+          "value": 25292.279316010874,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1264.6139658005438
+        },
+        {
+          "angle_deg": 12.0,
+          "value": 15778.290046455531,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 788.9145023227766
+        },
+        {
+          "angle_deg": 14.0,
+          "value": 11403.978252735462,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 570.1989126367731
+        },
+        {
+          "angle_deg": 16.0,
+          "value": 8793.97629761358,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 439.69881488067904
+        },
+        {
+          "angle_deg": 18.0,
+          "value": 6963.203048823593,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 348.16015244117966
+        },
+        {
+          "angle_deg": 20.0,
+          "value": 5848.256782790493,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 292.4128391395247
+        },
+        {
+          "angle_deg": 22.0,
+          "value": 4998.794952276519,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 249.93974761382597
+        },
+        {
+          "angle_deg": 24.0,
+          "value": 4215.126455857752,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 210.75632279288763
+        },
+        {
+          "angle_deg": 26.0,
+          "value": 3767.9790534981953,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 188.39895267490976
+        },
+        {
+          "angle_deg": 28.0,
+          "value": 3272.268775333951,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 163.61343876669756
+        },
+        {
+          "angle_deg": 30.0,
+          "value": 3022.8997261606187,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 151.14498630803095
+        },
+        {
+          "angle_deg": 32.0,
+          "value": 2727.9490636272576,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 136.3974531813629
+        },
+        {
+          "angle_deg": 34.0,
+          "value": 2634.5749335153732,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 131.72874667576866
+        },
+        {
+          "angle_deg": 36.0,
+          "value": 2504.138903410582,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 125.2069451705291
+        },
+        {
+          "angle_deg": 38.0,
+          "value": 2477.304776989298,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 123.8652388494649
+        },
+        {
+          "angle_deg": 40.0,
+          "value": 2545.695770134351,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 127.28478850671755
+        },
+        {
+          "angle_deg": 42.0,
+          "value": 2581.8438724485727,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 129.09219362242865
+        },
+        {
+          "angle_deg": 44.0,
+          "value": 2669.458178502586,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 133.4729089251293
+        },
+        {
+          "angle_deg": 46.0,
+          "value": 2850.0759987634983,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 142.50379993817492
+        },
+        {
+          "angle_deg": 48.0,
+          "value": 3063.070016357757,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 153.15350081788787
+        },
+        {
+          "angle_deg": 50.0,
+          "value": 3264.384452528745,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 163.21922262643727
+        },
+        {
+          "angle_deg": 52.0,
+          "value": 3451.3471856348624,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 172.56735928174314
+        },
+        {
+          "angle_deg": 54.0,
+          "value": 3627.891056507488,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 181.3945528253744
+        },
+        {
+          "angle_deg": 56.0,
+          "value": 3787.355708068479,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 189.36778540342397
+        },
+        {
+          "angle_deg": 58.0,
+          "value": 3916.3158542382503,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 195.81579271191254
+        },
+        {
+          "angle_deg": 60.0,
+          "value": 4001.8871174238916,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 200.09435587119458
+        },
+        {
+          "angle_deg": 62.0,
+          "value": 4033.740717938975,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 201.68703589694877
+        },
+        {
+          "angle_deg": 64.0,
+          "value": 3999.129966314417,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 199.95649831572086
+        },
+        {
+          "angle_deg": 66.0,
+          "value": 3877.9541557415528,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 193.89770778707765
+        },
+        {
+          "angle_deg": 68.0,
+          "value": 3660.327069130941,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 183.01635345654705
+        },
+        {
+          "angle_deg": 70.0,
+          "value": 3392.3235920622947,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 169.61617960311474
+        },
+        {
+          "angle_deg": 72.0,
+          "value": 3158.2036553709736,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 157.91018276854868
+        },
+        {
+          "angle_deg": 74.0,
+          "value": 2930.6902963131038,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 146.5345148156552
+        },
+        {
+          "angle_deg": 76.0,
+          "value": 2609.4704755505945,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 130.47352377752972
+        },
+        {
+          "angle_deg": 78.0,
+          "value": 2321.399456618026,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 116.06997283090129
+        },
+        {
+          "angle_deg": 80.0,
+          "value": 2107.3265086621336,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 105.36632543310668
+        },
+        {
+          "angle_deg": 82.0,
+          "value": 1821.712029325899,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 91.08560146629496
+        },
+        {
+          "angle_deg": 84.0,
+          "value": 1640.1474107710146,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 82.00737053855073
+        },
+        {
+          "angle_deg": 86.0,
+          "value": 1421.413241465922,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 71.0706620732961
+        },
+        {
+          "angle_deg": 88.0,
+          "value": 1277.942317359581,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 63.89711586797905
+        },
+        {
+          "angle_deg": 90.0,
+          "value": 1110.5339097682993,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 55.526695488414965
+        },
+        {
+          "angle_deg": 92.0,
+          "value": 1015.6749698490783,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 50.78374849245392
+        },
+        {
+          "angle_deg": 94.0,
+          "value": 903.0430355682694,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 45.15215177841347
+        },
+        {
+          "angle_deg": 96.0,
+          "value": 827.9933033490755,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 41.399665167453776
+        },
+        {
+          "angle_deg": 98.0,
+          "value": 786.7858340305049,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 39.33929170152525
+        },
+        {
+          "angle_deg": 100.0,
+          "value": 741.9685762115149,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 37.09842881057575
+        },
+        {
+          "angle_deg": 102.0,
+          "value": 712.5260987256021,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 35.62630493628011
+        },
+        {
+          "angle_deg": 104.0,
+          "value": 711.4237836664824,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 35.57118918332412
+        },
+        {
+          "angle_deg": 106.0,
+          "value": 728.8397644053986,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 36.44198822026993
+        },
+        {
+          "angle_deg": 108.0,
+          "value": 755.2342901813042,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 37.761714509065214
+        },
+        {
+          "angle_deg": 110.0,
+          "value": 788.750321161133,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 39.43751605805665
+        },
+        {
+          "angle_deg": 112.0,
+          "value": 830.5103769993593,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 41.525518849967966
+        },
+        {
+          "angle_deg": 114.0,
+          "value": 880.8335409398818,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 44.041677046994096
+        },
+        {
+          "angle_deg": 116.0,
+          "value": 938.3235416213325,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 46.91617708106663
+        },
+        {
+          "angle_deg": 118.0,
+          "value": 999.6547832825398,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 49.982739164127
+        },
+        {
+          "angle_deg": 120.0,
+          "value": 1058.818882092069,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 52.94094410460346
+        },
+        {
+          "angle_deg": 122.0,
+          "value": 1107.0298977958603,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 55.35149488979302
+        },
+        {
+          "angle_deg": 124.0,
+          "value": 1137.569884663618,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 56.8784942331809
+        },
+        {
+          "angle_deg": 126.0,
+          "value": 1156.2820242526534,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 57.81410121263267
+        },
+        {
+          "angle_deg": 128.0,
+          "value": 1177.411248575811,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 58.87056242879055
+        },
+        {
+          "angle_deg": 130.0,
+          "value": 1185.6992062960446,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 59.284960314802234
+        },
+        {
+          "angle_deg": 132.0,
+          "value": 1142.7032161065658,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 57.1351608053283
+        },
+        {
+          "angle_deg": 134.0,
+          "value": 1085.447319734286,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 54.272365986714306
+        },
+        {
+          "angle_deg": 136.0,
+          "value": 1045.2671172248702,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 52.26335586124351
+        },
+        {
+          "angle_deg": 138.0,
+          "value": 952.3266638815377,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 47.61633319407689
+        },
+        {
+          "angle_deg": 140.0,
+          "value": 879.8519095133042,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 43.99259547566521
+        },
+        {
+          "angle_deg": 142.0,
+          "value": 793.057970512342,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 39.652898525617104
+        },
+        {
+          "angle_deg": 144.0,
+          "value": 710.2519001672456,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 35.51259500836228
+        },
+        {
+          "angle_deg": 146.0,
+          "value": 628.2970667257663,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 31.414853336288317
+        },
+        {
+          "angle_deg": 148.0,
+          "value": 561.5988701189111,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 28.079943505945558
+        },
+        {
+          "angle_deg": 150.0,
+          "value": 484.60865423031737,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 24.23043271151587
+        },
+        {
+          "angle_deg": 152.0,
+          "value": 435.68152972920603,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 21.784076486460304
+        },
+        {
+          "angle_deg": 154.0,
+          "value": 382.34758550136445,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 19.117379275068224
+        },
+        {
+          "angle_deg": 156.0,
+          "value": 333.62164746285254,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 16.681082373142626
+        },
+        {
+          "angle_deg": 158.0,
+          "value": 301.40450959710415,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.070225479855209
+        },
+        {
+          "angle_deg": 160.0,
+          "value": 275.6256777449055,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 13.781283887245275
+        },
+        {
+          "angle_deg": 162.0,
+          "value": 251.73583097321404,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 12.586791548660702
+        },
+        {
+          "angle_deg": 164.0,
+          "value": 232.4369938670298,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.621849693351491
+        },
+        {
+          "angle_deg": 166.0,
+          "value": 219.53010638243484,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.976505319121742
+        },
+        {
+          "angle_deg": 168.0,
+          "value": 212.5816379269295,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.629081896346475
+        },
+        {
+          "angle_deg": 170.0,
+          "value": 210.50796326171985,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.525398163085994
+        },
+        {
+          "angle_deg": 172.0,
+          "value": 212.458861771541,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.62294308857705
+        },
+        {
+          "angle_deg": 174.0,
+          "value": 217.9689038140794,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.89844519070397
+        },
+        {
+          "angle_deg": 176.0,
+          "value": 226.97138840486193,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.348569420243097
+        },
+        {
+          "angle_deg": 178.0,
+          "value": 239.73937389853916,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.986968694926958
+        },
+        {
+          "angle_deg": 180.0,
+          "value": 256.17976400740014,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 12.808988200370008
+        }
+      ],
+      "preset": "alpha"
+    },
+    {
+      "id": "li6-si28-35",
+      "label": "Li-6 + Si-28 @ 35 MeV",
+      "projectile": "Li-6",
+      "target": "Si-28",
+      "energy_mev": 35.0,
+      "energy_frame": "lab",
+      "angle_frame": "cm",
+      "value_frame": "cm",
+      "observable": "differential_cross_section",
+      "y_unit": "mb/sr",
+      "points": [
+        {
+          "angle_deg": 0.0,
+          "value": 2.8402992943927883e+20,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1.4201496471963943e+19
+        },
+        {
+          "angle_deg": 2.0,
+          "value": 30420979.600444395,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1521048.98002222
+        },
+        {
+          "angle_deg": 4.0,
+          "value": 1889787.3185041426,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 94489.36592520714
+        },
+        {
+          "angle_deg": 6.0,
+          "value": 372646.7868156262,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 18632.33934078131
+        },
+        {
+          "angle_deg": 8.0,
+          "value": 118954.67567152386,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5947.733783576194
+        },
+        {
+          "angle_deg": 10.0,
+          "value": 50219.88713053887,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 2510.9943565269436
+        },
+        {
+          "angle_deg": 12.0,
+          "value": 25886.89445391891,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1294.3447226959456
+        },
+        {
+          "angle_deg": 14.0,
+          "value": 15481.814588111065,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 774.0907294055532
+        },
+        {
+          "angle_deg": 16.0,
+          "value": 10083.890332657451,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 504.1945166328726
+        },
+        {
+          "angle_deg": 18.0,
+          "value": 6929.7049973650055,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 346.4852498682503
+        },
+        {
+          "angle_deg": 20.0,
+          "value": 5186.04440129611,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 259.3022200648055
+        },
+        {
+          "angle_deg": 22.0,
+          "value": 4034.595354357627,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 201.72976771788137
+        },
+        {
+          "angle_deg": 24.0,
+          "value": 3143.4266273268104,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 157.17133136634052
+        },
+        {
+          "angle_deg": 26.0,
+          "value": 2622.2743971410937,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 131.1137198570547
+        },
+        {
+          "angle_deg": 28.0,
+          "value": 2134.612509091768,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 106.7306254545884
+        },
+        {
+          "angle_deg": 30.0,
+          "value": 1850.2681122109548,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 92.51340561054775
+        },
+        {
+          "angle_deg": 32.0,
+          "value": 1564.3362960255283,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 78.21681480127643
+        },
+        {
+          "angle_deg": 34.0,
+          "value": 1411.492425745145,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 70.57462128725726
+        },
+        {
+          "angle_deg": 36.0,
+          "value": 1250.933402058727,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 62.54667010293636
+        },
+        {
+          "angle_deg": 38.0,
+          "value": 1152.8070933960612,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 57.64035466980306
+        },
+        {
+          "angle_deg": 40.0,
+          "value": 1104.8372723720054,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 55.24186361860027
+        },
+        {
+          "angle_deg": 42.0,
+          "value": 1049.2384431409218,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 52.4619221570461
+        },
+        {
+          "angle_deg": 44.0,
+          "value": 1021.7262895726479,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 51.0863144786324
+        },
+        {
+          "angle_deg": 46.0,
+          "value": 1035.1171061158238,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 51.755855305791194
+        },
+        {
+          "angle_deg": 48.0,
+          "value": 1064.9573023006371,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 53.24786511503186
+        },
+        {
+          "angle_deg": 50.0,
+          "value": 1096.6073248734394,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 54.830366243671975
+        },
+        {
+          "angle_deg": 52.0,
+          "value": 1130.6912430044988,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 56.53456215022494
+        },
+        {
+          "angle_deg": 54.0,
+          "value": 1169.5358621292853,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 58.47679310646427
+        },
+        {
+          "angle_deg": 56.0,
+          "value": 1211.547037006695,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 60.57735185033476
+        },
+        {
+          "angle_deg": 58.0,
+          "value": 1252.585728491721,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 62.629286424586056
+        },
+        {
+          "angle_deg": 60.0,
+          "value": 1288.178239037591,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 64.40891195187956
+        },
+        {
+          "angle_deg": 62.0,
+          "value": 1314.0108972708576,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 65.70054486354289
+        },
+        {
+          "angle_deg": 64.0,
+          "value": 1324.2588317342022,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 66.21294158671012
+        },
+        {
+          "angle_deg": 66.0,
+          "value": 1309.8820471195586,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 65.49410235597793
+        },
+        {
+          "angle_deg": 68.0,
+          "value": 1264.4393081595974,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 63.22196540797987
+        },
+        {
+          "angle_deg": 70.0,
+          "value": 1200.4886881796072,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 60.02443440898036
+        },
+        {
+          "angle_deg": 72.0,
+          "value": 1145.6714534504285,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 57.28357267252143
+        },
+        {
+          "angle_deg": 74.0,
+          "value": 1089.7990793648407,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 54.48995396824204
+        },
+        {
+          "angle_deg": 76.0,
+          "value": 994.4197494972567,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 49.72098747486284
+        },
+        {
+          "angle_deg": 78.0,
+          "value": 905.4678657742915,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 45.27339328871457
+        },
+        {
+          "angle_deg": 80.0,
+          "value": 839.8130959634727,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 41.99065479817364
+        },
+        {
+          "angle_deg": 82.0,
+          "value": 739.9611652938244,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 36.99805826469122
+        },
+        {
+          "angle_deg": 84.0,
+          "value": 676.8043502142822,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 33.84021751071411
+        },
+        {
+          "angle_deg": 86.0,
+          "value": 592.9477516765485,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 29.647387583827424
+        },
+        {
+          "angle_deg": 88.0,
+          "value": 535.644532584128,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 26.782226629206402
+        },
+        {
+          "angle_deg": 90.0,
+          "value": 463.61529678233114,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 23.18076483911656
+        },
+        {
+          "angle_deg": 92.0,
+          "value": 418.0543755938148,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 20.902718779690744
+        },
+        {
+          "angle_deg": 94.0,
+          "value": 361.78187518327366,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 18.089093759163685
+        },
+        {
+          "angle_deg": 96.0,
+          "value": 318.43830905579614,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 15.921915452789808
+        },
+        {
+          "angle_deg": 98.0,
+          "value": 286.33338059159763,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 14.316669029579883
+        },
+        {
+          "angle_deg": 100.0,
+          "value": 252.10843858616175,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 12.605421929308088
+        },
+        {
+          "angle_deg": 102.0,
+          "value": 223.58103265727493,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.179051632863747
+        },
+        {
+          "angle_deg": 104.0,
+          "value": 204.62458365064626,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.231229182532314
+        },
+        {
+          "angle_deg": 106.0,
+          "value": 191.6087898348206,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.58043949174103
+        },
+        {
+          "angle_deg": 108.0,
+          "value": 181.8601198368754,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.093005991843771
+        },
+        {
+          "angle_deg": 110.0,
+          "value": 175.1244851597539,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.756224257987695
+        },
+        {
+          "angle_deg": 112.0,
+          "value": 171.77894879502006,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.588947439751003
+        },
+        {
+          "angle_deg": 114.0,
+          "value": 171.92679135137038,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.596339567568519
+        },
+        {
+          "angle_deg": 116.0,
+          "value": 175.35268491305712,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.767634245652856
+        },
+        {
+          "angle_deg": 118.0,
+          "value": 181.5727231975064,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.078636159875321
+        },
+        {
+          "angle_deg": 120.0,
+          "value": 189.70167950043847,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.485083975021924
+        },
+        {
+          "angle_deg": 122.0,
+          "value": 198.36399698138143,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.918199849069072
+        },
+        {
+          "angle_deg": 124.0,
+          "value": 206.43025339353412,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.321512669676707
+        },
+        {
+          "angle_deg": 126.0,
+          "value": 214.86931541628223,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.743465770814112
+        },
+        {
+          "angle_deg": 128.0,
+          "value": 226.208978703895,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.310448935194751
+        },
+        {
+          "angle_deg": 130.0,
+          "value": 237.348735645885,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.86743678229425
+        },
+        {
+          "angle_deg": 132.0,
+          "value": 239.78687398210826,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.989343699105413
+        },
+        {
+          "angle_deg": 134.0,
+          "value": 239.90087883761103,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.995043941880553
+        },
+        {
+          "angle_deg": 136.0,
+          "value": 244.06733373692722,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 12.203366686846362
+        },
+        {
+          "angle_deg": 138.0,
+          "value": 235.43818696608454,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.771909348304227
+        },
+        {
+          "angle_deg": 140.0,
+          "value": 230.40992830417053,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 11.520496415208527
+        },
+        {
+          "angle_deg": 142.0,
+          "value": 219.91121905890162,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.995560952945082
+        },
+        {
+          "angle_deg": 144.0,
+          "value": 208.21586380121843,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 10.410793190060922
+        },
+        {
+          "angle_deg": 146.0,
+          "value": 194.21384642613762,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.710692321306881
+        },
+        {
+          "angle_deg": 148.0,
+          "value": 182.33179906177213,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 9.116589953088607
+        },
+        {
+          "angle_deg": 150.0,
+          "value": 164.38167159887684,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 8.219083579943842
+        },
+        {
+          "angle_deg": 152.0,
+          "value": 153.3419818762947,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 7.667099093814736
+        },
+        {
+          "angle_deg": 154.0,
+          "value": 138.3353919411721,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.916769597058606
+        },
+        {
+          "angle_deg": 156.0,
+          "value": 122.61201658962746,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 6.130600829481374
+        },
+        {
+          "angle_deg": 158.0,
+          "value": 110.9105601233768,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 5.545528006168841
+        },
+        {
+          "angle_deg": 160.0,
+          "value": 99.78469527039435,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 4.989234763519718
+        },
+        {
+          "angle_deg": 162.0,
+          "value": 87.87794457036655,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 4.393897228518328
+        },
+        {
+          "angle_deg": 164.0,
+          "value": 76.58474017891292,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3.8292370089456464
+        },
+        {
+          "angle_deg": 166.0,
+          "value": 66.83305138617904,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 3.341652569308952
+        },
+        {
+          "angle_deg": 168.0,
+          "value": 58.644599215019404,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 2.9322299607509703
+        },
+        {
+          "angle_deg": 170.0,
+          "value": 51.79872184517055,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 2.5899360922585277
+        },
+        {
+          "angle_deg": 172.0,
+          "value": 46.144249347322976,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 2.3072124673661487
+        },
+        {
+          "angle_deg": 174.0,
+          "value": 41.612580976462624,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 2.0806290488231314
+        },
+        {
+          "angle_deg": 176.0,
+          "value": 38.18311452434327,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1.9091557262171635
+        },
+        {
+          "angle_deg": 178.0,
+          "value": 35.852446943554014,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1.7926223471777007
+        },
+        {
+          "angle_deg": 180.0,
+          "value": 34.54220398258453,
+          "uncertainty_percent": 5.0,
+          "uncertainty": 1.7271101991292266
+        }
+      ],
+      "preset": "heavy_ion"
+    }
+  ]
+}
