@@ -1,0 +1,20 @@
+{
+  "3dwf.exe": {
+    "bytes": 209920,
+    "sha256": "c205f49b812b7dd12419d5024d57a33c5e30e776d853c25612cc74c891132b6c",
+    "modified": false,
+    "origin": "user supplied NRVJINR.7z"
+  },
+  "opticmod2.exe": {
+    "bytes": 257024,
+    "sha256": "79cd71acb46abaaa6628a3f64279409bdacf89a6f79b1657624ef73281604ae4",
+    "modified": false,
+    "origin": "user supplied NRVJINR.7z"
+  },
+  "OpticMod.exe": {
+    "bytes": 146944,
+    "sha256": "d64f8d839fcf0c61238a1ee075b25c10859e11112cb2b83fc57a2ed77e9f05f7",
+    "modified": false,
+    "origin": "user supplied NRVJINR.7z"
+  }
+}

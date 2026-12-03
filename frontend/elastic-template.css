@@ -1,0 +1,241 @@
+/* indexES.html layout, scoped to Optical model. All other pages keep their CSS. */
+body:has(#optical.page.active) main{max-width:none;padding:9px}
+#optical{--es-gap:10px;font-size:12px}
+#optical .es-layout{display:grid;grid-template-columns:minmax(310px, 1.05fr) minmax(255px, .69fr) minmax(345px, 1.5fr);margin:0;gap:var(--es-gap);align-items:stretch}
+#optical .es-left,#optical .es-middle{display:flex;flex-direction:column;min-width:0;min-height:0;gap:var(--es-gap)}
+#optical .es-left{container-type:inline-size}
+#optical .es-left>*{flex-shrink:0}
+#optical .es-integration,#optical .fit-panel{flex:1 0 auto}
+#optical .es-integration{display:flex;flex-direction:column}
+#optical .es-integration-footer{margin-block-start:auto;padding-block-start:6px}
+#optical .panel{padding:10px;border:1px solid #d8dfda;border-radius:10px;background:#fffdfa;box-shadow:0 2px 10px #0d3a350a;min-width:0}
+#optical h2{font-size:14px;font-weight:750;margin:0 0 6px}
+#optical h3{font-size:11px;font-weight:720;margin:0 0 5px}
+#optical button{min-height:31px;padding:6px 9px;border-radius:7px;font-weight:550}
+#optical button.small,#optical button.tiny{min-height:27px;padding:4px 7px;font-size:10px}
+#optical .es-field{display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;margin:0}
+#optical .es-field>span{font-size:10.5px;line-height:1.28;white-space:normal;color:var(--deep);font-weight:600}
+#optical .es-field small{font-size:9px;font-weight:450}
+#optical input:not([type=checkbox]),#optical select,#optical output{height:32px;min-height:32px;width:100%;max-width:100%;min-width:0;border:1px solid var(--laurel);background:white;border-radius:6px;padding:4px 6px;color:var(--deep);font:inherit}
+#optical .es-field>.es-number-field{position:relative;display:block;min-width:0;font:inherit;line-height:normal}
+#optical .es-number-field input{display:block}
+#optical .es-number-field:not(:focus-within) input{color:transparent}
+#optical .es-number-preview{position:absolute;inset:1px 7px;display:flex;align-items:center;pointer-events:none;overflow:hidden;white-space:nowrap;color:var(--deep)}
+#optical .es-number-preview::before{content:attr(data-value);overflow:hidden;text-overflow:ellipsis}
+#optical .es-number-field:focus-within .es-number-preview{display:none}
+#optical .es-number-field:has(input:disabled) .es-number-preview{color:var(--muted)}
+#optical .es-number-field:not(:focus-within) input::-webkit-inner-spin-button{opacity:0}
+#optical output{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#f8faf8;font-variant-numeric:tabular-nums}
+#optical input[type=checkbox]{appearance:none;width:15px;height:15px;min-width:15px;min-height:15px;margin:0;padding:0;border:1px solid #d6b66e;border-radius:3px;background:#fff9eb;display:grid;place-items:center}
+#optical input[type=checkbox]:checked{background:var(--green);border-color:var(--green)}
+#optical input[type=checkbox]:checked:after{content:'✓';font:12px Arial;color:white}
+#optical input[type=checkbox]:focus-visible{outline:2px solid #498a72;outline-offset:2px}
+#optical .es-top-info{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(175px,.75fr);gap:var(--es-gap);align-items:stretch}
+#optical .es-top-info>.panel,#optical .es-dataset-column>.panel{padding:9px 10px}
+#optical .es-dataset-column{display:grid;grid-template-rows:auto 1fr;min-width:0;gap:var(--es-gap)}
+#optical .es-solver-panel{display:grid;align-content:start;gap:4px}
+#optical .es-solver-secondary{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px}
+#optical .es-solver-secondary button{min-height:24px;padding:3px 6px;font-size:10px;max-width:100%;white-space:normal}
+#optical .es-solver-secondary small{color:var(--muted);font-size:10px}
+#optical .es-reaction{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#optical .es-isotope-field{position:relative}
+#optical .es-isotope-field input{padding-right:25px}
+#optical .es-isotope-field .icon{position:absolute;right:2px;bottom:2px;width:23px;height:28px;min-height:0;padding:0;margin:0;transform:none;border:0;background:transparent;font-size:13px}
+#optical .es-dataset-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:end}
+#optical .es-dataset-row button{min-width:44px;min-height:32px;padding:4px}
+#optical .parameter-panel{padding:0;background:transparent;border:0;box-shadow:none}
+#optical .es-form-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--es-gap);align-items:start}
+#optical .es-form-panel{padding:11px 10px 13px}
+#optical .es-form-panel h2{text-align:center;margin-bottom:9px}
+#optical .es-form-head{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;border-bottom:1px solid var(--line);padding-bottom:11px}
+#optical .es-form-head>.es-field:first-child{grid-column:1/-1}
+#optical .es-form-head .es-field>span{white-space:nowrap;font-size:10px}
+#optical .es-form-head select{padding-left:4px;padding-right:2px}
+#optical .es-potential-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;gap:12px 8px;align-content:start}
+#optical .es-potential-fields .es-field>span{min-height:17px;text-align:center;font-size:11px}
+#optical .es-component-states{display:flex;gap:8px;font-size:9px;line-height:1;margin-top:5px}
+
+#optical .es-unavailable{color:var(--muted)}
+#optical .es-unavailable output{background:#f3f5f2;color:var(--muted);border-style:dashed}
+#optical .es-compact-params{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#optical .es-spin-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px 10px;margin-bottom:7px}
+#optical .es-spin-header h2{margin:0}
+#optical .es-spin{display:flex;align-items:center;gap:6px}
+#optical .es-spin-choices { display:flex; gap:2px; padding:2px; border:1px solid var(--line); border-radius:8px; background:#f1f5f2; }
+#optical .es-spin-choices button { min-width:38px; border:0; background:transparent; color:var(--deep); }
+#optical .es-spin-choices [aria-pressed=true] { background:var(--green); color:white; }
+#optical .es-spin-choices button:focus-visible { outline:2px solid var(--green); outline-offset:2px; }
+#optical .es-integration-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;align-items:end}
+#optical .es-integration-grid,#optical .es-integration-footer{max-inline-size:380px}
+#optical .es-integration-grid .es-field>span{line-height:1.18;overflow-wrap:anywhere}
+#optical .es-integration-grid :is(input[type=number],output){height:27px;min-height:27px}
+#optical .es-integration-footer{display:flex;justify-content:flex-end}
+#optical .es-integration-footer button{font-size:10px;min-height:27px;padding:4px 7px}
+#optical .es-actions{padding:9px 10px;flex:none}
+#optical .es-top-controls{display:grid;grid-template-columns:minmax(0,1fr) 93px;gap:8px;align-items:stretch}
+#optical .elastic-omp-actions{display:grid;grid-template-columns:1fr;padding:0;border:0;box-shadow:none;background:transparent;gap:5px}
+#optical .elastic-omp-title{display:block;text-align:left;font-size:14px;font-weight:750}
+#optical .elastic-omp-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#optical .elastic-omp-actions button{font-size:11px;line-height:1.15;min-height:29px;padding:5px 7px;font-weight:550}
+#optical .elastic-omp-actions>button{background:#e8f2ea}
+#optical .elastic-calculate{height:auto;min-width:0;width:100%;margin:0;font-size:14px;align-self:stretch;background:var(--green)!important;border-color:var(--green)!important;color:white!important}
+#optical #agentProgress{margin:5px 0 0;padding:0}
+#optical #agentProgress:has(#agentProgressStage:empty){display:none}
+#optical .agent-progress-track{height:6px}
+#optical .agent-progress-caption{font-size:9px;margin-top:2px}
+#optical .fit-panel{display:flex;flex-direction:column;min-height:0;position:static;padding:10px}
+#optical .es-fit-heading{display:flex;justify-content:space-between;align-items:center;gap:5px;margin-bottom:8px}
+#optical .es-fit-heading h2{margin:0}
+#optical #fitCount{font-size:9px;padding:0;background:none;white-space:nowrap}
+#optical #fitChecks{display:block;max-height:none;overflow:visible;padding:0;border:0;background:transparent}
+#optical .es-fit-section{margin:0 0 9px}
+#optical .es-fit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 9px;padding:5px 7px;background:#e8f2ea;border:1px solid #a8cab0;border-radius:8px}
+#optical .es-fit-option{display:flex;justify-content:space-between;align-items:center;gap:5px;min-width:0;min-height:24px;font-size:10.5px;line-height:1.22}
+#optical .es-fit-option>span{font-size:inherit;color:inherit;min-width:0;white-space:normal}
+#optical .es-fit-option input{order:2}
+#optical .es-fit-inline{display:grid;grid-template-columns:84px minmax(0,1fr);gap:5px;align-items:center;margin:7px 0}
+#optical .es-fit-inline h3{font-size:10.5px;font-weight:450;margin:0;line-height:1.25}
+#optical .es-fit-inline .es-fit-grid:has(input){grid-template-columns:1fr}
+#optical .es-disabled-check{width:15px;height:15px;min-width:15px;border:1px dashed #b8bdb6;border-radius:3px;background:#f1f3ef;opacity:.7}
+#optical .es-fit-numbers{display:grid;gap:6px;margin:4px 0}
+#optical :is(.es-fit-numbers,.es-fit-drift) .es-field{display:grid;grid-template-columns:minmax(0,1fr) 84px;align-items:center;gap:8px}
+#optical :is(.es-fit-numbers,.es-fit-drift) .es-field>span{font-size:10.5px;font-weight:450}
+#optical .es-fit-drift{display:grid;gap:6px;margin-top:2px;padding:7px;border:1px solid var(--line);border-radius:8px}
+#optical .es-fit-drift .check{display:flex;align-items:center;gap:6px;margin:0;font-size:11px}
+#optical .es-fit-drift .check>span{font-size:inherit;white-space:normal}
+#optical .fit-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px;background:#e8f2ea;border:1px solid #a8cab0;border-radius:8px;padding:6px 7px;margin-top:8px}
+#optical .fit-options label{display:flex;align-items:flex-start;justify-content:space-between;font-size:10px;gap:5px;min-height:33px;padding-top:3px}
+#optical .fit-options label>span{font-size:inherit;white-space:normal;color:var(--deep)}
+#optical .fit-options input{order:2;margin-top:2px}
+#optical .fit-options label{line-height:1.2}
+#optical .es-fit-footer{margin-top:auto;padding-top:8px;background:var(--paper)}
+#optical #fitAvailability{font-size:10px;margin-bottom:4px}
+#optical .es-fit-footer .toolbar.vertical{display:flex;flex-direction:row;justify-content:space-between;gap:8px;margin:0}
+#optical .es-fit-footer .toolbar.vertical button{width:auto;min-height:33px;max-width:55%;font-size:11px}
+#optical .es-fit-footer [onclick="runOptical(true)"]{min-width:110px;background:var(--green);color:white;border-color:var(--green)}
+#optical .es-chart-col.optical-top{display:grid;position:static;grid-column:auto;grid-row:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));align-self:stretch;contain:size;gap:var(--es-gap);margin:0;min-height:0}
+#optical .es-chart-card{display:flex;flex-direction:column;min-height:0;padding:10px}
+#optical .es-chart-card>.panel-head{flex:none;margin-bottom:6px;flex-wrap:wrap;gap:3px}
+#optical .es-chart-card>.panel-head h2{font-size:14px;margin:0}
+#optical .es-chart-card>#opticalStale{flex:none;margin:0 0 6px;overflow-wrap:anywhere}
+#optical .es-chart-card .toolbar.tight{gap:4px;flex-wrap:wrap}
+#optical .es-chart-card .pill{font-size:9px;padding:2px 4px}
+#optical .es-chart-card>.chart,#optical .es-chart-card>.potential-chart{flex:1 1 0;width:100%;height:0;min-height:0;aspect-ratio:auto;border:1px solid #dae3de;border-radius:9px;background:white;margin:0;overflow:hidden;padding-bottom:22px}
+#optical .es-chart-card>.chart:empty:after{content:'No data to display';position:absolute;inset:0;width:100%;height:100%;display:grid;place-items:center;color:var(--muted);font-size:12px;background:transparent;border:0;border-radius:0;opacity:1;white-space:normal}
+#optical .es-chart-card>.chart:not(:empty):after{top:auto;bottom:7px;right:7px}
+html[lang=ru] #optical .es-chart-card>.chart:empty:after{content:'Нет данных для отображения'}
+#optical .es-cancel{margin-top:5px}
+#optical .es-extras{grid-column:1;align-self:start;padding:7px 10px;margin-top:0}
+#optical .es-extras>summary{font-size:10px;cursor:pointer}
+#optical .es-extra-body{display:grid;gap:9px;padding-top:9px}
+#optical .workspace-file-actions{display:flex;flex-wrap:wrap;gap:5px}
+#optical .workspace-file-actions button{font-size:10px;min-height:27px}
+#optical .es-extra-body .es-field{max-width:260px}
+#optical .es-extra-body .elastic-context{display:flex;flex-wrap:wrap;font-size:11px;gap:6px}
+#optical .es-extra-body .preset-buttons{display:flex;flex-wrap:wrap;gap:4px}
+#optical .es-extra-body .preset-buttons button{font-size:10px}
+@media(max-height:840px) and (min-width:1101px){
+  #optical{--es-gap:8px}
+  body:has(#optical.page.active) main{padding:6px}
+  #optical .es-form-panel{padding:9px 8px}
+  #optical .es-potential-fields{gap:8px 6px;margin-top:9px}
+  #optical .es-form-head{padding-bottom:8px}
+  #optical .fit-panel{padding:7px}
+  #optical .es-fit-section{margin-bottom:6px}
+  #optical .es-fit-grid{padding:4px 6px}
+  #optical .es-fit-option{min-height:22px;font-size:10px}
+  #optical .fit-options{padding:5px 6px;margin-top:5px}
+  #optical .fit-options label{min-height:29px}
+  #optical .es-fit-inline{margin:5px 0}
+  #optical .es-top-controls{grid-template-columns:minmax(0,1fr) 80px}
+}
+@media(max-width:1420px) and (min-width:1101px){
+  #optical .es-fit-inline{grid-template-columns:75px minmax(0,1fr)}
+}
+@media(max-width:1180px){
+  #optical .es-layout{grid-template-columns:minmax(0,1fr) minmax(260px,.75fr);gap:10px}
+  #optical .es-chart-col.optical-top{grid-column:1/-1;contain:none;min-height:0}
+  #optical .es-left,#optical .es-middle{height:auto;min-height:0}
+  #optical .fit-panel{overflow:visible}
+  #optical .es-fit-footer{position:static}
+  #optical .es-chart-col.optical-top{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}
+  #optical .es-chart-card{height:auto}
+  #optical .es-chart-card>.chart,#optical .es-chart-card>.potential-chart{flex:none;height:clamp(270px,34dvh,390px)}
+}
+@container(max-width:345px){
+  #optical .es-top-info{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:660px){
+  #optical .es-layout{grid-template-columns:minmax(0,1fr)}
+  #optical .es-top-info,#optical .es-form-pair{grid-template-columns:1fr}
+  #optical .es-chart-col.optical-top{grid-template-columns:1fr}
+  #optical .es-integration,#optical .fit-panel{flex:0 0 auto}
+  #optical .es-chart-card{width:100%}
+  #optical .es-chart-card>.chart,#optical .es-chart-card>.potential-chart{height:clamp(252px,34dvh,335px)}
+  #optical .es-field>span{font-size:10px}
+}
+
+#optical .optical-diagnostic-actions { margin-inline-start: auto; }
+#optical .optical-diagnostic-actions button { padding: 5px 9px; }
+.optical-diagnostic-dialog { box-sizing: border-box; width: min(820px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; color: inherit; }
+.optical-diagnostic-dialog::backdrop { background: rgb(20 38 33 / 52%); }
+.optical-diagnostic-dialog .panel-head { margin-bottom: .65rem; }
+.optical-diagnostic-controls:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem .85rem; margin: 0 0 .65rem; }
+.optical-diagnostic-controls label { display: flex; align-items: center; gap: .3rem; }
+.optical-diagnostic-controls input[type=checkbox] { width: auto; margin: 0; }
+.optical-diagnostic-controls select { width: auto; }
+#opticalDiagnosticChart { min-width: 0; height: clamp(250px, 53vh, 480px); width: 100%; }
+.optical-diagnostic-dialog [hidden] { display: none; }
+@media (max-width: 560px) {
+  #optical .optical-diagnostic-actions { width: 100%; margin-inline-start: 0; }
+}
+#opticalDiagnosticChart { cursor: default; }
+#opticalDiagnosticChart::after { display: none; }
+.optical-diagnostic-downloads { flex-wrap: wrap; gap: .35rem; margin-top: .65rem; }
+
+#optical .es-results { grid-column:1/-1; max-width:100%; align-self:start; }
+#optical .es-results:has(#opticalSummary:empty):not(:has(#legacyResultTable:not(:empty))) { display:none; }
+@media(min-width:1181px){
+  #optical .es-extras{grid-row:2}
+  #optical .es-results{grid-row:2;grid-column:2/-1}
+}
+#optical #opticalResultParameters:has(#legacyResultTable:empty){display:none}
+#optical #opticalResultParameters{display:grid;gap:12px;margin-block-start:14px;padding-block-start:12px;border-block-start:1px solid var(--line)}
+#optical #opticalResultParameters :is(#parameterComparison,#legacyResultTable){min-width:0;width:min(100%,48rem)}
+#optical #opticalResultParameters .result-details-button{justify-self:start;width:auto;margin:0}
+#optical .es-results #opticalSummary { padding:0; margin:0; }
+#optical .es-result-overview { display:grid; gap:14px 28px; }
+@media(min-width:821px){
+  #optical .es-result-overview:has(.es-fit-description):has(.es-experiment-description){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  #optical .es-result-overview:has(.es-fit-description) .es-experiment-description{border-inline-start:1px solid var(--line);padding-inline-start:18px}
+}
+#optical .es-fit-description{max-width:780px}
+#optical .fit-outcome-report>p{max-width:78ch}
+#optical .es-result-overview h3 { font-size:13px; }
+#optical .es-result-overview p { margin:0 0 6px; }
+#optical .es-result-diagnostics { margin-top:8px; }
+#optical .es-result-diagnostics summary { cursor:pointer; font-weight:600; }
+#optical .es-result-diagnostics p { margin:6px 0; }
+#optical .es-result-switch { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
+#optical .es-result-switch select { width:auto; min-height:28px; max-width:100%; }
+#optical .es-fit-settings { margin-top:9px; padding-top:9px; border-top:1px solid var(--line); }
+#optical .es-fit-settings h2 { margin-bottom:7px; }
+
+#optical .fit-protocol-link{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 0}
+#optical .fit-protocol-link>button{margin:0}
+.fit-decision-details{display:grid;gap:9px;margin:0}
+.fit-decision-details dt{font-weight:700}
+.fit-decision-details dd{margin:2px 0 0}
+.fit-parameter-label{font-weight:650}
+
+#ompComparisonModal .modal-card{width:min(1150px,calc(100vw - 24px));min-width:0;max-height:calc(100dvh - 24px);overflow:auto}
+#ompComparisonChart{height:clamp(320px,53dvh,500px)}
+#ompComparisonSources table{overflow-wrap:anywhere}
+@media(max-width:480px){
+  #ompComparisonSources th:nth-child(1){width:6%}
+  #ompComparisonSources th:nth-child(2){width:32%}
+  #ompComparisonSources th:nth-child(3){width:16%}
+  #ompComparisonSources th:nth-child(4){width:27%}
+  #ompComparisonSources th:nth-child(5){width:19%}
+  #ompComparisonSources :is(th,td){padding-inline:4px}
+}

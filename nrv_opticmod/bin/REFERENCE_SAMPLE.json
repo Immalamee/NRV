@@ -1,0 +1,344 @@
+{
+  "name": "He3-C14-72MeV-source-sample",
+  "source": "NRVJINR/Scripts/var-files/var.var + expdata.els",
+  "note": "Original stored parameter set, with legacy fit explicitly disabled; no independent expected theoretical curve provided in the archive.",
+  "request": {
+    "schema_version": "1.0",
+    "backend_id": "nrv_original",
+    "system": {
+      "projectile": {
+        "z": 2,
+        "a": 3,
+        "radius_r0": 1.2,
+        "inertia": 1.0,
+        "deformation": 0.0
+      },
+      "target": {
+        "z": 6,
+        "a": 14,
+        "radius_r0": 1.2,
+        "inertia": 1.0,
+        "deformation": 0.0
+      },
+      "energy_mev": 72.0,
+      "energy_frame": "lab"
+    },
+    "potential": {
+      "real_form": "volume",
+      "imaginary_form": "superposition",
+      "real_volume": {
+        "depth_mev": -150.0,
+        "r0_fm": 0.3,
+        "a_fm": 0.86
+      },
+      "real_surface": {
+        "depth_mev": -20.0,
+        "r0_fm": 1.15,
+        "a_fm": 0.6
+      },
+      "imaginary_volume": {
+        "depth_mev": -3.8,
+        "r0_fm": 1.66,
+        "a_fm": 0.469
+      },
+      "imaginary_surface": {
+        "depth_mev": -6.8,
+        "r0_fm": 0.633,
+        "a_fm": 0.425
+      },
+      "coulomb_r0_fm": 0.65,
+      "spin2": 1,
+      "spin_orbit_real_mev": 0.9,
+      "spin_orbit_imag_mev": 0.0,
+      "spin_orbit_r0_fm": 0.96,
+      "spin_orbit_a_fm": 0.444
+    },
+    "numerical_settings": {
+      "rmax_fm": 20.0,
+      "radial_step_fm": 0.1,
+      "lmax": 40,
+      "lcut": 0,
+      "theta_min_deg": 1.0,
+      "theta_max_deg": 179.0,
+      "theta_step_deg": 1.0,
+      "b_min_fm": 0.0,
+      "b_max_fm": 15.0,
+      "b_count": 100
+    },
+    "experiment": null,
+    "fit_mode": "forward"
+  },
+  "original_experiment": {
+    "energy_mev": 72,
+    "energy_frame": "lab",
+    "angle_frame": "cm",
+    "observable": "ratio_to_rutherford",
+    "points": [
+      {
+        "angle_deg": 9.0,
+        "value": 1.52,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 11.0,
+        "value": 1.5,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 12.8,
+        "value": 0.78,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 14.6,
+        "value": 0.19,
+        "error_percent": 10.0
+      },
+      {
+        "angle_deg": 16.4,
+        "value": 0.34,
+        "error_percent": 10.0
+      },
+      {
+        "angle_deg": 18.2,
+        "value": 0.63,
+        "error_percent": 10.0
+      },
+      {
+        "angle_deg": 20.0,
+        "value": 1.2,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 22.0,
+        "value": 2.0,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 24.0,
+        "value": 1.6,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 26.0,
+        "value": 0.51,
+        "error_percent": 10.0
+      },
+      {
+        "angle_deg": 28.0,
+        "value": 0.33,
+        "error_percent": 10.0
+      },
+      {
+        "angle_deg": 30.0,
+        "value": 1.25,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 32.0,
+        "value": 2.8,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 34.0,
+        "value": 2.75,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 36.0,
+        "value": 3.3,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 38.0,
+        "value": 3.25,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 40.0,
+        "value": 3.2,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 42.0,
+        "value": 3.15,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 44.0,
+        "value": 3.25,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 46.0,
+        "value": 3.6,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 48.0,
+        "value": 4.1,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 52.0,
+        "value": 4.75,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 54.0,
+        "value": 4.8,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 57.0,
+        "value": 4.1,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 60.0,
+        "value": 3.3,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 62.5,
+        "value": 2.3,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 65.0,
+        "value": 2.4,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 67.5,
+        "value": 2.2,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 70.0,
+        "value": 1.9,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 74.0,
+        "value": 1.3,
+        "error_percent": 5.0
+      },
+      {
+        "angle_deg": 77.0,
+        "value": 1.0,
+        "error_percent": 10.0
+      },
+      {
+        "angle_deg": 81.0,
+        "value": 0.64,
+        "error_percent": 10.0
+      },
+      {
+        "angle_deg": 83.0,
+        "value": 0.51,
+        "error_percent": 10.0
+      },
+      {
+        "angle_deg": 86.0,
+        "value": 0.33,
+        "error_percent": 10.0
+      },
+      {
+        "angle_deg": 88.0,
+        "value": 0.28,
+        "error_percent": 10.0
+      },
+      {
+        "angle_deg": 91.0,
+        "value": 0.21,
+        "error_percent": 20.0
+      },
+      {
+        "angle_deg": 94.0,
+        "value": 0.17,
+        "error_percent": 20.0
+      },
+      {
+        "angle_deg": 96.0,
+        "value": 0.09,
+        "error_percent": 20.0
+      },
+      {
+        "angle_deg": 99.0,
+        "value": 0.066,
+        "error_percent": 20.0
+      },
+      {
+        "angle_deg": 102.0,
+        "value": 0.057,
+        "error_percent": 20.0
+      },
+      {
+        "angle_deg": 107.0,
+        "value": 0.032,
+        "error_percent": 20.0
+      },
+      {
+        "angle_deg": 112.0,
+        "value": 0.025,
+        "error_percent": 20.0
+      },
+      {
+        "angle_deg": 117.0,
+        "value": 0.013,
+        "error_percent": 20.0
+      },
+      {
+        "angle_deg": 123.0,
+        "value": 0.0115,
+        "error_percent": 20.0
+      },
+      {
+        "angle_deg": 131.0,
+        "value": 0.0055,
+        "error_percent": 30.0
+      },
+      {
+        "angle_deg": 138.0,
+        "value": 0.0075,
+        "error_percent": 30.0
+      },
+      {
+        "angle_deg": 145.0,
+        "value": 0.0095,
+        "error_percent": 30.0
+      },
+      {
+        "angle_deg": 149.0,
+        "value": 0.003,
+        "error_percent": 30.0
+      },
+      {
+        "angle_deg": 158.0,
+        "value": 0.0039,
+        "error_percent": 30.0
+      },
+      {
+        "angle_deg": 165.0,
+        "value": 0.0085,
+        "error_percent": 30.0
+      },
+      {
+        "angle_deg": 169.0,
+        "value": 0.031,
+        "error_percent": 30.0
+      },
+      {
+        "angle_deg": 172.0,
+        "value": 0.05,
+        "error_percent": 40.0
+      },
+      {
+        "angle_deg": 174.0,
+        "value": 0.085,
+        "error_percent": 30.0
+      }
+    ]
+  }
+}

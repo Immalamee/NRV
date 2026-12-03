@@ -1,0 +1,19 @@
+{
+  "projectile": {"name": "Li7", "a": 7, "z": 3, "spin": 1.5, "parity": 1},
+  "target": {"name": "Li6", "a": 6, "z": 3, "spin": 1.0, "parity": 1},
+  "energy_mev": 42.0,
+  "angles": {"min_deg": 5.0, "max_deg": 80.0, "step_deg": 1.0, "absolute_cross_section": true},
+  "numerics": {"hcm_fm": 0.05, "rmatch_fm": 40.0, "jtmax": 80.0, "absend_mb": 0.001},
+  "potential": {
+    "v_mev": 114.2,
+    "rv_fm": 1.286,
+    "av_fm": 0.853,
+    "w_mev": 38.11748,
+    "rw_fm": 1.739,
+    "aw_fm": 0.809,
+    "rc_fm": 1.3,
+    "wd_mev": 0.0,
+    "vso_mev": 0.0
+  },
+  "run_fresco": false
+}

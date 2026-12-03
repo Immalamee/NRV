@@ -1,0 +1,7 @@
+{
+  "max_cases": 25,
+  "max_systematics": 6,
+  "solver_mode": "fast",
+  "allow_demo": false,
+  "save": true
+}

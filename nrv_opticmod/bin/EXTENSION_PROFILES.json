@@ -1,0 +1,17 @@
+{
+  "opticmod2.exe": {
+    "sha256": "79cd71acb46abaaa6628a3f64279409bdacf89a6f79b1657624ef73281604ae4",
+    "runtime_verified": false,
+    "success_exit_codes": [
+      0,
+      1
+    ],
+    "static_evidence": "CRT dispatch pointer 0x4350EC -> main 0x423398; EAX=1 at 0x423957 before RET at 0x42396C"
+  },
+  "3dwf.exe": {
+    "sha256": "c205f49b812b7dd12419d5024d57a33c5e30e776d853c25612cc74c891132b6c",
+    "runtime_verified": false,
+    "static_evidence": "CRT main pointer at 0x42A0EC -> 0x4194FC; epilogue 0x4196DF..0x4196E5 does not assign EAX; native web launcher relies on progress/output",
+    "completion_policy": "fresh valid 3d_wf.dat, progress=100, no NT exception, error.txt empty; raw exit retained"
+  }
+}

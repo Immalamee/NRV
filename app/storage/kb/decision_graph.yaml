@@ -1,0 +1,50 @@
+graphs:
+  ELASTIC_SCATTERING_TASK:
+    steps:
+      - "Нормализовать projectile, target и энергию."
+      - "Найти экспериментальные angular distributions через официальный EXFOR API или KB."
+      - "Выбрать стартовый OMP preset по типу projectile."
+      - "Выбрать Woods–Saxon или folding M3Y potential."
+      - "Рассчитать partial waves, S-matrix и dσ/dΩ."
+      - "При наличии точек выполнить weighted fitting."
+      - "Сохранить DatasetFrame, параметры и AgentRun."
+      - "При наличии legacy output выполнить validation."
+  INELASTIC_SCATTERING_TASK:
+    steps:
+      - "Выделить excited state и transition."
+      - "Найти angular distribution."
+      - "Выбрать Coupled Channels или DWBA."
+      - "Оценить отсутствующие входные данные."
+  FUSION_TASK:
+    steps:
+      - "Нормализовать projectile и target."
+      - "Построить compound nucleus."
+      - "Оценить Q-value и Coulomb barrier."
+      - "Найти данные и публикации по близким системам."
+      - "Сформировать маршрут driving potential и survival."
+  Q_VALUE_TASK:
+    steps:
+      - "Проверить сохранение Z и A."
+      - "Получить evaluated masses или выполнить screening-оценку."
+      - "Рассчитать Q-value и threshold."
+  DECAY_TASK:
+    steps:
+      - "Распознать parent nucleus."
+      - "Определить channel и daughter nucleus."
+      - "Проверить энергетическую допустимость."
+  TRANSFER_TASK:
+    steps:
+      - "Распознать projectile, target, ejectile и residual."
+      - "Найти EXFOR DatasetFrame."
+      - "Подготовить DWBA route."
+  DATABASE_ANALYTICS_TASK:
+    steps:
+      - "Прочитать ontology, frames, decision graph и semantics."
+      - "Посчитать JSONL records."
+      - "Показать gaps и последние AgentRun."
+  PUBLICATION_TASK:
+    steps:
+      - "Извлечь текст PDF/HTML/TXT."
+      - "Запустить deterministic extractor и локальную LLM при доступности."
+      - "Сформировать rules, frames и publication card."
+      - "Потребовать экспертное принятие."
