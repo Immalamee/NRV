@@ -14,9 +14,9 @@
 и архивы хранятся отдельно.
 
 В Git входят исходный код, интерфейс, тесты, инструкции, файлы зависимостей,
-небольшие примеры и схемы базы знаний. Рабочие результаты, история расчётов,
+небольшие примеры, схемы базы знаний и три исполняемых файла NRV1. Рабочие результаты, история расчётов,
 логи, кэш, окружение Python и модели Ollama хранятся локально. Полные снимки
-внешних баз, статьи, исходные файлы NRV1 и EXE OpticMod также хранятся локально.
+внешних баз, статьи и архив исходной версии NRV1 также хранятся локально.
 Происхождение внешних данных описано в [THIRD_PARTY_SOURCES.md](THIRD_PARTY_SOURCES.md).
 
 Данные и история: app/storage. Научные ресурсы: data и app/reference_data.
@@ -48,9 +48,12 @@ Calculate и Fit выполняются только по команде пол�
 в раскрывающихся группах; сворачивание группы не меняет расчёт.
 
 Для новых расчётов elastic scattering по умолчанию используется **NRV1 (OpticMod)**.
-После клонирования для этого режима нужно отдельно положить `OpticMod.exe` в
-`nrv_opticmod/bin/`. Профиль бинарника и контрольная сумма находятся в
-[`BINARY_PROFILE.json`](nrv_opticmod/bin/BINARY_PROFILE.json). Снимки научных баз
+В Windows встроенный адаптер находит `OpticMod.exe`, `opticmod2.exe` для
+фолдинга и `3dwf.exe` для пространственной волновой функции в
+`nrv_opticmod/bin/`. Они входят в репозиторий. Контрольные суммы находятся в
+[`BINARY_PROFILE.json`](nrv_opticmod/bin/BINARY_PROFILE.json) и
+[`EXTENSION_PROFILES.json`](nrv_opticmod/bin/EXTENSION_PROFILES.json).
+Снимки научных баз
 для работы с локальными справочниками размещаются в `app/storage/external/`.
 В селекторе также можно выбрать Numerov или Fast screening. Fit в режиме NRV1
 использует наш оптимизатор и оригинальный EXE для прямых расчётов.
@@ -62,7 +65,7 @@ Calculate и Fit выполняются только по команде пол�
 $env:NRV_STORAGE_ROOT = Join-Path $env:TEMP 'nrv1-verification'
 New-Item -ItemType Directory -Force -Path $env:NRV_STORAGE_ROOT | Out-Null
 $env:NRV_OPTICMOD_HOME = $env:NRV_STORAGE_ROOT
-python -m nrv_opticmod check --full
+.\.venv-nrv\Scripts\python.exe -m nrv_opticmod check --full
 ```
 
 Ограничения и проверенные сценарии описаны в [отчёте интеграции](docs/before%2027_11/NRV1_ELASTIC_IMPLEMENTATION_RU.md).

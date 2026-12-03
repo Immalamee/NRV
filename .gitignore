@@ -42,6 +42,9 @@ Desktop.ini
 
 # Local copies of third-party resources and generated deliverables.
 /nrv_opticmod/bin/*.exe
+!/nrv_opticmod/bin/OpticMod.exe
+!/nrv_opticmod/bin/opticmod2.exe
+!/nrv_opticmod/bin/3dwf.exe
 /app/reference_data/**/*.pdf
 /legacy_samples/*
 !/legacy_samples/README.txt
