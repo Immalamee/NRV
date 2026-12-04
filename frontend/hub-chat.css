@@ -308,5 +308,6 @@ button.hub-plan-card:focus-visible { outline: 2px solid #276152; outline-offset:
 .hub-dataset-options>li+li,.hub-omp-options>li+li{border-top:1px solid #d5dfd9;padding-top:.45rem}
 .hub-omp-options>li{display:flex;align-items:center;justify-content:space-between;gap:.65rem}
 .hub-omp-options>li>span{min-inline-size:0;overflow-wrap:anywhere}
+.hub-omp-options small{display:block;color:#53665f}
 .hub-omp-options>li>button{flex:none}
 .hub-research-swatch{flex:none;width:11px;height:3px;margin-top:.6em;border-radius:3px;background:var(--curve-color)}

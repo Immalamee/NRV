@@ -68,12 +68,14 @@ def code(value):
 
 
 def _record_omp(output, row, trial):
+    from app.services.omp_screening import SCOPE_FIELDS
+
     decision = output.get('physical_omp_decision') or {}
     alternate = next((item for item in decision.get('alternatives', [])
                       if item.get('candidate_id') == row.get('candidate_id')), {})
     applicability = trial.get('applicability') or {}
     comparison = alternate.get('comparison') or {}
-    reason = ('solver_failed' if trial.get('error') else code(decision.get('reason')) if row['recommended'] else
+    reason = ((trial.get('failure_code') or 'solver_failed') if trial.get('error') else code(decision.get('reason')) if row['recommended'] else
               'baseline_not_verified' if alternate.get('usable') is False else
               'scope_tie_break' if comparison.get('classification') in {'close', 'limited_close'} and
               decision.get('reason') == 'scope_and_record_order' else
@@ -83,12 +85,10 @@ def _record_omp(output, row, trial):
     from app.services.hub_plans import _POTENTIAL_FIELDS
     return event('omp', row['id'], 'failed' if trial.get('error') else 'selected' if row['recommended'] else 'available',
                  reason, name=row.get('name'), source=row.get('source'), energy_mev=row.get('energy'), frame=row.get('frame'),
-                 scope=fields(applicability, ('applicability_match', 'scope_penalty', 'requires_experimental_validation',
-                                              'hard_incompatible', 'energy_min_mev', 'energy_max_mev', 'energy_range_mev',
-                                              'published_range', 'projectiles', 'target_a_range', 'target_z_range')),
+                 scope=fields(applicability, SCOPE_FIELDS), reused_calculation_from=row.get('reused_calculation_from'),
                  reference=(trial.get('omp_selection') or {}).get('reference'), profile=decision.get('profile'),
                  parameters=fields(parameters, sorted(_POTENTIAL_FIELDS)), chi2_per_point=row.get('chi2'),
-                 comparison=comparison.get('classification'), curve=row['id'] if row['has_curve'] else None)
+                 comparison=comparison.get('classification'), curve=(row.get('curve_id') or row['id']) if row['has_curve'] else None)
 
 
 def _record_fit(output, row, trial, number):

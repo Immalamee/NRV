@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from functools import lru_cache
 import json
+import os
+from tempfile import SpooledTemporaryFile
 from pathlib import Path
 import threading
 import time
@@ -10,6 +12,7 @@ import zipfile
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, Response
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.config import PALETTE
@@ -1328,6 +1331,55 @@ def _calculate_optical_http(req: OpticalModelInput) -> dict:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
+def _calculator_import_allowed(request: Request) -> bool:
+    local = {"localhost", "127.0.0.1", "::1"}
+    origin = request.headers.get("origin")
+    return (os.getenv("NRV_CALCULATOR_IMPORT") == "local"
+            and request.client is not None and request.client.host in local
+            and request.url.hostname in local
+            and not any(header in request.headers for header in
+                        ("forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto"))
+            and request.headers.get("sec-fetch-site") != "cross-site"
+            and (origin is None or origin == f"{request.url.scheme}://{request.url.netloc}"))
+
+
+@router.post("/optical/calculators/import")
+async def optical_import_calculator(request: Request, filename: Annotated[str, Query(min_length=1, max_length=200)],
+                                    replace: Annotated[list[str] | None, Query()] = None):
+    from app.services.calculator_adapter import CalculatorError
+    from app.services.calculator_container import CalculatorRunnerUnavailable
+    from app.services.calculator_packages import MAX_UPLOAD_BYTES, import_archive
+
+    if not _calculator_import_allowed(request):
+        raise HTTPException(403, detail="Calculator import is available to the local server operator only")
+    if request.headers.get("content-type") != "application/zip":
+        raise HTTPException(415, detail="Choose a ZIP archive")
+    try:
+        size = 0
+        with SpooledTemporaryFile(max_size=4 << 20) as stream:
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > MAX_UPLOAD_BYTES:
+                    raise HTTPException(413, detail="The ZIP exceeds the upload size limit")
+                await run_in_threadpool(stream.write, chunk)
+            stream.seek(0)
+            return await run_in_threadpool(import_archive, stream, filename, replace or [])
+    except CalculatorRunnerUnavailable as exc:
+        raise HTTPException(503, detail=str(exc)) from exc
+    except CalculatorError as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+
+
+@router.get("/optical/calculators")
+def optical_calculators():
+    from app.services.calculator_adapter import CalculatorRegistry
+
+    try:
+        return {"items": [profile.public() for profile in CalculatorRegistry().profiles.values()]}
+    except ValueError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
 @router.post("/optical/calculate")
 def optical_calculate(req: OpticalModelInput, save_run: bool = True):
     safe_req = req.model_copy(update={"fit_profile_normalization": False})
@@ -1340,6 +1392,8 @@ def optical_calculate(req: OpticalModelInput, save_run: bool = True):
 @router.post("/optical/potential-preview")
 def optical_potential_preview(req: OpticalModelInput):
     try:
+        if req.external_calculator is not None:
+            raise ValueError("The external calculator contract returns an angular curve")
         return calculate_potential_preview(req)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

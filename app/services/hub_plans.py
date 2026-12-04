@@ -501,49 +501,45 @@ def _potential(projectile, target, energy_lab, *, source='auto', audit=None, pre
     from app.services.global_omp import evaluate_global_omp, list_global_omp_candidates
     from app.services.ripl4 import RIPL4Error
 
-    choices = list_global_omp_candidates(projectile, target, energy_lab, limit=40)['items']
-    if source == 'ripl':
-        choices = [row for row in choices if row['id'].startswith('ripl:')]
-    elif source == 'formula':
-        choices = [row for row in choices if str(row.get('calculation_kind') or '').startswith(
-            ('published_formula', 'verified_reference', 'experimental_formula'))]
-    evidence = [{key: row.get(key) for key in ('id', 'name', 'source', 'reference', 'adapter_status', 'applicability_match',
-                                              'automatic_use_disabled', 'hard_incompatible', 'requires_experimental_validation')}
-                for row in choices]
-    def note(row, state, reason):
-        if audit is not None:
-            audit.append(research_journal.event('omp', f'draft:{energy_lab:g}:{row["id"]}', state, reason,
-                         name=row.get('name'), source=row.get('source'), energy_mev=energy_lab, frame='lab',
-                         scope=research_journal.fields(row, ('applicability_match', 'energy_range_mev',
-                             'requires_experimental_validation', 'adapter_status')), reference=row.get('reference')))
+    from app.services.omp_screening import SCOPE_FIELDS, exclusion, excluded as exclusion_record, scope, shortlist
 
-    for row in choices:
+    catalog = list_global_omp_candidates(projectile, target, energy_lab, limit=100)
+    choices, excluded = shortlist(catalog['items'], target, energy_lab, source)
+    if preferred and not any(row['id'] == preferred for row in choices):
+        explicit = next((row for row in catalog['items'] if row['id'] == preferred and not exclusion(row, source)), None)
+        if explicit:
+            excluded.extend(exclusion_record(row, 'screening_limit') for row in choices[7:])
+            choices = [*choices[:7], scope(explicit, target, energy_lab)]
+            excluded = [row for row in excluded if row['candidate_id'] != preferred]
+    metadata = ('id', 'name', 'source', 'reference', 'adapter_status', *SCOPE_FIELDS)
+    prepared = [{key: row.get(key) for key in metadata} for row in choices]
+    evidence = {'shortlist': prepared, 'exclusions': excluded, 'diagnostics': catalog.get('diagnostics', [])}
+    if audit is not None:
+        for row in excluded:
+            audit.append(research_journal.event('omp', f'draft:{energy_lab:g}:{row["candidate_id"]}', 'excluded',
+                         row['reason'], name=row['name'], source=row['source'], scope=row['scope'], reference=row['reference']))
+        for row in prepared:
+            audit.append(research_journal.event('omp', f'draft:{energy_lab:g}:{row["id"]}', 'available',
+                         row['admission_reason'], name=row['name'], source=row['source'],
+                         scope=research_journal.fields(row, SCOPE_FIELDS), reference=row['reference']))
+
+    for row in prepared:
         if preferred and row['id'] != preferred:
-            continue
-        if row.get('hard_incompatible'):
-            note(row, 'excluded', 'omp_incompatible')
-            continue
-        if row.get('adapter_status') not in {'native', 'adapted'} or row.get('automatic_use_disabled'):
-            note(row, 'excluded', 'omp_adapter_unavailable')
-            continue
-        if row.get('requires_experimental_validation') or row.get('applicability_match') != 'declared_range':
-            note(row, 'excluded', 'outside_declared_scope')
             continue
         try:
             result = evaluate_global_omp(row['id'], projectile, target, energy_lab, preview_points=8)
             params = {key: value for key, value in (result.get('payload') or {}).items() if key in _POTENTIAL_FIELDS}
             if not params:
-                note(row, 'failed', 'omp_missing_parameters')
-                continue
+                raise ValueError('The adapter did not return OMP parameters.')
             _validate_optical(dict(projectile=projectile, target=target, energy_mev=energy_lab, **params))
-        except (RIPL4Error, ValueError):
-            note(row, 'failed', 'omp_evaluation_failed')
+        except (RIPL4Error, ValueError, OverflowError):
+            if audit is not None:
+                audit.append(research_journal.event('omp', f'draft:{energy_lab:g}:{row["id"]}', 'failed',
+                             'omp_evaluation_failed', name=row['name'], source=row['source'], scope=row))
             continue
-        note(row, 'available', 'proposed_for_screening')
-        return params, {'id': row['id'], 'name': row['name'], 'reference': row.get('reference'),
-                        'adapter': row['adapter_status'], 'warnings': result.get('warnings', []),
-                        'alternatives': [item for item in evidence if item['id'] != row['id']]}
-    return None, {'candidates': evidence}
+        return params, {**evidence, **row, 'warnings': result.get('warnings', []),
+                        'alternatives': [item for item in prepared if item['id'] != row['id']]}
+    return None, {**evidence, 'failure_reason': 'omp_evaluation_failed' if prepared else 'no_eligible_omp'}
 
 
 def _fit_data_issue(selected):
@@ -729,7 +725,7 @@ def _build(proposal, workspace, dataset_id=None, attached_dataset=None, *, cache
             steps.append({'action': 'potential', 'energy': energy, 'output': provenance})
             if not potential:
                 (issues if proposal.compare_omp or {'calculate', 'fit'} & set(actions) else warnings).append(
-                    f'No compatible in-scope OMP at {energy:g} MeV.')
+                                     f'No compatible in-scope OMP at {energy:g} MeV.')
         datasets = []
         if 'data' in actions:
             search_options = {'source': proposal.data_source, 'observable': proposal.observable}
@@ -799,7 +795,8 @@ def _build(proposal, workspace, dataset_id=None, attached_dataset=None, *, cache
             issues.append(str(exc))
             continue
         adaptive = {'omp': True, 'energy_lab': lab, 'source': proposal.omp_source,
-                    'radius_change': (proposal.radius, proposal.radius_delta) if proposal.radius else None} if 'potential' in actions else None
+                    'radius_change': (proposal.radius, proposal.radius_delta) if proposal.radius else None,
+                    'shortlist': provenance.get('shortlist')} if 'potential' in actions else None
         if 'calculate' in actions or proposal.compare_omp:
             for distance, _, selected in datasets:
                 if chosen_dataset and selected.get('id') != chosen_dataset:
@@ -817,7 +814,7 @@ def _build(proposal, workspace, dataset_id=None, attached_dataset=None, *, cache
                           'energy': energy, 'input': base, 'adaptive': adaptive,
                           'compare_solvers': proposal.compare_solvers,
                           'output': {'preferred_omp': provenance.get('name') or provenance.get('id'),
-                                     'id': provenance.get('id'), 'screen_count': 8} if adaptive else None})
+                                     'id': provenance.get('id'), 'screen_count': len(provenance['shortlist']) if 'shortlist' in provenance else 8} if adaptive else None})
         if 'fit' in actions:
             distance, fit = None, None
             for dataset_index, (delta, _, selected) in enumerate(datasets):
@@ -827,8 +824,11 @@ def _build(proposal, workspace, dataset_id=None, attached_dataset=None, *, cache
                     break
                 fit_base = base
                 if 'potential' in actions and delta > 1e-9:
+                    fit_options = omp_options
+                    if proposal.execution_mode == 'semi_automatic' and provenance.get('id'):
+                        fit_options = {**omp_options, 'preferred': provenance['id']}
                     fit_potential, fit_source = _potential(p, t, _lab(selected['energy_mev'], selected['energy_frame'],
-                                                                     parse_nucleus(p), parse_nucleus(t)), **omp_options)
+                                                                     parse_nucleus(p), parse_nucleus(t)), **fit_options)
                     if not fit_potential:
                         if audit is not None:
                             audit.append(research_journal.dataset_event(selected, energy, 'excluded', 'fit_omp_unavailable'))
@@ -860,7 +860,8 @@ def _build(proposal, workspace, dataset_id=None, attached_dataset=None, *, cache
                             'compare_solvers': proposal.compare_solvers, 'conditional': proposal.conditional_fit}
                 if adaptive:
                     fit_step['adaptive'] = {**adaptive, 'energy_lab': _lab(
-                        fit['energy_mev'], fit['energy_frame'], parse_nucleus(p), parse_nucleus(t))}
+                        fit['energy_mev'], fit['energy_frame'], parse_nucleus(p), parse_nucleus(t)),
+                        'shortlist': (fit_source or provenance).get('shortlist')}
                 elif proposal.adaptive_fit:
                     fit_step['adaptive'] = {'omp': False}
                 if 'data' in actions or selected is attached_dataset:
@@ -1104,7 +1105,7 @@ def prepare(scope, query, use_llm, workspace=None, dataset_id=None, workspace_co
                                compare_omp=proposal.compare_omp, compare_solvers=proposal.compare_solvers)
             updates['ambiguities'] = proposal.ambiguities
             if dataset_edit is not None or reaction_edit is not None or (
-                    not omp_edit and not mode_edit and any(key in updates for key in ('channel', 'energies', 'frame', 'raw_target', 'raw_projectile'))):
+                    not omp_edit and not mode_edit and any(key in updates for key in ('channel', 'energies', 'frame', 'omp_source', 'raw_target', 'raw_projectile'))):
                 updates['preferred_omp'] = None
             edits_conditions = (reaction_edit is not None or condition_reply is not None
                                 or bool(proposal.amendment and (proposal.projectile or proposal.target)))
@@ -1183,10 +1184,8 @@ def prepare(scope, query, use_llm, workspace=None, dataset_id=None, workspace_co
             for step in result['steps']:
                 if step['action'] == 'potential' and step.get('output', {}).get('id'):
                     output = step['output']
-                    available = [item for item in output.get('alternatives', [])
-                                 if item['adapter_status'] in {'native', 'adapted'} and item['applicability_match'] == 'declared_range'
-                                 and not (item['automatic_use_disabled'] or item['hard_incompatible'] or item['requires_experimental_validation'])]
-                    output['options'] = [{'id': output['id'], 'name': output['name']}, *available[:7]]
+                    output['options'] = output.get('shortlist') or [{'id': output['id'], 'name': output['name']},
+                        *output.get('alternatives', [])]
                     output['parameters'] = {key: value for key, value in next(
                         (row['input'] for row in result['steps'] if row['action'] == 'calculate' and row['energy'] == step['energy']), {}).items()
                                             if key in {'v0', 'w0', 'r0', 'a', 'surface_w0'}}
@@ -1552,6 +1551,8 @@ def _variant_reason(reason):
 
 
 def _variant_index(steps):
+    from app.services.omp_screening import SCOPE_FIELDS
+
     variants = []
     for step_index, step in enumerate(steps):
         result = step.get('result') or {}
@@ -1584,9 +1585,18 @@ def _variant_index(steps):
                                  'recommended': recommended, 'has_curve': has_curve, 'chi2': quality.get('chi2_per_point'),
                                  'status': status, 'reason': _variant_reason(trial.get('error') or audit.get('error') or
                                  (audit.get('comparison') or {}).get('reason') or comparison.get('reason')),
+                                 'scope': research_journal.fields(trial.get('applicability') or selection.get('scope') or {}, SCOPE_FIELDS),
+                                 'failure_code': trial.get('failure_code'),
+                                 'reused_calculation_from': trial.get('reused_calculation_from'),
                                  'parameters': trial.get('free_parameters') or trial.get('selected_parameters') or [],
                                  'selection_reason': omp_decision.get('reason') if kind == 'omp' and recommended else None,
-                                 'selection_usable': omp_decision.get('usable') if kind == 'omp' and recommended else None})
+                                 'selection_usable': omp_decision.get('usable') if kind == 'omp' and recommended else None,
+                                 'starting_only': omp_decision.get('starting_only') if kind == 'omp' and recommended else None})
+    curve_ids = {(row['step'], row['candidate_id']): row['id'] for row in variants if row['kind'] == 'omp' and row['has_curve']}
+    for row in variants:
+        if row['kind'] == 'omp' and row['has_curve']:
+            origin = row.get('reused_calculation_from')
+            row['curve_id'] = curve_ids.get((row['step'], origin), row['id']) if origin else row['id']
     return variants
 
 
@@ -1595,13 +1605,15 @@ def standard_job(scope, plan_id, revision, job_id, *, summary=False):
 
     if not job_id.startswith(STANDARD_JOB_PREFIX) or not re.fullmatch(r'[a-f0-9]{24}', job_id.removeprefix(STANDARD_JOB_PREFIX)):
         raise ValueError('Job is unavailable in this conversation.')
-    record = _read_summary(job_id)
+    record = _read_summary(job_id) or get_job(job_id)
     if (not record or record.get('hub_owner') != _scope_key(scope) or
             record.get('hub_plan_id') != plan_id or record.get('hub_revision') != revision):
         raise ValueError('Job is unavailable in this conversation.')
-    if summary or record['status'] != 'completed':
-        return {k: record.get(k) for k in ('id', 'status', 'stage', 'progress', 'error', 'message')}
-    return get_job(job_id)
+    if not summary and record['status'] in {'completed', 'failed'}:
+        job = get_job(job_id)
+        if job and job.get('result'):
+            return job
+    return {k: record.get(k) for k in ('id', 'status', 'stage', 'progress', 'error', 'message')}
 
 
 def research_context(scope, context):
@@ -1685,10 +1697,10 @@ def _read_research_evidence(job_id, job):
 
 
 def standard_result(job):
-    if job['status'] != 'completed':
+    if not job.get('result'):
         return job
     result = job['result']
-    keys = ('input', 'fit', 'physical_fit_decision', 'physical_omp_decision', 'omp_selection')
+    keys = ('input', 'fit', 'physical_fit_decision', 'physical_omp_decision', 'omp_selection', 'omp_comparison')
     report = []
     for step in result['steps']:
         calc = step.get('result') or {}
@@ -1727,8 +1739,9 @@ def standard_variant(job, variant_id, *, curve_only=False):
     if curve_only:
         keys = ('angles_deg', 'calculated_before', 'calculated_after', 'experimental_angles_deg', 'experimental',
                 'experimental_uncertainty', 'observable')
+        conditions = ('projectile', 'target', 'energy_mev', 'energy_frame', 'solver_mode', 'dataset_frame_id')
         return {'series': {key: calc['series'][key] for key in keys if key in calc['series']},
-                'input': {key: calc['input'][key] for key in ('projectile', 'target', 'energy_mev', 'energy_frame')},
+                'input': {key: calc['input'][key] for key in conditions if key in calc['input']},
                 'parameters': (calc.get('fit') or {}).get('parameters'),
                 'starting_parameters': (calc.get('fit') or {}).get('starting_parameters') or trial.get('starting_parameters')}
     calc = {k: v for k, v in calc.items() if k not in {'omp_trials', 'adaptive_fit_trials'}}
@@ -1801,7 +1814,7 @@ def _run_adaptive_step(step, ctx, progress, span):
     arguments.update(controls)
     workflow = run_adaptive_optical_workflow(
         **arguments, dataset_id=dataset_id,
-        confirmed=ConfirmedOpticalInputs(dataset, options.get('energy_lab'), options.get('radius_change'), resumable),
+        confirmed=ConfirmedOpticalInputs(dataset, options.get('energy_lab'), options.get('radius_change'), resumable, options.get('shortlist')),
         manual_parameters=values, auto_fit=fit, save_state=resumable,
         stop_after_stage=step.get('pause_after'), workflow_id=step.get('workflow_id'), resume=bool(step.get('workflow_id')),
         interventions=step.get('interventions'), resume_from_stage=step.get('resume_from_stage'),
@@ -1811,21 +1824,33 @@ def _run_adaptive_step(step, ctx, progress, span):
     if paused and workflow['paused_after'] != 'fit':
         return {'workflow_id': workflow['workflow_id'], 'paused_after': workflow['paused_after'],
                 'calculation': workflow.get('provisional_calculation'), 'trace': _adaptive_trace(workflow)}
-    accepted = workflow.get('accepted_fit') or (workflow.get('artifacts', {}).get('fit') or {}).get('accepted')
+    artifacts = workflow.get('artifacts') or {}
+    omp_stage = artifacts.get('global_omp') or {}
+    baseline_trials = workflow.get('screening') or (artifacts.get('baseline') or {}).get('screening', [])
+    scope_summary = {}
+    if options['omp']:
+        usable_curves = [row for row in baseline_trials if (row.get('calculation') or {}).get('series', {}).get('calculated_before')]
+        curve_origins = {row.get('reused_calculation_from') or row['candidate_id'] for row in usable_curves}
+        scope_summary = {'checked': sum(row.get('failure_code') != 'omp_catalog_changed' and not row.get('reused_calculation_from')
+                                       for row in baseline_trials),
+                         'curves': len(curve_origins), 'records': len(baseline_trials),
+                         'reason': omp_stage.get('single_reason') or ('no_eligible_omp' if not baseline_trials else
+                                                                       'all_omp_failed' if not usable_curves else None),
+                         'exclusions': len(omp_stage.get('exclusions') or [])}
+    accepted = workflow.get('accepted_fit') or (artifacts.get('fit') or {}).get('accepted')
     calculation = workflow.get('final_calculation') or (accepted or {}).get('calculation') or workflow.get('provisional_calculation')
     if not calculation:
         if step.get('standard'):
-            artifacts = workflow.get('artifacts') or {}
-            raise OpticalStepFailure('The optical workflow could not produce a validated baseline.', {
-                'omp_trials': (artifacts.get('baseline') or {}).get('screening', []),
-                'omp_exclusions': (artifacts.get('global_omp') or {}).get('exclusions', []),
+            message = 'No eligible OMP is available for these conditions.' if not baseline_trials else 'All selected OMP calculations failed.'
+            raise OpticalStepFailure(message, {
+                'omp_trials': baseline_trials, 'omp_comparison': scope_summary,
+                'omp_exclusions': omp_stage.get('exclusions', []), 'input': values,
             })
         raise ValueError('The optical workflow could not produce a validated baseline.')
 
-    baseline_trials = workflow.get('screening') or []
     output = dict(calculation)
     if step.get('standard'):
-        output['omp_exclusions'] = (workflow.get('artifacts', {}).get('global_omp') or {}).get('exclusions', [])
+        output['omp_exclusions'] = omp_stage.get('exclusions', [])
     if fit:
         fit_trials = workflow.get('fit_trials') or []
         decision = next(node['decision'] for node in workflow['execution_trace'] if node['id'] == 'fit')
@@ -1845,6 +1870,7 @@ def _run_adaptive_step(step, ctx, progress, span):
             (accepted or {}).get('fitted_parameters') or (workflow.get('selected') or {}).get('parameters'))
     output['adaptive_trace'] = _adaptive_trace(workflow)
     if options['omp']:
+        output['omp_comparison'] = scope_summary
         output['omp_trials'] = baseline_trials
         output['omp_screen'] = [{'name': trial['omp_selection']['name'],
                                  'status': 'failed' if trial.get('error') else 'completed',

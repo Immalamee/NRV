@@ -1,0 +1,532 @@
+"""Run registered elastic-scattering calculators using versioned descriptors."""
+from __future__ import annotations
+
+import csv
+import json
+import math
+import os
+import re
+import signal
+import subprocess
+import time
+from contextlib import suppress
+from dataclasses import dataclass
+from functools import lru_cache
+from itertools import chain
+from pathlib import Path
+from typing import Annotated, Any, Callable, Literal
+from uuid import uuid4
+
+from jsonschema import Draft202012Validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.config import STORAGE_ROOT
+from app.services.executable_sandbox import RUNS_ROOT
+from app.services.process_lifecycle import owned_calculation
+
+LIGHT_PROJECTILES = {"n": (0, 1), "p": (1, 1), "d": (1, 2), "t": (1, 3), "he3": (2, 3), "alpha": (2, 4)}
+UNITS = {"eV": ("energy", 1e-6), "keV": ("energy", 1e-3), "MeV": ("energy", 1),
+         "deg": ("angle", 1), "rad": ("angle", 180 / math.pi)}
+FIELD = re.compile(r"\{\{\s*([a-z][a-z0-9_]*)\s*\}\}")
+TYPES = {"string": (str,), "integer": (int,), "number": (int, float), "boolean": (bool,)}
+PROFILE_ID = re.compile(r"[a-z][a-z0-9_]*")
+
+
+class CalculatorError(ValueError):
+    pass
+
+
+class RequestModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+
+
+class Nuclide(RequestModel):
+    z: int = Field(ge=0, le=118)
+    a: int = Field(gt=0)
+
+    @model_validator(mode="after")
+    def check_mass(self):
+        if self.z > self.a or (self.z == 0 and self.a != 1):
+            raise ValueError("Invalid nuclide (Z, A)")
+        return self
+
+
+class Projectile(Nuclide):
+    kind: Literal["n", "p", "d", "t", "he3", "alpha", "ion"]
+
+    @model_validator(mode="after")
+    def check_kind(self):
+        if self.kind == "ion" and self.z == 0:
+            raise ValueError("An ion must have positive Z")
+        if self.kind != "ion" and LIGHT_PROJECTILES[self.kind] != (self.z, self.a):
+            raise ValueError("Projectile kind and (Z, A) disagree")
+        return self
+
+
+class AngleGrid(RequestModel):
+    start: float = Field(ge=0, le=180)
+    stop: float = Field(ge=0, le=180)
+    step: float = Field(gt=0, le=180)
+
+    @model_validator(mode="after")
+    def check_interval(self):
+        if self.stop < self.start:
+            raise ValueError("Angle grid stop precedes start")
+        return self
+
+
+class CalculatorSelection(RequestModel):
+    calculator_id: str = Field(min_length=1)
+    profile_revision: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    angles_cm_deg: AngleGrid | None = None
+    options: dict[str, Any] = Field(default_factory=dict)
+
+
+class CalculatorRequest(CalculatorSelection):
+    reaction: Literal["elastic_scattering"]
+    projectile: Projectile
+    target: Nuclide
+    energy_lab_mev: float = Field(gt=0)
+
+
+class ProfileFiles(RequestModel):
+    input: str = Field(min_length=1)
+    output: str = Field(min_length=1)
+    timeout_seconds: float = Field(default=120, gt=0)
+
+
+class RegistrySettings(RequestModel):
+    executables: dict[str, Annotated[str, Field(min_length=1)]] = Field(default_factory=dict)
+    profiles: list[ProfileFiles] = Field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Profile:
+    input: dict
+    output: dict
+    executable: Path
+    timeout: float
+    package_root: Path | None = None
+    revision: str | None = None
+    architecture: str | None = None
+    python_packages: tuple[str, ...] = ()
+
+    def public(self) -> dict:
+        return {key: self.input[key] for key in ("id", "label", "capabilities", "options")}
+
+
+def _unique_pairs(pairs: list[tuple]) -> dict:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise CalculatorError(f"Duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def _finite_float(value: str) -> float:
+    number = float(value)
+    if not math.isfinite(number):
+        raise CalculatorError(f"Non-finite number: {value}")
+    return number
+
+
+def _read_json(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=_unique_pairs,
+                          parse_float=_finite_float, parse_constant=_finite_float)
+    except (OSError, ValueError) as exc:
+        raise CalculatorError(f"{path}: {exc}") from exc
+
+
+@lru_cache(maxsize=2)
+def _schema(kind: str) -> Draft202012Validator:
+    return Draft202012Validator(_read_json(Path(__file__).with_name("calculator_schemas") / f"{kind}.schema.json"))
+
+
+def _descriptor(path: Path, kind: str) -> dict:
+    data = _read_json(path)
+    version = data.get("schema_version") if isinstance(data, dict) else None
+    versions = ("1.0", "1.1") if kind == "output" else ("1.0",)
+    if version not in versions:
+        raise CalculatorError(f"{path}: unknown {kind} schema version {version!r}")
+    if kind == "input" and isinstance(data.get("launch"), dict) and data["launch"].get("kind") != "cli":
+        raise CalculatorError(f"{path}: unknown launch kind")
+    error = next(_schema(kind).iter_errors(data), None)
+    if error:
+        raise CalculatorError(f"{path}: {error.json_path}: {error.message}")
+    return data
+
+
+def _check_option(name: str, spec: dict, value: Any, *, check_choices: bool = True) -> None:
+    if type(value) not in TYPES[spec["type"]]:
+        raise CalculatorError(f"options.{name}: expected {spec['type']}")
+    if type(value) in (float, int):
+        try:
+            finite = math.isfinite(value)
+        except OverflowError:
+            finite = False
+        if not finite or value < spec.get("min", -math.inf) or value > spec.get("max", math.inf):
+            raise CalculatorError(f"options.{name}: non-finite value or outside the declared range")
+    if check_choices and "choices" in spec and value not in spec["choices"]:
+        raise CalculatorError(f"options.{name}: value is outside the declared choices")
+
+
+def _substitute(spec: dict, get_field: Callable[[str], Any]) -> str:
+    def fill(node):
+        if isinstance(node, dict):
+            if "$field" in node:
+                return get_field(node["$field"])
+            return {key: fill(value) for key, value in node.items()}
+        if isinstance(node, list):
+            return [fill(value) for value in node]
+        return node
+
+    if spec["format"] == "json":
+        return json.dumps(fill(spec["body"]), ensure_ascii=False, allow_nan=False)
+    return FIELD.sub(lambda match: str(get_field(match[1])), spec["template"])
+
+
+def _path_in(root: Path, relative: str) -> Path:
+    path = (root / relative).resolve()
+    if not path.is_relative_to(root) or path == root:
+        raise CalculatorError(f"Path lies outside the run directory: {relative}")
+    return path
+
+
+def _safe_native_path(name: str) -> None:
+    for part in name.split("/"):
+        if part.endswith(".") or part.split(".")[0].upper() in {
+            "CON", "PRN", "AUX", "NUL", *(f"{prefix}{i}" for prefix in ("COM", "LPT") for i in range(10))
+        }:
+            raise CalculatorError(f"Unsupported native filename: {name}")
+
+
+def _source_unit(source: str, options: dict) -> str | None:
+    if source == "energy_lab_mev":
+        return "MeV"
+    if source.startswith("angles_cm_deg."):
+        return "deg"
+    if source.startswith("options."):
+        option = options[source.split(".")[1]]
+        if option["type"] in ("integer", "number"):
+            return option.get("unit")
+    return None
+
+
+def _check_pair(inp: dict, out: dict) -> None:
+    if (inp["id"], inp["tested_version"]) != (out["calculator_id"], out["tested_version"]):
+        raise CalculatorError("Input and output descriptors refer to different calculator IDs or tested versions")
+    spec, options = inp["input"], inp["options"]
+    for name, option in options.items():
+        if "min" in option or "max" in option:
+            if option["type"] not in ("integer", "number") or option.get("min", -math.inf) > option.get("max", math.inf):
+                raise CalculatorError(f"options.{name}: invalid numeric range")
+        for value in option.get("choices", []):
+            _check_option(name, option, value, check_choices=False)
+        if "default" in option:
+            _check_option(name, option, option["default"])
+    requested_grid = inp["capabilities"]["angle_grid"] == "requested"
+    for field, binding in spec["bindings"].items():
+        source = binding["source"]
+        if source.startswith("options.") and source.split(".")[1] not in options:
+            raise CalculatorError(f"{field}: undeclared source {source}")
+        if source.startswith("angles_cm_deg.") and not requested_grid:
+            raise CalculatorError(f"{field}: calculator-defined grid cannot use {source}")
+        if "unit" in binding:
+            base = _source_unit(source, options)
+            if base not in UNITS or UNITS[base][0] != UNITS[binding["unit"]][0]:
+                raise CalculatorError(f"{field}: incompatible unit {binding['unit']} for {source}")
+    if grid := out["checks"].get("grid"):
+        high = math.pi if out["angle"]["unit"] == "rad" else 180
+        last = grid["start"] + (out["checks"]["exact_rows"] - 1) * grid["step"]
+        if not (0 <= grid["start"] <= last <= high + grid["absolute_tolerance"]):
+            raise CalculatorError("Declared output grid is outside the angle range")
+    if out["angle"]["column"] == out["value"]["column"]:
+        raise CalculatorError("The angle and value columns must be distinct")
+
+    def check_field(field: str) -> str:
+        if field not in spec["bindings"]:
+            raise CalculatorError(f"Undeclared input field: {field}")
+        return ""
+
+    rendered = _substitute(spec, check_field)
+    if spec["format"] == "text" and ("{{" in rendered or "}}" in rendered):
+        raise CalculatorError("Malformed text template placeholder")
+    input_name = inp["launch"].get("filename")
+    output_name = out["source"].get("path")
+    for name in (input_name, output_name):
+        if name:
+            _safe_native_path(name)
+    if input_name and output_name and input_name.lower() == output_name.split("/")[0].lower():
+        raise CalculatorError("Native input path conflicts with the output path")
+
+
+class CalculatorRegistry:
+    def __init__(self, path: Path | None = None, *, include_imported: bool = True):
+        configured = os.environ.get("NRV_CALCULATOR_REGISTRY")
+        path = (path or Path(configured or STORAGE_ROOT / "calculators.json")).expanduser().resolve()
+        self.profiles: dict[str, Profile] = {}
+        if configured or path != STORAGE_ROOT / "calculators.json" or path.exists():
+            self._read_settings(path)
+        if include_imported:
+            from app.services.calculator_packages import installed_profiles
+            for profile in installed_profiles():
+                self.profiles.setdefault(profile.input["id"], profile)
+
+    def _read_settings(self, path: Path) -> None:
+        settings = RegistrySettings.model_validate(_read_json(path))
+        executables = {}
+        for identifier, filename in settings.executables.items():
+            if not PROFILE_ID.fullmatch(identifier):
+                raise CalculatorError(f"Invalid executable ID: {identifier}")
+            executable = (path.parent / Path(filename).expanduser()).resolve()
+            if os.name == "nt" and executable.suffix.lower() not in {".exe", ".com"}:
+                raise CalculatorError(f"Register a direct executable for {identifier}")
+            executables[identifier] = executable
+        for files in settings.profiles:
+            inp = _descriptor(path.parent / files.input, "input")
+            out = _descriptor(path.parent / files.output, "output")
+            _check_pair(inp, out)
+            identifier = inp["id"]
+            if identifier in self.profiles:
+                raise CalculatorError(f"Duplicate calculator ID: {identifier}")
+            executable_id = inp["launch"]["executable_id"]
+            if executable_id not in executables:
+                raise CalculatorError(f"{identifier}: unregistered executable ID {executable_id}")
+            self.profiles[identifier] = Profile(inp, out, executables[executable_id], files.timeout_seconds)
+
+    def get(self, identifier: str, revision: str | None = None) -> Profile:
+        if revision is not None:
+            current = self.profiles.get(identifier)
+            if current and current.revision == revision:
+                return current
+            from app.services.calculator_packages import installed_profiles
+            candidates = installed_profiles(identifier, revision)
+            if not candidates:
+                raise CalculatorError(f"Unknown installed revision for {identifier}")
+            return candidates[0]
+        try:
+            return self.profiles[identifier]
+        except KeyError:
+            raise CalculatorError(f"Unknown calculator profile: {identifier}") from None
+
+    def calculate(self, request: CalculatorRequest | dict, *, cancel: Callable[[], bool] | None = None) -> dict:
+        request = CalculatorRequest.model_validate(request)
+        profile = self.get(request.calculator_id, request.profile_revision)
+        actual, native_input = prepare_input(profile, request)
+        return _run(profile, actual, native_input, cancel)
+
+
+def prepare_input(profile: Profile, request: CalculatorRequest) -> tuple[dict, str]:
+    inp = profile.input
+    caps, options, spec = inp["capabilities"], inp["options"], inp["input"]
+    if request.projectile.kind not in caps["projectiles"]:
+        raise CalculatorError(f"Unsupported projectile: {request.projectile.kind}")
+    if (request.angles_cm_deg is not None) != (caps["angle_grid"] == "requested"):
+        raise CalculatorError("angles_cm_deg is required" if request.angles_cm_deg is None
+                              else "Profile defines its own grid; omit angles_cm_deg")
+    unknown = request.options.keys() - options.keys()
+    if unknown:
+        raise CalculatorError(f"Unknown options: {', '.join(sorted(unknown))}")
+    actual = request.model_dump(exclude_none=True)
+    actual["options"] = {}
+    for name, option in options.items():
+        if name not in request.options and option["required"]:
+            raise CalculatorError(f"Missing required option: {name}")
+        value = request.options.get(name, option.get("default"))
+        _check_option(name, option, value)
+        actual["options"][name] = value
+    values = {}
+    for field, binding in spec["bindings"].items():
+        value = actual
+        source = binding["source"]
+        for key in source.split("."):
+            value = value[key]
+        if "map" in binding:
+            key = json.dumps(value, ensure_ascii=False) if isinstance(value, bool) else str(value)
+            if key not in binding["map"]:
+                raise CalculatorError(f"{field}: no mapped value for {source}={key}")
+            value = binding["map"][key]
+        if "unit" in binding:
+            unit = _source_unit(source, options)
+            if unit != binding["unit"]:
+                value *= UNITS[unit][1] / UNITS[binding["unit"]][1]
+            if not math.isfinite(value):
+                raise CalculatorError(f"{field}: unit conversion overflows")
+        values[field] = value
+
+    def get_field(field):
+        value = values[field]
+        if spec["format"] == "text" and isinstance(value, str) and any(ch in value for ch in "\r\n\x00"):
+            raise CalculatorError(f"{field}: a text substitution must fit on one line")
+        return value
+
+    return actual, _substitute(spec, get_field)
+
+
+def parse_output(out: dict, text: str, request: dict) -> list[dict]:
+    # Preserve newlines inside quoted CSV cells.
+    lines = text.splitlines(keepends=True)
+    selection = out["selection"]
+    if selection["mode"] == "single_marked_block":
+        marker = selection["marker"]
+        matches = [i for i, line in enumerate(lines) if line.lstrip().startswith(marker["line_prefix"])
+                   and marker["contains_token"] in line.split()]
+        if len(matches) != 1:
+            raise CalculatorError(f"Expected one marked output block, found {len(matches)}")
+        start = matches[0]
+        if energy := selection.get("energy_lab_mev"):
+            try:
+                found = _table_number(lines[start].split()[energy["token_position"] - 1])
+            except (ValueError, IndexError) as exc:
+                raise CalculatorError("Cannot read the energy from the output marker") from exc
+            if abs(found - request["energy_lab_mev"]) > energy["absolute_tolerance_mev"]:
+                raise CalculatorError(f"Output energy {found} MeV differs from the request")
+        stop = len(lines)
+        if "end_line" in selection:
+            ends = [i for i in range(start + 1, stop) if lines[i].strip() == selection["end_line"]]
+            if len(ends) != 1:
+                raise CalculatorError(f"Expected one output block terminator, found {len(ends)}")
+            stop = ends[0]
+        lines = lines[start + 1:stop]
+
+    table = out["table"]
+    rows = _table_rows(lines, table)
+    try:
+        header = [item.strip() for item in next(rows, [])] if table["header"] else []
+        if len(set(header)) != len(header):
+            raise CalculatorError("Duplicate output table column names")
+        x, y = (_column(out[axis]["column"], header) for axis in ("angle", "value"))
+        if x == y:
+            raise CalculatorError("The angle and value columns must be distinct")
+        return _points(rows, x, y, out)
+    except csv.Error as exc:
+        raise CalculatorError(f"Malformed CSV output: {exc}") from exc
+
+
+def _table_rows(lines: list[str], table: dict):
+    source = iter(lines)
+    comment = table.get("comment_prefix")
+    for line in source:
+        if not line.strip() or (comment and line.lstrip().startswith(comment)):
+            continue
+        if table["format"] == "csv":
+            yield next(csv.reader(chain((line,), source), delimiter=table["delimiter"], strict=True))
+        else:
+            yield line.split()
+
+
+def _column(column: dict, header: list[str]) -> int:
+    if "name" in column:
+        if column["name"] not in header:
+            raise CalculatorError(f"Missing output column: {column['name']}")
+        return header.index(column["name"])
+    index = column["position"] - 1
+    if header and index >= len(header):
+        raise CalculatorError(f"Missing output column at position {index + 1}")
+    return index
+
+
+def _table_number(value: str) -> float:
+    return _finite_float(value.replace("D", "E").replace("d", "e"))
+
+
+def _points(rows, x: int, y: int, out: dict) -> list[dict]:
+    rules = out["checks"]
+    fixed = rules.get("grid")
+    high = math.pi if out["angle"]["unit"] == "rad" else 180
+    points = []
+    previous = -1
+    for i, row in enumerate(rows):
+        try:
+            angle, value = _table_number(row[x]), _table_number(row[y])
+        except (ValueError, IndexError) as exc:
+            raise CalculatorError(f"Cannot read angle and value in output row {i + 1}") from exc
+        if not (0 <= angle <= high and angle > previous and value >= 0):
+            raise CalculatorError(f"Invalid point in output row {i + 1}")
+        if fixed and abs(angle - (fixed["start"] + i * fixed["step"])) > fixed["absolute_tolerance"]:
+            raise CalculatorError(f"Output angle differs from the declared grid in row {i + 1}")
+        points.append({"angle": angle, "value": value})
+        previous = angle
+    count = len(points)
+    if count < rules.get("min_rows", 1) or count != rules.get("exact_rows", count):
+        raise CalculatorError(f"Unexpected output row count: {count}")
+    return points
+
+
+def _run(profile: Profile, request: dict, native_input: str, cancel: Callable[[], bool] | None) -> dict:
+    run_id = f"calculator-{uuid4().hex}"
+    run_dir = RUNS_ROOT / run_id
+    work = run_dir / "work"
+    launch, out = profile.input["launch"], profile.output
+    try:
+        if not profile.executable.is_file():
+            raise CalculatorError(f"Executable is missing: {launch['executable_id']}")
+        work.mkdir(parents=True)
+        executable_input = work / launch["filename"] if launch["delivery"] == "file" else run_dir / "stdin.txt"
+        executable_input.write_bytes(native_input.encode("utf-8"))
+        (run_dir / "request.json").write_text(json.dumps(request, ensure_ascii=False), encoding="utf-8")
+        if profile.package_root:
+            from app.services.calculator_container import run_imported
+            native_output = run_imported(profile, work, executable_input, cancel)
+        else:
+            args = [str(profile.executable), *(str(executable_input) if isinstance(arg, dict) else arg
+                                              for arg in launch["argv"])]
+            _execute(args, work, None if launch["delivery"] == "file" else executable_input, profile.timeout, cancel)
+            native_output = (_path_in(work.resolve(), out["source"]["path"])
+                             if out["source"]["kind"] == "file" else run_dir / "stdout.txt")
+        if not native_output.is_file():
+            raise CalculatorError("Missing calculator output file")
+        points = parse_output(out, native_output.read_text(encoding="utf-8-sig"), request)
+    except InterruptedError:
+        raise
+    except (OSError, ValueError) as exc:
+        suffix = f" (run {run_id})" if run_dir.exists() else ""
+        raise CalculatorError(f"{exc}{suffix}") from exc
+    angle = {key: out["angle"][key] for key in ("unit", "frame")}
+    value = {key: out["value"][key] for key in ("unit", "quantity")}
+    artifacts = dict(input=executable_input, output=native_output, stdout=run_dir / "stdout.txt",
+                     stderr=run_dir / "stderr.txt", exit_code=run_dir / "exit-code.txt")
+    return {"run_id": run_id, "calculator_id": request["calculator_id"], "label": profile.input["label"],
+            "reaction": request["reaction"], "tested_version": profile.input["tested_version"], "input": request,
+            "points": points, "angle": angle, "value": value,
+            "artifacts": {role: f"/api/modules/runs/{run_id}/files/{path.relative_to(run_dir).as_posix()}"
+                          for role, path in artifacts.items()}}
+
+
+def _execute(args: list[str], work: Path, stdin_path: Path | None, timeout: float,
+             cancel: Callable[[], bool] | None, *, capture_dir: Path | None = None) -> None:
+    if cancel and cancel():
+        raise InterruptedError("Calculator run cancelled")
+    directory = capture_dir or work.parent
+    input_stream = stdin_path.open("rb") if stdin_path else None
+    try:
+        with (directory / "stdout.txt").open("wb") as stdout, (directory / "stderr.txt").open("wb") as stderr:
+            process = subprocess.Popen(args, cwd=work, shell=False, stdin=input_stream or subprocess.DEVNULL,
+                                       stdout=stdout, stderr=stderr, start_new_session=os.name != "nt",
+                                       creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+            try:
+                with owned_calculation(process):
+                    deadline = time.monotonic() + timeout
+                    while process.poll() is None:
+                        if cancel and cancel():
+                            raise InterruptedError("Calculator run cancelled")
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0:
+                            raise CalculatorError(f"Calculator timed out after {timeout:g} seconds")
+                        with suppress(subprocess.TimeoutExpired):
+                            process.wait(timeout=min(remaining, 0.1) if cancel else remaining)
+            finally:
+                if os.name != "nt":
+                    with suppress(ProcessLookupError):
+                        os.killpg(process.pid, signal.SIGKILL)
+                if process.poll() is None:
+                    process.kill()
+                process.wait()
+                (directory / "exit-code.txt").write_text(f"{process.returncode}\n", encoding="ascii")
+    finally:
+        if input_stream:
+            input_stream.close()
+    if process.returncode:
+        raise CalculatorError(f"Calculator exited with code {process.returncode}; see stderr.txt")

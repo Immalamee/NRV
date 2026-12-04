@@ -79,8 +79,13 @@
 <button class="small" type="button" onclick="clearWorkspaceDataset()" data-i18n="clear_calculation_dataset">Clear</button>
 </div>
 <label><span data-i18n="solver">Solver</span><select id="solverMode"><option value="nrv_original">NRV1 (OpticMod)</option><option data-i18n="numerov" value="numerov">Numerov</option></select></label>
-<button type="button" disabled id="yourSolver" aria-describedby="yourSolverStatus" data-i18n="your_solver">Your Solver</button>
-<small id="yourSolverStatus" data-i18n="your_solver_status">Coming soon</small>
+<div class="es-calculator-import" id="calculatorImport">
+<button type="button" class="small" id="addCalculator" data-i18n="calculator_add" aria-describedby="calculatorImportStatus">Add calculator</button>
+<input type="file" id="calculatorZip" accept=".zip,application/zip" hidden>
+<div id="calculatorImportStatus" role="status" aria-live="polite" aria-atomic="true"></div>
+<details id="calculatorImportDetails" hidden><summary data-i18n="calculator_details">Details</summary><ul id="calculatorImportReport"></ul></details>
+</div>
+<div class="panel calculator-fields" id="calculatorFields" hidden></div>
 <div class="toolbar tight workspace-file-actions"><button type="button" onclick="loadSample()" data-i18n="sample">Sample</button><button type="button" onclick="openWorkspaceFile()" data-i18n="open">Open</button><button type="button" onclick="saveWorkspaceFile()" data-i18n="save">Save</button><button type="button" onclick="applyWorkspace()" data-i18n="apply">Apply</button></div><span class="visually-hidden" id="workspaceHint"></span>
 <input accept="application/json,.json" hidden id="workspaceFile" onchange="loadWorkspaceFile(event)" type="file"/>
 </div>

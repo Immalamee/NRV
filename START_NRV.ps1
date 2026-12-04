@@ -16,6 +16,10 @@ $env:NRV_JOBS_ROOT = Join-Path $env:NRV_STORAGE_ROOT 'jobs'
 $env:NRV_OPTICMOD_HOME = $Root
 $env:NRV_ORIGINAL_WORK_ROOT = Join-Path $env:NRV_STORAGE_ROOT 'original_nrv'
 $env:NRV_ORIGINAL_CONFIG = ''
+# This launcher's web server listens only on loopback.
+if (-not $env:NRV_CALCULATOR_IMPORT) { $env:NRV_CALCULATOR_IMPORT = 'local' }
+if (-not $env:NRV_CALCULATOR_IMAGE) { $env:NRV_CALCULATOR_IMAGE = 'nrv-calculator-runner:local' }
+if (-not $env:NRV_CALCULATOR_DESKTOP_SETUP) { $env:NRV_CALCULATOR_DESKTOP_SETUP = '1' }
 $env:OLLAMA_HOST = '127.0.0.1:11435'
 $env:OLLAMA_BASE_URL = 'http://127.0.0.1:11435'
 $env:OLLAMA_MODELS = Join-Path $Root 'tools\ollama-runtime\models'
@@ -267,7 +271,7 @@ Write-Host ''
 $serverArgs = @()
 if ($selected.PrefixArgs) { $serverArgs += $selected.PrefixArgs }
 $asgiApp = 'app.main:app'
-$serverArgs += @('-m','uvicorn',$asgiApp,'--host','127.0.0.1','--port',[string]$port,'--timeout-graceful-shutdown','5')
+$serverArgs += @('-m','uvicorn',$asgiApp,'--no-proxy-headers','--host','127.0.0.1','--port',[string]$port,'--timeout-graceful-shutdown','5')
 
 $exitCode = 0
 try {

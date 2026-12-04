@@ -70,11 +70,9 @@
   dataset.append(datasetRow);
   const datasetColumn=el('div','es-dataset-column');
   const solverPanel=panel('es-solver-panel');
-  const solverSecondary=el('div','es-solver-secondary');
-  append(solverSecondary,nodes.get('yourSolver'),nodes.get('yourSolverStatus'));
-  append(solverPanel,field('solverMode','Solver'),solverSecondary);
+  append(solverPanel,field('solverMode','Solver'),nodes.get('calculatorImport'));
   append(datasetColumn,dataset,solverPanel);
-  append(top,reaction,datasetColumn);left.append(top);
+  append(top,reaction,datasetColumn);append(left,top,nodes.get("calculatorFields"));
 
   const forms=el('div','es-form-pair');
   for(const real of [true,false]){

@@ -1,0 +1,439 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "enum": [
+        "1.0",
+        "1.1"
+      ]
+    },
+    "calculator_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "tested_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "file"
+            },
+            "path": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$"
+            }
+          },
+          "required": [
+            "kind",
+            "path"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "stdout"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "selection": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "whole"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "single_marked_block"
+            },
+            "marker": {
+              "type": "object",
+              "properties": {
+                "line_prefix": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "contains_token": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "line_prefix",
+                "contains_token"
+              ],
+              "additionalProperties": false
+            },
+            "energy_lab_mev": {
+              "type": "object",
+              "properties": {
+                "token_position": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "absolute_tolerance_mev": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "token_position",
+                "absolute_tolerance_mev"
+              ],
+              "additionalProperties": false
+            },
+            "end_line": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "mode",
+            "marker"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "table": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "enum": [
+            "whitespace",
+            "csv"
+          ]
+        },
+        "header": {
+          "type": "boolean"
+        },
+        "comment_prefix": {
+          "type": "string",
+          "minLength": 1
+        },
+        "delimiter": {
+          "enum": [
+            ",",
+            ";",
+            "\t"
+          ]
+        }
+      },
+      "required": [
+        "format",
+        "header"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "format": {
+                "const": "csv"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "delimiter"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "delimiter"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "angle": {
+      "type": "object",
+      "properties": {
+        "column": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "position": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "position"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "unit": {
+          "enum": [
+            "deg",
+            "rad"
+          ]
+        },
+        "frame": {
+          "enum": [
+            "LAB",
+            "CM"
+          ]
+        }
+      },
+      "required": [
+        "column",
+        "unit",
+        "frame"
+      ],
+      "additionalProperties": false
+    },
+    "value": {
+      "type": "object",
+      "properties": {
+        "column": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "position": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "position"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "quantity": {
+          "enum": [
+            "differential_cross_section",
+            "rutherford_ratio"
+          ]
+        },
+        "unit": {
+          "enum": [
+            "mb/sr",
+            "b/sr",
+            "1"
+          ]
+        }
+      },
+      "required": [
+        "column",
+        "quantity",
+        "unit"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "quantity": {
+                "const": "rutherford_ratio"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "unit": {
+                "const": "1"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "unit": {
+                "enum": [
+                  "mb/sr",
+                  "b/sr"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "checks": {
+      "type": "object",
+      "properties": {
+        "exact_rows": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "min_rows": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "strictly_increasing_angles": {
+          "const": true
+        },
+        "grid": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "number"
+            },
+            "step": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "absolute_tolerance": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "start",
+            "step",
+            "absolute_tolerance"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "strictly_increasing_angles"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "exact_rows"
+          ]
+        },
+        {
+          "required": [
+            "min_rows"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "grid": [
+          "exact_rows"
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "calculator_id",
+    "tested_version",
+    "source",
+    "selection",
+    "table",
+    "angle",
+    "value",
+    "checks"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NRV elastic-scattering output descriptor v1.0",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "table": {
+            "properties": {
+              "header": {
+                "const": false
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "angle": {
+            "properties": {
+              "column": {
+                "required": [
+                  "position"
+                ]
+              }
+            }
+          },
+          "value": {
+            "properties": {
+              "column": {
+                "required": [
+                  "position"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "selection": {
+            "not": {
+              "required": [
+                "end_line"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

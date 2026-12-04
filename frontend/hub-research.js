@@ -76,6 +76,7 @@ async function watchHubResearch(message){
   const generation=state.hub.generation, jobId=message.plan.job_id;
   if(cache.watching===jobId)return;
   cache.watching=jobId;
+  let unavailable=0;
   try{
     while(generation===state.hub.generation&&message.plan.job_id===jobId){
       const previous=message.planStatus;
@@ -83,16 +84,20 @@ async function watchHubResearch(message){
       try{
         const job=await api(hubResearchUrl(message));
         if(generation!==state.hub.generation)return;
-        if(job.status==='completed'){
+        unavailable=0;
+        if(['completed','failed'].includes(job.status)){
           const result=await api(hubResearchUrl(message,{summary:false}));
           if(generation!==state.hub.generation||message.plan.job_id!==jobId)return;
-          message.standardVariants=result.variants;
-          message.planStatus=result.partial?'partial':result.checkpoint==='baseline'?'review_baseline':'completed';
-          message.planStepResults=result.report.map(({action,branch,energy,status})=>({action,branch,energy,status}));
+          message.standardVariants=result.variants||[];
+          message.planStatus=job.status==='failed'?'failed':result.partial?'partial':result.checkpoint==='baseline'?'review_baseline':'completed';
+          const report=result.report||[];
+          message.ompComparisons=report.map((row,step)=>({step,action:row.action,energy:row.result?.input?.energy_mev,
+            frame:row.result?.input?.energy_frame,...row.result?.omp_comparison})).filter(row=>Number.isInteger(row.checked));
+          message.planStepResults=report.map(({action,branch,energy,status})=>({action,branch,energy,status}));
           const dataset=hubPlanDataset(message.plan);
           const frame=dataset?await getHubPlanFrame(message,dataset.dataset_key).catch(()=>null):null;
           if(generation!==state.hub.generation)return;
-          message.planOutcomes=result.report.map(({action,branch,energy,status,result:calc})=>({
+          message.planOutcomes=report.map(({action,branch,energy,status,result:calc})=>({
             action,branch,energy:calc?.input?.energy_mev??energy,frame:calc?.input?.energy_frame,
             status,potential:calc?.omp_selection?.name,outcome:action==='fit'?opticalOutcome(calc,status):undefined,
             experiment:describeOpticalExperiment(calc,frame),
@@ -103,7 +108,8 @@ async function watchHubResearch(message){
                 decision:{status:'fit_skipped',reason:'no_compatible_dataset'}}});
           }
           delete message.standardProgress;
-          delete message.planError;
+          if(job.status==='failed'&&!message.ompComparisons.length)message.planError=job.error||job.status;
+          else delete message.planError;
           saveHubMessages();renderHubMessages();
           return;
         }
@@ -117,7 +123,8 @@ async function watchHubResearch(message){
       }catch(error){
         if(generation!==state.hub.generation)return;
         message.standardDisconnected=true;
-        if(error.message.includes('Job is unavailable in this conversation')||error.message.includes('No chat session')){
+        if(error.message.includes('Job is unavailable in this conversation'))unavailable++;
+        if(unavailable>=3||error.message.includes('No chat session')){
           message.planError=error.message;message.planStatus='failed';
           saveHubMessages();renderHubMessages();return;
         }
@@ -209,6 +216,35 @@ function hubResearchProgressText(message){
   return stageName+' '+Math.round(message.standardProgress?.progress||0)+'%';
 }
 
+function hubOmpScopeText(scope,measured=false){
+  if(!scope?.screening_level)return '';
+  const level=scope.screening_level;
+  const title=[null,alphaText('В области применимости','Within declared scope'),
+    alphaText('Экстраполяция','Extrapolation'),alphaText('Модель класса столкновений','Collision-class model'),
+    alphaText('Пробный аналог','Trial analogue')][level];
+  const axes={energy_mev:alphaText('энергия','energy'),target_a:alphaText('масса мишени','target mass'),
+    target_z:alphaText('заряд мишени','target charge')};
+  const values=(scope.outside||[]).map(axis=>axes[axis]).filter(Boolean);
+  const ranges=[[scope.energy_range_mev,alphaText('МэВ LAB','MeV LAB')],[scope.mass_range,'A'],[scope.charge_range,'Z']]
+    .filter(([range])=>Array.isArray(range)&&range.length===2&&range.every(Number.isFinite))
+    .map(([range,unit])=>range.map(opticalNumber).join('–')+' '+unit);
+  return [title,level===4&&scope.source_projectile?scope.source_projectile:'',
+    values.length?alphaText('за пределами: ','outside: ')+values.join(', '):'',...ranges,
+    level!==1?(measured?alphaText('сравнён с измерениями','compared with measurements'):
+      alphaText('требуется проверка на данных','requires experimental validation')):''].filter(Boolean).join('. ');
+}
+
+function hubOmpReason(code){
+  const reasons={no_eligible_omp:['Для этих условий нет доступного ОМП.','No OMP is available for these conditions.'],
+    all_omp_failed:['Кривые получить не удалось.','No curves were obtained.'],
+    omp_evaluation_failed:['Адаптеры не вернули пригодные параметры.','The adapters returned no usable parameters.'],
+    omp_catalog_changed:['Запись стала недоступна к моменту расчёта.','The entry became unavailable before calculation.'],
+    screening_limit:['Вне лимита перебора','Outside the screening limit'],source_filter:['Другой источник','Different source'],
+    omp_incompatible:['Несовместимые условия','Incompatible conditions'],omp_automatic_disabled:['Автоподбор отключён','Disabled for automatic use'],
+    omp_adapter_unavailable:['Адаптер недоступен','Adapter unavailable'],solver_failed:['Ошибка расчёта','Solver error']};
+  return reasons[code]?alphaText(...reasons[code]):'';
+}
+
 function hubResearchHtml(message,index){
   if(!message.plan.standard)return '';
   const label=(ru,en)=>esc(alphaText(ru,en));
@@ -218,7 +254,29 @@ function hubResearchHtml(message,index){
     (message.standardDisconnected?'<span role="status">'+label('Восстанавливаем соединение','Reconnecting')+'</span>':'')+
     '<button type="button" data-hub-action="research-cancel">'+label('Остановить расчёт','Stop calculation')+'</button></div>';
   const rows=message.standardVariants;
-  if(!rows?.length)return '';
+  const comparisons=message.ompComparisons||[];
+  if(!rows?.length&&!comparisons.length)return '';
+  const baseline=(rows||[]).filter(row=>row.kind==='omp');
+  const counts=comparisons.map(item=>{
+    const energy=hubResultEnergy(item.energy,item.frame);
+    const stage=item.action==='fit'?alphaText('ОМП для измерений','OMPs at measurement energy'):
+      alphaText('Исходные ОМП','Baseline OMPs');
+    const reason=item.curves===1&&item.reason==='single_omp_selected'?
+      alphaText('Рассчитан один выбранный ОМП.','One explicitly selected OMP was calculated.'):
+      item.curves===1&&item.reason==='only_eligible_omp'?alphaText('Доступен один пригодный ОМП.','Only one eligible OMP is available.'):
+      !item.curves?hubOmpReason(item.records?'all_omp_failed':'no_eligible_omp'):'';
+    const count=alphaText(`Проверено ОМП — ${item.checked}. Кривых — ${item.curves}.`,
+      `OMPs checked — ${item.checked}. Curves — ${item.curves}.`);
+    const reused=item.records>item.checked&&baseline.some(row=>row.step===item.step&&row.reused_calculation_from)?
+      alphaText(`Записей каталога — ${item.records}.`,`Catalog entries — ${item.records}.`):'';
+    return '<p class="hub-omp-count">'+esc([stage+(energy?' — '+energy: '')+'.',count,reason,reused].filter(Boolean).join(' '))+'</p>';
+  }).join('');
+  const failed=baseline.filter(row=>!row.has_curve);
+  const failures=failed.length?'<details><summary>'+label('ОМП без кривых','OMPs without curves')+'</summary><ul>'+
+    failed.map(row=>'<li>'+esc([row.name,row.failure_code==='omp_catalog_changed'?hubOmpReason(row.failure_code):
+      localizedText(row.reason||'')||hubOmpReason(row.failure_code)].filter(Boolean).join('. '))+'</li>').join('')+
+    '</ul></details>':'';
+  if(!rows?.some(row=>row.has_curve))return '<section class="hub-research">'+counts+failures+'</section>';
   const available=rows.filter(row=>row.has_curve);
   const recommended=hubResearchRecommended(available);
   const selected=hubResearchSelected(message);
@@ -230,7 +288,8 @@ function hubResearchHtml(message,index){
     baseline_retained:label('Исходная кривая лучше','Baseline retained'),
     review:label('Требует проверки','Review required'),not_verified:label('Не прошла финальную проверку','Not finalized'),
   })[status]||esc(status);
-  const stats=row=>[Number.isFinite(row.chi2)?'χ²/N '+opticalNumber(row.chi2):'',row.recommended?label('Рекомендация','Recommended'):stateName(row.status)].filter(Boolean).join(' / ');
+  const stats=row=>[Number.isFinite(row.chi2)?'χ²/N '+opticalNumber(row.chi2):'',row.recommended?
+    row.starting_only?label('Стартовый ОМП NRV','NRV starting OMP'):label('Рекомендация NRV','NRV recommendation'):stateName(row.status)].filter(Boolean).join(' / ');
   const compactEnergy=row=>Number.isFinite(row.energy)?[opticalNumber(row.energy),alphaText('МэВ','MeV'),
     row.frame==='per_nucleon'?alphaText('на нуклон','per nucleon'):row.frame?.toUpperCase()].filter(Boolean).join(' '):'';
   const option=row=>{
@@ -239,20 +298,23 @@ function hubResearchHtml(message,index){
       compactEnergy(row),row.recommended?alphaText('рекомендация','recommended'):''].filter(Boolean).join(', ');
     return '<option value="'+esc(row.id)+'"'+(row.id===selected?.id?' selected':'')+'>'+esc(text)+'</option>';
   };
-  const justification=selected&&ompSelectionReason(selected.selection_reason,selected.selection_usable,Number.isFinite(selected.chi2));
+  const starting=baseline.find(row=>row.step===selected?.step&&row.recommended);
+  const justification=starting&&ompSelectionReason(starting.selection_reason,starting.selection_usable,Number.isFinite(starting.chi2));
   const conditions=selected?[selected.action==='fit'?alphaText('Энергия измерений','Measurement energy'):
     alphaText('Запрошенная энергия','Requested energy'),hubResultEnergy(selected.energy,selected.frame)].filter(Boolean).join(' — '):'';
   return '<section class="hub-research"><div class="hub-research-head"><h4>'+label('Сохранённые варианты','Saved variants')+'</h4>'+
     (selected?'<label>'+label('Рабочий вариант','Working variant')+' <select data-research-selection>'+
       [recommended,...available.filter(row=>row!==recommended)].map(option).join('')+'</select></label>':'')+'</div>'+
-    (selected?'<p>'+esc(conditions)+'</p><p><strong>'+stats(selected)+'</strong>'+
-      (justification||(!selected.recommended&&selected.reason)?' '+esc(justification||localizedText(selected.reason)):'')+'</p>':'')+
+    counts+(selected?'<p>'+esc(conditions)+'</p><p><strong>'+stats(selected)+'</strong>'+
+      (justification?' '+esc((selected!==starting?alphaText('Исходный ОМП — ','Baseline OMP — ')+starting.name+'. ':'')+justification):'')+'</p>':'')+
     '<div class="hub-research-comparison"><div class="chart" id="hubResearchChart'+index+'"></div>'+
     '<fieldset><legend>'+label('Кривые','Curves')+'</legend>'+group.map((row,i)=>
       '<label><input type="checkbox" data-research-curve="'+esc(row.id)+'"'+(visible.includes(row.id)?' checked':'')+
       '> <i class="hub-research-swatch" aria-hidden="true" style="--curve-color:'+hubResearchColor(row,i)+'"></i>'+
       '<span>'+esc((i>0?(i+1)+'. ':'')+(hubPotentialDisplayName(row.name)||row.name))+'<small>'+
-      (row.kind==='fit'?label('Подгонка','Fit')+' / ':'')+stats(row)+'</small></span></label>').join('')+'</fieldset></div>'+
+      (row.kind==='fit'?label('Подгонка','Fit')+' / ':'')+stats(row)+'</small>'+
+      ([row.source,hubOmpScopeText(row.scope)].filter(Boolean).length?'<small>'+esc([row.source,hubOmpScopeText(row.scope,Number.isFinite(row.chi2))].filter(Boolean).join('. '))+'</small>':'')+
+      '</span></label>').join('')+'</fieldset></div>'+failures+
     '<div data-research-parameters></div>'+
     (rows.some(row=>row.kind==='fit'&&!row.has_curve)?'<details><summary>'+label('Неудачные попытки','Failed attempts')+'</summary><ul>'+
       rows.filter(row=>row.kind==='fit'&&!row.has_curve).map(row=>'<li>'+esc(row.attempt_id+' / '+row.name+' / '+(row.reason||row.status))+'</li>').join('')+'</ul></details>':'')+
@@ -281,7 +343,7 @@ async function paintHubResearch(message,node,index){
     const series=rows.flatMap((row,i)=>{
       const saved=curves[i];
       if((saved.series.observable||'absolute')!==(reference.series.observable||'absolute')||
-        !['projectile','target','energy_mev','energy_frame'].every(key=>saved.input[key]===reference.input[key]))return [];
+        !['projectile','target','energy_mev','energy_frame','solver_mode','dataset_frame_id'].every(key=>saved.input[key]===reference.input[key]))return [];
       const curve=opticalSeriesForDisplay(saved),number=group.indexOf(row);
       const color=hubResearchColor(row,number);
       if(row.kind==='omp')return [{r:curve.angles_deg,y:curve.calculated_before,label:'OMP '+(number+1),color}];

@@ -57,6 +57,35 @@ const I18N = {
     "view_global_omp": "View Global OMP",
     "compare_omp": "Compare OMP",
     "fit_engine": "Fitting module",
+    "external_calculators": "External calculators",
+    "calculator_add": "Add calculator",
+    "calculator_choose": "Choose another ZIP",
+    "calculator_uploading": "Uploading ZIP…",
+    "calculator_checking": "Checking the package…",
+    "calculator_details": "Details",
+    "calculator_diagnostics": "Technical details",
+    "calculator_existing": "A different package with this ID is already installed",
+    "calculator_added": "Added",
+    "calculator_updated": "Updated",
+    "calculator_already_added": "Already added",
+    "calculator_attention": "Need attention",
+    "calculator_conflict": "Update available",
+    "calculator_rejected": "Could not add",
+    "calculator_update": "Update calculator",
+    "calculator_issue": "Could not add the calculator",
+    "calculator_local_only": "Only the local server operator can import calculators",
+    "calculator_runner": "Isolated calculator runner is unavailable",
+    "calculator_docker_missing": "Install Docker Desktop to run ZIP calculators",
+    "calculator_docker_stopped": "Open Docker Desktop, wait for it to start, and select the ZIP again",
+    "calculator_docker_image": "Docker could not prepare the runner. Check that Docker Desktop is running and try again",
+    "calculator_output": "Output descriptor is missing",
+    "calculator_input": "Input descriptor is missing",
+    "calculator_linux": "This worker needs a compatible Linux build",
+    "calculator_dependencies": "Missing worker dependencies",
+    "calculator_resource": "Missing package resource",
+    "calculator_archive": "Invalid or unsupported ZIP",
+    "calculator_network": "Could not upload the ZIP",
+    "calculator_result": "Calculated",
     "legacy_fit_steps": "Max steps",
     "legacy_fit_accuracy": "Accuracy",
     "legacy_fit_incompatible": "NRV Legacy requires NRV1 (OpticMod). Choose NRV1 or select NRV-AI.",
@@ -126,8 +155,6 @@ const I18N = {
     "superposition": "Superposition",
     "numerov": "Numerov",
     "fast_screening": "Fast screening",
-    "your_solver": "Your Solver",
-    "your_solver_status": "Coming soon",
     "workspace_fast_solver_replaced": "Fast screening was replaced with NRV1 for new manual calculations.",
     "woods_saxon": "Woods–Saxon",
     "component": "Component",
@@ -463,8 +490,6 @@ const I18N = {
     "superposition": "Суперпозиция",
     "numerov": "Нумеров",
     "fast_screening": "Быстрый просмотр",
-    "your_solver": "Ваш решатель",
-    "your_solver_status": "Скоро",
     "workspace_fast_solver_replaced": "Для новых ручных расчётов вместо быстрого просмотра выбран NRV1.",
     "woods_saxon": "Вудс–Саксон",
     "component": "Компонента",
@@ -492,6 +517,35 @@ const I18N = {
     "fit_steps": "Шагов фитинга ≤",
     "fit_stop": "Остановка Δχ²/χ²",
     "fit_engine": "Модуль фитирования",
+    "external_calculators": "Внешние калькуляторы",
+    "calculator_add": "Добавить калькулятор",
+    "calculator_choose": "Выбрать другой архив",
+    "calculator_uploading": "Загружаем архив…",
+    "calculator_checking": "Проверяем калькулятор…",
+    "calculator_details": "Подробнее",
+    "calculator_diagnostics": "Технические детали",
+    "calculator_existing": "Установлен другой пакет с таким идентификатором",
+    "calculator_added": "Добавлено",
+    "calculator_updated": "Обновлено",
+    "calculator_already_added": "Уже добавлено",
+    "calculator_attention": "Требуют внимания",
+    "calculator_conflict": "Доступно обновление",
+    "calculator_rejected": "Пакет отклонён",
+    "calculator_update": "Обновить калькулятор",
+    "calculator_issue": "Не удалось добавить калькулятор",
+    "calculator_local_only": "Установка доступна локальному оператору сервера",
+    "calculator_runner": "Изолированный исполнитель недоступен",
+    "calculator_docker_missing": "Для запуска калькуляторов нужен Docker Desktop",
+    "calculator_docker_stopped": "Откройте Docker Desktop, дождитесь запуска и выберите ZIP снова",
+    "calculator_docker_image": "Docker не подготовил исполнитель. Проверьте запуск Docker Desktop и попробуйте снова",
+    "calculator_output": "В архиве отсутствует описание выхода",
+    "calculator_input": "В архиве отсутствует описание входа",
+    "calculator_linux": "Для исполнителя нужна совместимая Linux-версия",
+    "calculator_dependencies": "На исполнителе отсутствуют зависимости",
+    "calculator_resource": "В архиве отсутствует необходимый ресурс",
+    "calculator_archive": "Повреждённый или неподдерживаемый ZIP",
+    "calculator_network": "Не удалось загрузить ZIP",
+    "calculator_result": "Расчёт",
     "legacy_fit_steps": "Макс. шагов",
     "legacy_fit_accuracy": "Точность",
     "legacy_fit_incompatible": "Для NRV Legacy выберите решатель NRV1 (OpticMod) или переключите модуль на NRV-AI.",
@@ -799,6 +853,7 @@ document.querySelectorAll("#tabs button").forEach(btn=>btn.addEventListener("cli
 const tr = key => I18N[state.lang]?.[key] || I18N.en?.[key] || key;
 function applyTranslations(){
   document.documentElement.lang=state.lang;
+  if($("externalCalculatorGroup"))$("externalCalculatorGroup").label=tr("external_calculators");
   $("langBtn").textContent=state.lang==="en"?"RU":"EN";
   document.querySelectorAll("[data-i18n]").forEach(el=>{const text=tr(el.dataset.i18n);if(text!==undefined)el.textContent=text});
   document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{el.placeholder=tr(el.dataset.i18nPlaceholder)});
@@ -909,12 +964,245 @@ function renderSolverComparison(comparison){
   if($("solverSelectedBadge"))$("solverSelectedBadge").textContent=`${tr("solver_selected")}: ${selected}`;
   if($("solverDecisionText"))$("solverDecisionText").innerHTML=`<b>${esc(selected)}</b><br>${esc(localizedText(comparison.decision?.summary||""))}`;
 }
+const calculatorProfiles=new Map();
+
+function selectedCalculator(){
+  return calculatorProfiles.get(val("solverMode"));
+}
+
+async function loadCalculatorProfiles(){
+  const solver=$("solverMode"), value=solver.value;
+  const {items}=await api("/optical/calculators");
+  let group=$("externalCalculatorGroup");
+  if(!group){
+    group=document.createElement("optgroup");
+    group.id="externalCalculatorGroup";
+  }
+  group.label=tr("external_calculators");
+  group.replaceChildren();
+  calculatorProfiles.clear();
+  for(const profile of items){
+    const key="external:"+profile.id;
+    calculatorProfiles.set(key,profile);
+    group.append(new Option(profile.label,key));
+  }
+  if(items.length)solver.append(group);
+  else group.remove();
+  solver.value=manualSolverMode(value);
+}
+
+function sendCalculatorZip(file,replace,onChecking){
+  return new Promise((resolve,reject)=>{
+    const query=new URLSearchParams({filename:file.name});
+    if(replace)query.append("replace",replace);
+    const xhr=new XMLHttpRequest();
+    xhr.open("POST",API+"/optical/calculators/import?"+query);
+    xhr.responseType="json";
+    xhr.timeout=300000;
+    xhr.setRequestHeader("Content-Type","application/zip");
+    xhr.upload.addEventListener("load",onChecking);
+    xhr.addEventListener("load",()=>{
+      if(xhr.status>=200&&xhr.status<300)resolve(xhr.response);
+      else reject(new Error(typeof xhr.response?.detail==="string"?xhr.response.detail:tr("calculator_issue")));
+    });
+    for(const event of ["error","timeout","abort"]){
+      xhr.addEventListener(event,()=>reject(new Error(tr("calculator_network"))));
+    }
+    xhr.send(file);
+  });
+}
+
+function calculatorImportReason(reason){
+  const database=reason.match(/^(.+?) (\S+) database absent$/i);
+  if(database)return alphaText(`Для ${database[1]} нужна база ${database[2]}`,reason);
+  const dependency=reason.match(/^Missing worker Python packages: (.+)/);
+  if(dependency)return `${tr("calculator_dependencies")}: ${dependency[1]}`;
+  const messages=[
+    [/local server operator/i,"local_only"],[/Docker Desktop is missing/i,"docker_missing"],
+    [/Docker Desktop must be running/i,"docker_stopped"],[/Docker Desktop could not prepare/i,"docker_image"],
+    [/isolated calculator runner|isolated runner/i,"runner"],
+    [/missing output descriptor/i,"output"],[/missing input descriptor/i,"input"],
+    [/needs a Linux version|requires a Linux/i,"linux"],[/missing worker Python packages/i,"dependencies"],
+    [/missing package resource|database absent/i,"resource"],[/invalid or unsupported ZIP/i,"archive"],[/different package with this ID/i,"existing"]
+  ];
+  const matched=messages.find(([pattern])=>pattern.test(reason));
+  return matched?tr("calculator_"+matched[1]):reason;
+}
+
+function reportCalculatorImport(items,file){
+  const details=$("calculatorImportDetails"), list=$("calculatorImportReport");
+  list.replaceChildren();
+  for(const item of items){
+    const line=document.createElement("li"), name=item.label||item.file;
+    line.textContent=`${name}: ${tr("calculator_"+item.status)}`;
+    if(item.reason){
+      const reason=document.createElement("div");
+      reason.textContent=calculatorImportReason(item.reason);
+      line.append(reason);
+      if(reason.textContent!==item.reason){
+        const diagnostic=document.createElement("details"), summary=document.createElement("summary");
+        summary.textContent=tr("calculator_diagnostics");
+        diagnostic.append(summary,item.reason);
+        line.append(diagnostic);
+      }
+    }
+    if(item.approval){
+      const update=document.createElement("button");
+      update.className="small";
+      update.type="button";
+      update.textContent=tr("calculator_update");
+      update.setAttribute("aria-label",`${update.textContent} ${name}`);
+      update.addEventListener("click",()=>importCalculatorZip(file,item.approval));
+      line.append(update);
+    }
+    list.append(line);
+  }
+  details.hidden=!items.length;
+}
+
+async function importCalculatorZip(file,replace){
+  const button=$("addCalculator"), status=$("calculatorImportStatus"), solver=$("solverMode");
+  if(button.disabled)return;
+  button.disabled=true;
+  const setStatus=(text,showName=false)=>{status.textContent=showName?`${file.name}: ${text}`:text;};
+  $("calculatorImportDetails").open=false;
+  $("calculatorImportDetails").hidden=true;
+  setStatus(tr("calculator_uploading"),true);
+  let retry=false;
+  try{
+    const report=await sendCalculatorZip(file,replace,()=>setStatus(tr("calculator_checking"),true));
+    const installed=report.items.filter(item=>["added","updated","already_added"].includes(item.status));
+    const affected=report.items.length-installed.length;
+    const previous=selectedCalculator(), selection=previous?.id;
+    const saved=previous?calculatorPayload(previous,false).external_calculator:null;
+    if(installed.length)await loadCalculatorProfiles();
+    if(installed.length===1&&report.items.length===1){
+      const item=installed[0],value="external:"+item.id;
+      if(solver.value!==value&&calculatorProfiles.has(value)){
+        solver.value=value;
+        solver.dispatchEvent(new Event("change",{bubbles:true}));
+      }
+    }
+    if(previous&&selectedCalculator()?.id===selection&&installed.some(item=>item.id===selection&&item.status==="updated")){
+      state.opticalInputRevision=(state.opticalInputRevision||0)+1;
+      solver.dispatchEvent(new Event("change",{bubbles:true}));
+      renderCalculatorFields(saved);
+    }
+    if(!report.bundle){
+      const item=report.items[0];
+      setStatus(item.reason?calculatorImportReason(item.reason):`${tr("calculator_"+item.status)} «${item.label}»`,Boolean(item.reason));
+    }else{
+      const changed=installed.filter(item=>item.status!=="already_added").length;
+      const counts=[`${tr("calculator_added")}: ${changed}`,`${tr("calculator_attention")}: ${affected}`];
+      if(installed.length>changed)counts.push(`${tr("calculator_already_added")}: ${installed.length-changed}`);
+      setStatus(counts.join(". "));
+    }
+    reportCalculatorImport(report.items,file);
+    retry=affected>0;
+    if(retry&&!report.bundle)$("calculatorImportDetails").open=true;
+  }catch(error){
+    setStatus(calculatorImportReason(error.message),true);
+    reportCalculatorImport([{file:file.name,status:"rejected",reason:error.message}],file);
+    retry=true;
+  }finally{
+    button.disabled=false;
+    button.dataset.i18n=retry?"calculator_choose":"calculator_add";
+    button.textContent=tr(button.dataset.i18n);
+  }
+}
+
+function bindCalculatorImport(){
+  const input=$("calculatorZip");
+  $("addCalculator").addEventListener("click",()=>input.click());
+  input.addEventListener("change",()=>{
+    const file=input.files[0];
+    input.value="";
+    if(file)importCalculatorZip(file);
+  });
+}
+
+function calculatorField(id,spec,current){
+  const label=document.createElement("label");
+  label.className="es-field";
+  const caption=document.createElement("span");
+  if(spec.i18n){
+    const translated=document.createElement("span");
+    translated.dataset.i18n=spec.i18n;
+    translated.textContent=spec.label;
+    caption.append(translated,", "+spec.unit);
+  }else{
+    caption.textContent=[spec.label,spec.unit].filter(Boolean).join(", ");
+  }
+  const choices=spec.choices||(spec.type==="boolean"?[true,false]:null);
+  const control=document.createElement(choices?"select":"input");
+  control.id=id;
+  control.required=spec.required;
+  if(spec.description)label.title=spec.description;
+  if(choices){
+    control.append(new Option("",""));
+    for(const value of choices){
+      const text=typeof value==="boolean"?tr(value?"yes":"no"):String(value);
+      control.append(new Option(text,JSON.stringify(value)));
+    }
+    control.value=current===undefined?"":JSON.stringify(current);
+  }else{
+    control.type=spec.type==="string"?"text":"number";
+    if(control.type==="number"){
+      control.step=spec.type==="integer"?"1":"any";
+      if(spec.min!==undefined)control.min=spec.min;
+      if(spec.max!==undefined)control.max=spec.max;
+    }
+    control.value=current??"";
+  }
+  label.append(caption,control);
+  return label;
+}
+
+function renderCalculatorFields(saved){
+  const panel=$("calculatorFields");
+  if(!panel)return;
+  const profile=selectedCalculator();
+  $("optical").classList.toggle("external-calculator",Boolean(profile));
+  panel.replaceChildren();
+  if(profile){
+    for(const [name,spec] of Object.entries(profile.options)){
+      panel.append(calculatorField("calculator-option-"+name,spec,saved?.options?.[name]??spec.default));
+    }
+    if(profile.capabilities.angle_grid==="requested"){
+      for(const [name,key,initial] of [["start","initial_angle",0],["stop","maximum_angle",180],["step","angle_step",2]]){
+        panel.append(calculatorField("calculator-angle-"+name,{
+          label:tr(key),i18n:key,unit:"° (CM)",type:"number",required:true,min:0,max:180
+        },saved?.angles_cm_deg?.[name]??initial));
+      }
+    }
+  }
+  panel.hidden=!panel.childElementCount;
+}
+
+function calculatorPayload(profile,fit){
+  const options={};
+  for(const [name,spec] of Object.entries(profile.options)){
+    const field=$("calculator-option-"+name);
+    if(field.value===""&&(field.tagName==="SELECT"||spec.type!=="string"||spec.required))continue;
+    options[name]=field.tagName==="SELECT"?JSON.parse(field.value)
+      :spec.type==="string"?field.value:field.valueAsNumber;
+  }
+  const external_calculator={calculator_id:profile.id,options};
+  if(profile.capabilities.angle_grid==="requested"){
+    external_calculator.angles_cm_deg=Object.fromEntries(["start","stop","step"].map(name=>
+      [name,$("calculator-angle-"+name).valueAsNumber]));
+  }
+  return {projectile:val("wsProjectile"),target:val("wsTarget"),energy_mev:num("wsEnergy"),
+    energy_frame:val("wsEnergyFrame"),external_calculator,fit};
+}
+
 function manualSolverMode(value){
   const options=$("solverMode")?.options;
   return options && [...options].some(option=>option.value===value) ? value : "nrv_original";
 }
 function opticalSolverLabel(result){
   const mode=result.input?.solver_mode;
+  if(result.external_result)return result.external_result.label;
   if(result.solver_meta?.backend_id==="nrv_original"||mode==="nrv_original")return "NRV1 (OpticMod)";
   if(result.solver_meta?.solver==="fast_surrogate"||mode==="fast")return tr("fast_screening");
   if(mode==="numerov")return tr("numerov");
@@ -922,7 +1210,8 @@ function opticalSolverLabel(result){
 }
 async function init(){
   initMainHub();
-  applyTranslations();renderFitChecks();bindFormState();bindChartExpansion();initNuclideBrowser();
+  applyTranslations();renderFitChecks();bindFormState();bindChartExpansion();initNuclideBrowser();bindCalculatorImport();
+  let savedExternalSolver;
   for(const id of ["solverMode","fitEngine"]){
     const control=$(id);
     if(!control)continue;
@@ -930,11 +1219,24 @@ async function init(){
       const saved=localStorage.getItem("nrv.solver."+id);
       if(id==="solverMode"){
         control.value=manualSolverMode(saved);
-        if(saved&&saved!==control.value)localStorage.setItem("nrv.solver."+id,control.value);
+        if(saved?.startsWith("external:"))savedExternalSolver=saved;
+        else if(saved&&saved!==control.value)localStorage.setItem("nrv.solver."+id,control.value);
       }else if([...control.options].some(option=>option.value===saved))control.value=saved;
       control.addEventListener("change",()=>localStorage.setItem("nrv.solver."+id,control.value));
     }catch(_){}
   }
+  $("solverMode")?.addEventListener("change",()=>{
+    const wasExternal=$("optical").classList.contains("external-calculator");
+    renderCalculatorFields();
+    if(wasExternal||selectedCalculator()){
+      state.opticalResult=null;
+      $("opticalSummary").replaceChildren();
+      $("legacyResultTable")?.replaceChildren();
+      $("opticalStale")?.remove();
+      drawCrossSection("opticalCrossChart",[],[],[],[],[]);
+    }
+    schedulePotentialPreview();
+  });
   ["wsProjectile","wsTarget","wsEnergy","wsEnergyFrame"].forEach(id=>$(id)?.addEventListener("change",handleWorkspaceIdentityChange));
   $("wsDataset")?.addEventListener("change",handleDatasetSelectorChange);
   ["rmax","radialStep","lmax"].forEach(id=>$(id)?.addEventListener("input",()=>{if($("autoIntegrationGrid"))$("autoIntegrationGrid").checked=false;}));
@@ -945,6 +1247,13 @@ async function init(){
   try{const h=await api("/health");state.healthVersion=h.release_version||h.version;const shortVersion=String(state.healthVersion||"").match(/\d+\.\d+\.\d+(?:\.\d+)?/)?.[0]||String(state.healthVersion||"");$("health").textContent=`v${shortVersion}`;$("health").title=`${state.healthVersion} · ${tr("online")}`;$("health").style.background="rgba(177,183,171,.35)";}catch(e){$("health").textContent=tr("offline");}
   await refreshDatasetSelector();
   try{const sample=await api("/sample");applySampleProfile(sample.profile,false);}catch{}
+  try{
+    await loadCalculatorProfiles();
+    if(calculatorProfiles.has(savedExternalSolver)){
+      $("solverMode").value=savedExternalSolver;
+      renderCalculatorFields();
+    }
+  }catch(error){toast(error.message);}
   renderCurrentDatasetState();updateGeometryReadout();loadModules();updateWorkflowStatus(null);$("interventionJson")?.addEventListener("input",()=>$("interventionJson").dataset.touched="1");schedulePotentialPreview(0);
 }
 
@@ -1077,12 +1386,18 @@ async function useExperimentSearchSystem(){
 }
 function applySampleProfile(profile, select=true){
   const ws=profile.workspace||{}, p=profile.optical_parameters||{};
+  const calculator=p.external_calculator?"external:"+p.external_calculator.calculator_id:null;
+  if(calculator&&!calculatorProfiles.has(calculator)){
+    throw new Error(alphaText("Калькулятор не зарегистрирован","Calculator is not registered"));
+  }
   $("wsProjectile").value=ws.projectile||"He-3";$("wsTarget").value=ws.target||"C-14";$("wsEnergy").value=ws.energy_mev||72;if($("wsEnergyFrame"))$("wsEnergyFrame").value=ws.energy_frame||p.energy_frame||"lab";
   const map={realForm:"real_form",imagForm:"imaginary_form",solverMode:"solver_mode",fitEngine:"fit_engine",legacyFitSteps:"legacy_fit_steps",legacyFitAccuracy:"legacy_fit_accuracy",v0:"v0",r0:"r0",a0:"a",surfaceV0:"surface_v0",surfaceW0:"surface_w0",surfaceRealR0:"surface_real_r0",surfaceRealA:"surface_real_a",surfaceImagR0:"surface_imag_r0",surfaceImagA:"surface_imag_a",w0:"w0",imagR0:"imag_r0",imagA:"imag_a",projectileRadiusR0:"projectile_radius_r0",targetRadiusR0:"target_radius_r0",coulombR0:"coulomb_r0",projectileSpin:"projectile_spin",soV0:"spin_orbit_v0",soW0:"spin_orbit_w0",soR0:"spin_orbit_real_r0",soA:"spin_orbit_real_a",rmax:"rmax",radialStep:"radial_step",lcut:"lcut",lmax:"lmax",angleMin:"output_angle_min_deg",angleMax:"output_angle_max_deg",angleStep:"output_angle_step_deg",fitSteps:"fit_max_nfev",fitStop:"fit_relative_tolerance",fitDrift:"fit_max_relative_change"};
   Object.entries(map).forEach(([id,key])=>{if(p[key]!==undefined&&$(id))$(id).value=id==="solverMode"?manualSolverMode(p[key]):p[key]??""});
   if(p.coulomb_r0===undefined&&(p.projectile_coulomb_r0!==undefined||p.target_coulomb_r0!==undefined)){
     const ap=massNumber(ws.projectile||val("wsProjectile")),at=massNumber(ws.target||val("wsTarget"));const cp=Number(p.projectile_coulomb_r0??p.target_coulomb_r0),ct=Number(p.target_coulomb_r0??p.projectile_coulomb_r0);if(Number.isFinite(ap)&&Number.isFinite(at)&&Number.isFinite(cp)&&Number.isFinite(ct))$("coulombR0").value=(cp*Math.cbrt(ap)+ct*Math.cbrt(at))/(Math.cbrt(ap)+Math.cbrt(at));
   }
+  if(calculator)$("solverMode").value=calculator;
+  renderCalculatorFields(p.external_calculator);
   syncWorkspaceFields();updateComponentStates();updateGeometryReadout();if(select&&ws.dataset_frame_id)$("wsDataset").value=ws.dataset_frame_id;renderCurrentDatasetState();applyAutoAngularWindow();schedulePotentialPreview();
 }
 async function loadSample(){try{const data=await api("/sample/load",{method:"POST",body:"{}"});await refreshDatasetSelector();applySampleProfile(data.profile,true);setCurrentDatasetLocal(data.dataset,{syncSystem:true});renderExperiment(data.dataset);await applyWorkspace({quiet:true});toast(tr("sample_loaded"));}catch(e){toast(e.message)}}
@@ -1262,6 +1577,11 @@ function potentialPreviewPayload(){
 function schedulePotentialPreview(delay=220){
   $("optical")?.dispatchEvent(new Event("optical-parameters-updated"));
   clearTimeout(potentialPreviewTimer);
+  if(selectedCalculator()){
+    state.potentialPreviewSequence++;
+    state.potentialPreviewController?.abort();
+    return;
+  }
   potentialPreviewTimer=setTimeout(()=>refreshPotentialPreview(),delay);
 }
 async function refreshPotentialPreview(){
@@ -1388,6 +1708,8 @@ function fittingPreferences(){
 }
 function fittingEngineName(engine){return engine==="nrv_legacy"?"NRV Legacy":"NRV-AI";}
 function opticalPayload(fit=false){
+  const calculator=selectedCalculator();
+  if(calculator)return calculatorPayload(calculator,fit);
   if($("autoIntegrationGrid")?.checked)applyAutoAngularWindow();
   const ds=selectedDatasetForCalculation(),angleWindow=selectedAngleWindow();
   return {
@@ -1425,7 +1747,50 @@ async function runManualCalculationJob(payload){
     await cancelOpticalJob();throw new Error('Calculation timed out.');
   }finally{if(state.activeOpticalJob===submitted.id)state.activeOpticalJob=null;}
 }
-async function runOptical(fit){if(state.opticalSubmitting||state.managedAgentSubmitting||state.activeOpticalJob)return;state.opticalSubmitting=true;updateScientificFitAvailability();try{const payload=opticalPayload(fit);const revision=state.opticalInputRevision||0,snapshot=opticalInputSnapshot();updateAgentProgress({status:"running",current_stage:fit?"fit":"baseline"});if(fit&&!payload.dataset_frame_id){$("opticalSummary").innerHTML=`<div class="notice">${esc(tr("no_fit_data"))}</div>`;toast(tr("no_fit_data"));updateAgentProgress({status:"idle"});return;}$("opticalSummary").textContent=tr("calculating");try{const result=await runManualCalculationJob(payload);if(revision!==(state.opticalInputRevision||0)||snapshot!==opticalInputSnapshot()){updateAgentProgress({status:"idle"});return;}state.opticalResult=result;state.potentialChartMode="result";renderOpticalResult(result);state.trace=[...(state.trace||[]),{id:fit?"manual_fit":"manual_baseline",title:fit?tr("manual_fit"):tr("manual_baseline"),status:"done",decision:fit?result.fit?.quality_decision?.reason||result.fit?.message:tr("calculated_current"),inputs:result.input,output_summary:{quality_before:result.quality_before,quality_after:result.quality_after,fit:result.fit},alternatives:[],editable_fields:[tr("potential_parameters"),tr("fit_parameters_label")]}];renderTrace();updateAgentProgress({status:"complete"});}catch(e){$("opticalSummary").textContent=e.message;updateAgentProgress({status:/cancel/i.test(e.message)?"cancelled":"failed",current_stage:"fit"});toast(e.message)}}catch(e){$("opticalSummary").textContent=e.message;updateAgentProgress({status:"failed"});toast(e.message)}finally{state.opticalSubmitting=false;updateScientificFitAvailability?.()}}
+async function runOptical(fit){
+  if(state.opticalSubmitting||state.managedAgentSubmitting||state.activeOpticalJob)return;
+  state.opticalSubmitting=true;
+  updateScientificFitAvailability();
+  const summary=$("opticalSummary"),stage=fit?"fit":"baseline";
+  try{
+    const payload=opticalPayload(fit), external=Boolean(payload.external_calculator);
+    const revision=state.opticalInputRevision||0,snapshot=opticalInputSnapshot();
+    if(fit&&!external&&!payload.dataset_frame_id){
+      summary.textContent=tr("no_fit_data");
+      toast(tr("no_fit_data"));
+      updateAgentProgress({status:"idle"});
+      return;
+    }
+    updateAgentProgress({status:"running",current_stage:stage});
+    summary.textContent=tr("calculating");
+    if(external){
+      state.opticalResult=null;
+      drawCrossSection("opticalCrossChart",[],[],[],[],[]);
+    }
+    const result=await runManualCalculationJob(payload);
+    if(revision!==(state.opticalInputRevision||0)||snapshot!==opticalInputSnapshot()){
+      updateAgentProgress({status:"idle"});
+      return;
+    }
+    state.opticalResult=result;
+    renderOpticalResult(result);
+    state.trace=[...(state.trace||[]),{
+      id:fit?"manual_fit":"manual_baseline",title:tr(fit?"manual_fit":"manual_baseline"),status:"done",
+      decision:fit?result.fit?.quality_decision?.reason||result.fit?.message:tr("calculated_current"),
+      inputs:result.input,output_summary:{quality_before:result.quality_before,quality_after:result.quality_after,fit:result.fit},
+      alternatives:[],editable_fields:external?[]:[tr("potential_parameters"),tr("fit_parameters_label")]
+    }];
+    renderTrace();
+    updateAgentProgress({status:"complete"});
+  }catch(error){
+    summary.textContent=error.message;
+    updateAgentProgress({status:/cancel/i.test(error.message)?"cancelled":"failed",current_stage:stage});
+    toast(error.message);
+  }finally{
+    state.opticalSubmitting=false;
+    updateScientificFitAvailability();
+  }
+}
 function autofitTrialKey(trial){return `${trial.trial_kind||"trial"}:${trial.candidate_id||"?"}:${trial.stage?.id||trial.stage?.name||"baseline"}`;}
 function upsertAutofitTrial(trial){
   if(!trial)return;
@@ -1442,6 +1807,7 @@ function opticalInputSnapshot(){
   return JSON.stringify([...document.querySelectorAll('#optical input:not([type="file"]),#optical select')].map(el=>[el.id,el.type==='checkbox'?el.checked:el.value]));
 }
 async function runOMPWorkflow(autoFit=true){
+  if(selectedCalculator())return;
   if(state.opticalSubmitting||state.managedAgentSubmitting||state.activeOpticalJob)return toast(tr("workflow_running"));
   state.opticalSubmitting=true;
   updateScientificFitAvailability();
@@ -1633,8 +1999,28 @@ function bindPhysicalFitProbeChart(decision){
   details.addEventListener("toggle",draw);
   draw();
 }
+function renderCalculatorResult(result){
+  const {external_result:curve,series}=result;
+  const labels=[series.angle_label,series.value_label];
+  drawCrossSection("opticalCrossChart",series.angles,[],[],[],series.calculated,{
+    xLabel:labels[0],yLabel:labels[1],afterLabel:tr("calculator_result"),externalCurve:true,
+    angleUnit:curve.angle.unit
+  });
+  $("opticalSummary").textContent=curve.label;
+  $("chiBadge").textContent="χ² —";
+  $("fitBadge").classList.add("hidden");
+  window.syncOpticalDiagnostics?.();
+  renderSolverComparison(null);
+  $("parameterComparison")?.replaceChildren();
+  $("legacyResultTable")?.replaceChildren();
+  const header=labels.map(label=>`<th scope="col">${esc(label)}</th>`).join("");
+  const rows=curve.points.map(({angle,value})=>`<tr><td>${esc(angle)}</td><td>${esc(value)}</td></tr>`).join("");
+  state.resultDetailHtml=`<div class="table-scroll"><table><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
 function renderOpticalResult(r){
   state.potentialChartMode="result";clearTimeout(potentialPreviewTimer);state.potentialPreviewSequence++;if(state.potentialPreviewController){state.potentialPreviewController.abort();state.potentialPreviewController=null;}
+  if(r.external_result){renderCalculatorResult(r);return;}
   const s=opticalSeriesForDisplay(r);const yLabel=opticalObservableLabel(s.observable);drawCrossSection("opticalCrossChart",s.angles_deg||[],s.experimental||[],s.experimental_uncertainty||[],s.calculated_before||[],s.calculated_after||[],{yLabel,experimentalAngles:s.experimental_angles_deg||s.angles_deg});
   drawPotential("opticalPotentialChart",r.potential,r.potential_after);
   window.syncOpticalDiagnostics?.();
@@ -2027,28 +2413,56 @@ function drawCrossSection(id,angles,exp,errors,before,after,opts={}){
   const mapSeries=(xs,values)=>{const out=new Map();xs.forEach((x,i)=>out.set(x,values?.[i]));return out;};
   const errorValues=(errors||[]).map(value=>reportedUncertainty(value)||null);
   const expMap=mapSeries(experimentalXs,exp),errMap=mapSeries(experimentalXs,errorValues),beforeMap=mapSeries(theoryXs,before),afterMap=mapSeries(theoryXs,after);
-  registerChartExport(id,{title:chartTitle(id),columns:["theta_deg","experimental","uncertainty","calculated_before","calculated_after"],rows:uniqueAngles.map(x=>[x,expMap.get(x)??"",errMap.get(x)??"",beforeMap.get(x)??"",afterMap.get(x)??""])});
+  registerChartExport(id,opts.externalCurve
+    ?{title:chartTitle(id),columns:[opts.xLabel,opts.yLabel],rows:theoryXs.map((x,i)=>[x,after[i]])}
+    :{title:chartTitle(id),columns:["theta_deg","experimental","uncertainty","calculated_before","calculated_after"],rows:uniqueAngles.map(x=>[x,expMap.get(x)??"",errMap.get(x)??"",beforeMap.get(x)??"",afterMap.get(x)??""])});
   const chart=$(id);
   // Dataset selection can replace the drawing while the calculator is hidden.
   // Redraw at its visible size, even if the last visible layout was identical.
   if(!chart.clientWidth||!chart.clientHeight){chart.dataset.redrawOnShow="1";delete chart.dataset.renderSize;return;}
   delete chart.dataset.redrawOnShow;
-  const {root,w,h,m,font}=svgBase(id);const allX=uniqueAngles;const allY=[...(exp||[]),...(before||[]),...(after||[]),...(exp||[]).flatMap((y,i)=>errorValues[i]!=null?[Number(y)+errorValues[i],Number(y)-errorValues[i]]:[])].map(Number).filter(x=>x>0&&Number.isFinite(x));
+  const {root,w,h,m,font}=svgBase(id);const allX=uniqueAngles;
+  const linear=opts.externalCurve&&after.some(value=>value===0);
+  const allY=[...(exp||[]),...(before||[]),...(after||[]),...(exp||[]).flatMap((y,i)=>errorValues[i]!=null?[Number(y)+errorValues[i],Number(y)-errorValues[i]]:[])].map(Number).filter(x=>(linear?x>=0:x>0)&&Number.isFinite(x));
   if(!allX.length||!allY.length){root.innerHTML=`<div class="empty">${esc(tr("no_data"))}</div>`;return}
-  const angleMin=Math.min(...allX),angleMax=Math.max(...allX),padding=angleMin===angleMax?0.5:0;
-  const angleTicks=axisTicks(Math.max(0,angleMin-padding),angleMax+padding,{angle:true,target:w>700?8:6}),xmin=angleTicks[0],xmax=angleTicks[angleTicks.length-1],rawLogMin=Math.log10(Math.min(...allY)/1.5),rawLogMax=Math.log10(Math.max(...allY)*1.5),logMin=Math.floor(rawLogMin),logMax=Math.ceil(rawLogMax),logStep=Math.max(1,Math.round(niceTickStep(logMax-logMin,5,1))),logTicks=[];for(let e=Math.ceil(logMin/logStep)*logStep;e<=logMax;e+=logStep)logTicks.push(e);
+  const angleMin=allX[0],angleMax=allX.at(-1),padding=angleMin===angleMax?(opts.angleUnit==="rad"?.01:.5):0;
+  const angleTicks=axisTicks(Math.max(0,angleMin-padding),angleMax+padding,{angle:opts.angleUnit!=="rad",target:w>700?8:6});
+  const xmin=angleTicks[0],xmax=angleTicks.at(-1);
+  let min=Infinity,max=0;
+  for(const value of allY){min=Math.min(min,value);max=Math.max(max,value);}
+  const logMin=linear?0:Math.floor(Math.log10(min)-Math.log10(1.5));
+  const logMax=linear?1:Math.ceil(Math.log10(max)+Math.log10(1.5));
+  const logStep=Math.max(1,Math.round(niceTickStep(logMax-logMin,5,1)));
+  const yTicks=linear?axisTicks(0,max||1):[];
+  if(!linear)for(let e=Math.ceil(logMin/logStep)*logStep;e<=logMax;e+=logStep)yTicks.push(e);
   const legendItems=[];if(exp?.length)legendItems.push({label:tr('experimental_points'),color:palette.deep,points:true});if(before?.length)legendItems.push({label:opts.beforeLabel||tr('before_fit'),color:palette.deep,dash:'5 3'});if(after?.length)legendItems.push({label:opts.afterLabel||tr('after_fit'),color:palette.green});
   const legendReserve=opts.experimentOnly?0:legendItems.length*(font.legend+6)+12,plotTop=m.t+legendReserve,plotBottom=h-m.b;
-  const X=x=>m.l+(x-xmin)/(xmax-xmin||1)*(w-m.l-m.r);const Y=y=>plotTop+(logMax-Math.log10(Math.max(y,10**logMin)))/(logMax-logMin||1)*(plotBottom-plotTop);let svg=`<svg viewBox="0 0 ${w} ${h}" role="img"><rect width="100%" height="100%" fill="white"/>`;
+  const X=x=>m.l+(x-xmin)/(xmax-xmin||1)*(w-m.l-m.r);const yPosition=fraction=>plotBottom-fraction*(plotBottom-plotTop);const Y=y=>yPosition(linear?y/yTicks.at(-1):(Math.log10(y)-logMin)/(logMax-logMin||1));let svg=`<svg viewBox="0 0 ${w} ${h}" role="img"><rect width="100%" height="100%" fill="white"/>`;
   const angleTickFont=Math.min(font.tick,Math.max(8,(w-m.l-m.r)/angleTicks.length/2));
   angleTicks.forEach(x=>{svg+=`<line x1="${X(x)}" y1="${plotTop}" x2="${X(x)}" y2="${h-m.b}" stroke="#e3e8e5"/><text x="${X(x)}" y="${h-17}" text-anchor="middle" font-size="${angleTickFont}" fill="${palette.gray}">${tickLabel(x)}</text>`});
-  logTicks.forEach(ly=>{const y=10**ly;svg+=`<line x1="${m.l}" y1="${Y(y)}" x2="${w-m.r}" y2="${Y(y)}" stroke="#e3e8e5"/><text x="${m.l-8}" y="${Y(y)+4}" text-anchor="end" font-size="${font.tick}" fill="${palette.gray}">10<tspan baseline-shift="super" font-size="${font.exponent}">${ly}</tspan></text>`});
+  yTicks.forEach(tick=>{
+    const y=linear?Y(tick):yPosition((tick-logMin)/(logMax-logMin||1));
+    const label=linear?tickLabel(tick):`10<tspan baseline-shift="super" font-size="${font.exponent}">${tick}</tspan>`;
+    svg+=`<line x1="${m.l}" y1="${y}" x2="${w-m.r}" y2="${y}" stroke="#e3e8e5"/><text x="${m.l-8}" y="${y+4}" text-anchor="end" font-size="${font.tick}" fill="${palette.gray}">${label}</text>`;
+  });
+  let gapLimit=Infinity;
+  if(!opts.externalCurve){
+    const gaps=[];
+    for(let i=1;i<theoryXs.length;i++){
+      const gap=theoryXs[i]-theoryXs[i-1];
+      if(gap>0&&Number.isFinite(gap))gaps.push(gap);
+    }
+    gaps.sort((a,b)=>a-b);
+    gapLimit=Math.max(15,(gaps[Math.floor(gaps.length/2)]||0)*5);
+  }
   function path(values,color,dash=""){
-    const numeric=(values||[]).map(Number);const gaps=[];for(let i=1;i<theoryXs.length;i++)if(Number.isFinite(theoryXs[i]-theoryXs[i-1]))gaps.push(theoryXs[i]-theoryXs[i-1]);const sortedGaps=gaps.filter(g=>g>0).sort((a,b)=>a-b);const medianGap=sortedGaps.length?sortedGaps[Math.floor(sortedGaps.length/2)]:0;const gapLimit=Math.max(15,medianGap*5);let chunks=[],cur=[],tooltips=[];
+    const numeric=(values||[]).map(Number);
+    const chunks=[],tooltips=[];
+    let cur=[];
     for(let i=0;i<theoryXs.length;i++){
-      const y=numeric[i],previous=numeric[i-1];const invalid=!(Number.isFinite(y)&&y>0);const angularGap=i>0&&(theoryXs[i]-theoryXs[i-1]>gapLimit);const jump=i>0&&Number.isFinite(previous)&&previous>0&&Number.isFinite(y)&&y>0&&Math.max(y/previous,previous/y)>1e4;
+      const y=numeric[i],previous=numeric[i-1];const invalid=!(Number.isFinite(y)&&(linear?y>=0:y>0));const angularGap=i>0&&(theoryXs[i]-theoryXs[i-1]>gapLimit);const jump=!opts.externalCurve&&i>0&&Number.isFinite(previous)&&previous>0&&Number.isFinite(y)&&y>0&&Math.max(y/previous,previous/y)>1e4;
       if(invalid||angularGap||jump){if(cur.length){chunks.push(cur);cur=[]}if(invalid)continue}
-      cur.push(`${X(theoryXs[i])},${Y(y)}`);tooltips.push(`<circle cx="${X(theoryXs[i])}" cy="${Y(y)}" r="3" fill="transparent"><title>${dash?tr("before_fit"):tr("after_fit")}: θ_cm = ${theoryXs[i]} deg; ${esc(opts.yLabel||"dσ/dΩ")} = ${y}</title></circle>`);
+      cur.push(`${X(theoryXs[i])},${Y(y)}`);tooltips.push(`<circle cx="${X(theoryXs[i])}" cy="${Y(y)}" r="3" fill="${opts.externalCurve&&theoryXs.length===1?color:"transparent"}"><title>${esc(dash?(opts.beforeLabel||tr("before_fit")):(opts.afterLabel||tr("after_fit")))}: ${esc(opts.xLabel||"θ_cm, deg")} = ${theoryXs[i]}; ${esc(opts.yLabel||"dσ/dΩ")} = ${y}</title></circle>`);
     }
     if(cur.length)chunks.push(cur);chunks.forEach(c=>{if(c.length>1)svg+=`<polyline fill="none" stroke="${color}" stroke-width="2" ${dash?`stroke-dasharray="${dash}"`:""} points="${c.join(" ")}"/>`});svg+=tooltips.join("");
   }
@@ -2063,7 +2477,7 @@ function drawCrossSection(id,angles,exp,errors,before,after,opts={}){
       const y=Number(exp[i]),error=errorValues[i];
       if(!Number.isFinite(x)||!Number.isFinite(y)||y<=0)return;
       const px=X(x),radius=radii.get(px)??3;
-      svg+=uncertaintyBarSvg(px,y,error,Y,10**logMin,palette.deep,radius+1);
+      svg+=uncertaintyBarSvg(px,y,error,Y,Math.max(Number.MIN_VALUE,10**logMin),palette.deep,radius+1);
       svg+=`<circle class="chart-experimental-point" cx="${px}" cy="${Y(y)}" r="${radius}" fill="${palette.laurel}" stroke="${palette.deep}"><title>${esc(tr("experimental_points"))}: ${x} deg; ${esc(opts.yLabel||"dσ/dΩ")} = ${fmt(y)}${esc(uncertaintyCaption(error))}</title></circle>`;
     });
   }
@@ -2877,6 +3291,7 @@ const ompSelectionReasons={
   best_baseline_score:["ОМП занял первое место в сравнении исходных расчётов с учётом применимости и численной валидации.","This OMP ranked first among the baseline calculations after accounting for applicability and numerical validation."],
   scope_and_record_order:["При близких кривых учтены область применимости ОМП и порядок записей в каталоге.","For similar curves, the OMP scope and catalogue order were taken into account."],
   researcher_choice:["ОМП задан исследователем.","The OMP was specified by the researcher."],
+  starting_scope:["Стартовый ОМП выбран по области применимости и происхождению.","The starting OMP was selected by applicability and provenance."],
 };
 function ompSelectionReason(reason,usable,measured){
   if(!Object.hasOwn(ompSelectionReasons,reason))return "";
@@ -3057,7 +3472,8 @@ function hubPlanDiagram(message,index,describeOptions){
     ?`hub-datasets-${index}-${entry.key}`:"";
   const scientificActions=["q_value","kinematics","channels","fusion"];
   const defaultAction=(stage==="potential"?"potential":stage==="baseline"?"calculate":plan.standard&&!plan.job_id?"data":null);
-  const initial=available.find(({step})=>step.action===defaultAction||scientificActions.includes(step.action))
+  const initial=available.find(({step})=>step.action==="potential"&&step.output?.failure_reason)
+    ||available.find(({step})=>step.action===defaultAction||scientificActions.includes(step.action))
     ||(!plan.job_id&&!plan.branches?available.find(({step})=>step.action==="data"&&step.output?.candidates?.some(row=>row.can_select)):null);
   const active=available.find(({key})=>key===(message.planOpenStep??initial?.key));
   const panelId="hubPlanDetails"+index;
@@ -3134,25 +3550,30 @@ function hubPlanDiagram(message,index,describeOptions){
       (plan.execution_mode!=="semi_automatic"||!plan.job_id||message.planStatus==="review_baseline");
     const data=step.action==="data"?hubPlanDataHtml(step.output||{},plan.standard,datasetGroup(active))
       :scientificActions.includes(step.action)&&!step.output?.error&&step.output?.ok!==false?hubScientificOutput(step.action,step.output):"";
-    const ompOptions=step.action==="potential"&&step.output?.options?.length?
-      '<ul class="hub-research-dataset hub-omp-options">'+step.output.options.map(row=>'<li><span>'+
-        esc(hubPotentialDisplayName(row.name)||row.name)+'</span>'+
-        (row.id===step.output.id?' <b>'+esc(alphaText("Выбран","Selected"))+'</b>':
+    const options=step.output?.options||step.output?.shortlist||[];
+    const ompOptions=step.action==="potential"&&options.length?
+      '<ul class="hub-research-dataset hub-omp-options">'+options.map(row=>'<li><span>'+
+        esc(hubPotentialDisplayName(row.name)||row.name)+'<small>'+esc([row.source,hubOmpScopeText(row)].filter(Boolean).join(". "))+'</small></span>'+
+        (row.id===step.output.id?' <b>'+esc(alphaText("Стартовый","Starting OMP"))+'</b>':
           editable&&(stage==="potential"||stage==="baseline")?' <button type="button" data-hub-action="research-omp-choice" data-candidate-id="'+
           esc(row.id)+'">'+esc(alphaText("Выбрать","Select"))+'</button>':'')+'</li>').join("")+'</ul>':'';
+    const exclusions=step.action==="potential"&&step.output?.exclusions?.length?
+      '<details><summary>'+esc(alphaText("Исключённые ОМП","Excluded OMPs"))+'</summary><ul>'+step.output.exclusions.map(row=>
+        '<li>'+esc([row.name||row.candidate_id,hubOmpReason(row.reason)].filter(Boolean).join(". "))+'</li>').join("")+'</ul></details>':'';
     const ompParameters=step.action==="potential"&&step.output?.parameters?
       '<dl class="hub-plan-values">'+Object.entries(step.output.parameters).map(([key,value])=>
         '<div><dt>'+esc(key)+'</dt><dd>'+esc(opticalNumber(value))+' '+(key==="r0"||key==="a"?"fm":"MeV")+'</dd></div>').join("")+'</dl>':'';
     const energy=hubResultEnergy(step.input?.energy_mev,step.input?.energy_frame);
     const potential=hubPotentialDisplayName(step.output?.name||step.output?.preferred_omp);
     const detail=[energy&&alphaText(`Энергия этого шага — ${energy}.`,`This step uses ${energy}.`),
-      potential&&alphaText(`Предложен потенциал ${potential}.`,`The proposed potential is ${potential}.`)]
+      potential&&alphaText(`Стартовый ОМП — ${potential}.`,`Starting OMP — ${potential}.`),
+      step.action==="potential"&&hubOmpReason(step.output?.failure_reason)]
       .filter(Boolean).map(text=>'<p>'+esc(text)+'</p>').join("");
     const failed=outcome?.status==="failed"||step.output?.error||step.output?.ok===false;
     const stateText=failed?alphaText("Этот шаг не удалось завершить.","This step could not be completed.")
       :outcome?.status?hubPlanStatusLabel(outcome.status):"";
     panel='<div class="hub-plan-step-body" id="'+panelId+'"><strong>'+esc(name(step.action))+'</strong>'
-      +detail+data+ompOptions+ompParameters+(stateText?'<p>'+esc(stateText)+'</p>':'')+'</div>';
+      +detail+data+ompOptions+ompParameters+exclusions+(stateText?'<p>'+esc(stateText)+'</p>':'')+'</div>';
   }
   const datasets=datasetEntry&&datasetGroup(datasetEntry)&&active?.step.action!=="data"?
     `<details class="hub-plan-step-body hub-dataset-review"><summary>${esc(alphaText("Выбрать датасет","Select dataset"))}</summary>
@@ -3210,7 +3631,7 @@ function hubPlanHtml(message,index){
       lines.push(alphaText("Подгонка использует измерения при другой энергии. Энергии расчёта и подгонки указаны в схеме.",
         "The fit uses measurements at a different energy. Both energies are shown in the plan."));
     }else if(line.startsWith("No compatible in-scope OMP")){
-      lines.push(alphaText("Для этих условий не найден подходящий потенциал.","No suitable potential was found for these conditions."));
+      lines.push(alphaText("Для этих условий не удалось подготовить ОМП.","No OMP could be prepared for these conditions."));
     }else if(line.startsWith("No confirmed experiment")){
       lines.push(alphaText("Подтверждённые измерения для этой реакции не найдены.","No confirmed measurements were found for this reaction."));
     }else if(p.issues?.includes(line)){

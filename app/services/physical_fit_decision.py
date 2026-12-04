@@ -169,12 +169,15 @@ def choose_baseline(ranked, preferred=None):
 
     def tie_order(row):
         scope = row.get("applicability") or {}
-        return (scope.get("applicability_match") != "declared_range",
+        return (scope.get("screening_level") or (1 if scope.get("applicability_match") == "declared_range" else 2),
                 bool(scope.get("requires_experimental_validation")), float(row.get("scope_penalty") or 0),
                 str(row["candidate_id"]))
 
     explicit = next((row for row in ordered if row["candidate_id"] == preferred), None)
-    winner = explicit or min(choices, key=tie_order)
+    measured = any(samples(row["calculation"]) is not None for row in ordered)
+    winner = explicit or (min(choices, key=tie_order) if measured else min(ordered, key=lambda row: (
+        tie_order(row)[:3], row.get("rank_from_registry") or float("inf"), row["candidate_id"])))
+    starting_only = not measured
     alternatives = []
     for row in ranked:
         if row is winner:
@@ -192,7 +195,9 @@ def choose_baseline(ranked, preferred=None):
     return winner, {
         "profile": PROFILE["version"], "candidate_id": winner["candidate_id"],
         "reason": "researcher_choice" if explicit or winner["candidate_id"] == "manual" else
+                  "starting_scope" if starting_only else
                   "scope_and_record_order" if len(choices) > 1 else "best_baseline_score",
+        "starting_only": starting_only,
         "usable": baseline_usable(winner),
         "source": winner.get("omp_selection"), "scope": winner.get("applicability"),
         "source_rules": [rule for rule in SOURCE_RULES if not rule.get("candidate_prefix")

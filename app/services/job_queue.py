@@ -317,7 +317,11 @@ def _handler(kind: str) -> Callable[[dict[str,Any],JobContext],Any]:
         def optical(payload,ctx):
             from app.services.optical_model import OpticalModelInput, calculate_elastic_scattering
             ctx.update(10,'preparation','Validating optical-model parameters'); ctx.check()
-            result=calculate_elastic_scattering(OpticalModelInput(**{"fit_engine": "nrv_ai", **payload})); ctx.update(95,'saving','Preparing the result'); return result
+            request = OpticalModelInput(**{"fit_engine": "nrv_ai", **payload})
+            result = calculate_elastic_scattering(request, cancel=ctx.cancelled)
+            ctx.check()
+            ctx.update(95, 'saving', 'Preparing the result')
+            return result
         return optical
     if kind=='mass_fitting':
         def batch(payload,ctx):
@@ -362,6 +366,14 @@ def submit(kind: str,payload: dict[str,Any],title: str|None=None,parent_id:str|N
         if fitting and engine == "nrv_legacy" and (payload.get("solver_mode") or "nrv_original") != "nrv_original":
             raise ValueError("NRV Legacy requires the NRV1 (OpticMod) solver. Choose NRV1 or select NRV-AI.")
         payload = {**payload, "fit_engine": engine}
+    selection = payload.get("external_calculator")
+    if kind == "optical_calculation" and isinstance(selection, dict) and not selection.get("profile_revision"):
+        from app.services.calculator_adapter import CalculatorRegistry
+        identifier = selection.get("calculator_id")
+        if isinstance(identifier, str):
+            profile = CalculatorRegistry().profiles.get(identifier)
+            if profile and profile.revision:
+                payload = {**payload, "external_calculator": {**selection, "profile_revision": profile.revision}}
     start()
     now=int(time.time()); job={'id':f'JOB-{int(time.time())}-{uuid.uuid4().hex[:8]}','kind':kind,'title':title or kind,'status':'queued','stage':'queue','message':'Waiting to start','progress':0,'payload':payload,'result':None,'error':None,'created_at':now,'updated_at':now,'started_at':None,'finished_at':None,'elapsed_seconds':0,'cancel_requested':False,'attempt':1,'parent_id':parent_id}
     with _LOCK:

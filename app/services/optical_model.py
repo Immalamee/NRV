@@ -5,13 +5,14 @@ import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 import numpy as np
 from pydantic import BaseModel, Field, field_validator, model_validator
 from scipy.optimize import least_squares
 from scipy.special import eval_legendre, loggamma, spherical_jn, spherical_yn
 
+from app.services.calculator_adapter import CalculatorSelection
 from app.services.fit_quality import compare_fit_quality, evaluate_fit_quality
 from app.services.fit_protocol import (
     assess_parameter_drift,
@@ -43,6 +44,7 @@ class OpticalModelInput(BaseModel):
     target: str = "Fe-56"
     energy_mev: float = Field(5.0, gt=0)
     energy_frame: str = "lab"  # lab | cm | per_nucleon
+    external_calculator: CalculatorSelection | None = None
 
     potential_mode: str = "woods_saxon"
     # The real and imaginary central terms may independently use a volume,
@@ -197,6 +199,9 @@ class OpticalModelInput(BaseModel):
 
     @model_validator(mode="after")
     def validate_component_geometry(self) -> "OpticalModelInput":
+        if self.external_calculator is not None:
+            return self
+
         def check(depth: float, radius: float | None, diffuseness: float | None, label: str) -> None:
             if abs(float(depth)) <= ZERO_EPS:
                 return
@@ -1196,7 +1201,7 @@ def calculate_potential_preview(inp: OpticalModelInput) -> dict[str, Any]:
     geometry field can refresh the potential chart without starting a full
     elastic-scattering calculation.
     """
-    requested_input = inp.model_dump()
+    requested_input = inp.model_dump(exclude={"external_calculator"})
     stable_input, adjustments = _stabilize_integration_grid(inp)
     system = parse_system(stable_input.projectile, stable_input.target)
     potential = build_potential(stable_input, system)
@@ -1312,7 +1317,47 @@ def _scale_alignment_audit(experimental: np.ndarray | None, predicted: np.ndarra
     }
 
 
-def calculate_elastic_scattering(inp: OpticalModelInput) -> dict[str, Any]:
+def _calculate_external_elastic(inp: OpticalModelInput, selection: CalculatorSelection,
+                                cancel: Callable[[], bool] | None) -> dict[str, Any]:
+    from app.services.calculator_adapter import CalculatorRegistry, LIGHT_PROJECTILES
+
+    if inp.fit:
+        raise ValueError("This calculator supports forward elastic scattering only")
+    system = parse_system(inp.projectile, inp.target)
+    projectile_za = (system["zp"], system["ap"])
+    registry = CalculatorRegistry()
+    profile = registry.get(selection.calculator_id, selection.profile_revision)
+    supported = profile.input["capabilities"]["projectiles"]
+    kind = next((name for name, za in LIGHT_PROJECTILES.items() if za == projectile_za), "ion")
+    if kind not in supported and "ion" in supported and projectile_za[0] > 0:
+        kind = "ion"
+    result = registry.calculate({
+        **selection.model_dump(exclude_none=True),
+        "reaction": "elastic_scattering",
+        "projectile": {"kind": kind, "z": projectile_za[0], "a": projectile_za[1]},
+        "target": {"z": system["zt"], "a": system["at"]},
+        "energy_lab_mev": _energy_frames(inp.energy_mev, inp.energy_frame, system)["energy_lab_mev"],
+    }, cancel=cancel)
+    angle, value = result["angle"], result["value"]
+    return {
+        "input": {
+            **inp.model_dump(include={"projectile", "target", "energy_mev", "energy_frame"}),
+            "external_calculator": {key: result["input"][key] for key in CalculatorSelection.model_fields
+                                    if key in result["input"]},
+        },
+        "external_result": result,
+        "series": {
+            "angles": [point["angle"] for point in result["points"]],
+            "calculated": [point["value"] for point in result["points"]],
+            "angle_label": f"θ ({angle['frame']}), {angle['unit']}",
+            "value_label": ("σ/σᵣ" if value["quantity"] == "rutherford_ratio" else f"dσ/dΩ, {value['unit']}"),
+        },
+    }
+
+
+def calculate_elastic_scattering(inp: OpticalModelInput, *, cancel: Callable[[], bool] | None = None) -> dict[str, Any]:
+    if inp.external_calculator is not None:
+        return _calculate_external_elastic(inp, inp.external_calculator, cancel)
     legacy = inp.fit and inp.fit_engine == "nrv_legacy"
     if legacy and inp.solver_mode != "nrv_original":
         raise ValueError("NRV Legacy requires the NRV1 (OpticMod) solver. Choose NRV1 or select NRV-AI.")
@@ -1322,7 +1367,7 @@ def calculate_elastic_scattering(inp: OpticalModelInput) -> dict[str, Any]:
     # workspaces still load.  It is not an executable fit option anymore.
     if inp.fit_profile_normalization:
         inp = inp.model_copy(update={"fit_profile_normalization": False})
-    requested_input = inp.model_dump()
+    requested_input = inp.model_dump(exclude={"external_calculator"})
     if inp.experimental_points:
         inp = inp.model_copy(update={
             "experimental_points": [{**row, "_nrv_source_index": index}

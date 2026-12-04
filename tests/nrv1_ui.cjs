@@ -20,14 +20,12 @@ async function main() {
     const extra = page.locator('.es-extras');
     const solverPanel = page.locator('.es-solver-panel');
     const datasetPanel = page.locator('.es-dataset-panel');
-    const placeholder = solverPanel.locator('#yourSolver');
     assert.equal(await selector.count(), 1);
     assert.equal(await extra.locator('#solverMode').count(), 0);
-    assert.ok(await placeholder.isDisabled());
-    assert.equal(await placeholder.getAttribute('aria-describedby'), 'yourSolverStatus');
+    assert.equal(await solverPanel.locator('#yourSolver').count(), 0);
+    assert.equal(await page.locator('#calculatorFields').isVisible(), false);
     for (const locale of ['en','ru']) {
       await page.evaluate(locale => { if (state.lang !== locale) toggleLanguage(); }, locale);
-      assert.equal(await placeholder.innerText(), locale === 'ru' ? 'Ваш решатель' : 'Your Solver');
       for (const [width,height] of [[1440,900],[1366,768],[390,844]]) {
         await page.setViewportSize({width,height});
         assert.ok(await selector.isVisible());

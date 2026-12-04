@@ -364,7 +364,7 @@ selectAutofitTrial=function(index){
   scheduleScientificRefresh();
 };
 document.getElementById('optical')?.addEventListener('input',e=>{
-  if(!e.target.matches('input,select'))return;
+  if(!e.target.matches('input:not([type=file]),select'))return;
   state.opticalInputRevision=(state.opticalInputRevision||0)+1;
   if(state.opticalResult){
     state.staleOpticalResult=state.opticalResult;
