@@ -1,0 +1,845 @@
+{
+  "type": "object",
+  "properties": {
+    "agent": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "fixed",
+            "named",
+            "parameters"
+          ]
+        },
+        "starts": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label",
+              "options"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "options": {
+                "type": "object"
+              },
+              "when": {
+                "$ref": "#/$defs/agentScope"
+              }
+            }
+          }
+        },
+        "vary": {
+          "type": "object",
+          "maxProperties": 5,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "min",
+              "max",
+              "step"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "step": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "initial_span": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          }
+        },
+        "physical": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "enum": [
+              "woods_saxon_volume_real_depth_mev",
+              "woods_saxon_volume_absorption_depth_mev",
+              "woods_saxon_volume_real_reduced_radius_fm",
+              "woods_saxon_volume_absorption_reduced_radius_fm",
+              "woods_saxon_volume_real_diffuseness_fm",
+              "woods_saxon_volume_absorption_diffuseness_fm"
+            ]
+          }
+        },
+        "targets": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1000,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "required": [
+              "z",
+              "a"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "z": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 118
+              },
+              "a": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "energy_lab_min_mev": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "energy_lab_max_mev": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fixed": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": [
+              "number",
+              "string",
+              "boolean"
+            ]
+          }
+        },
+        "sources": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/$defs/agentSource"
+            }
+          }
+        },
+        "discrete": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "uniqueItems": true,
+            "items": {
+              "type": [
+                "number",
+                "string",
+                "boolean"
+              ]
+            }
+          }
+        },
+        "constraints": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "properties": {
+              "left": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "op": {
+                "enum": [
+                  "lt",
+                  "le",
+                  "eq",
+                  "ne",
+                  "ge",
+                  "gt"
+                ]
+              },
+              "right": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "left",
+              "op",
+              "right"
+            ]
+          }
+        },
+        "applicability": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/agentScope"
+          }
+        }
+      }
+    },
+    "schema_version": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tested_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reaction": {
+      "const": "elastic_scattering"
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "projectiles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "n",
+              "p",
+              "d",
+              "t",
+              "he3",
+              "alpha",
+              "ion"
+            ]
+          }
+        },
+        "angle_grid": {
+          "enum": [
+            "calculator",
+            "requested"
+          ]
+        },
+        "requested_grid": {
+          "type": "object",
+          "required": [
+            "default",
+            "min_angle",
+            "max_angle",
+            "min_step",
+            "max_step",
+            "max_points",
+            "end"
+          ],
+          "properties": {
+            "default": {
+              "type": "object",
+              "required": [
+                "start",
+                "stop",
+                "step"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "start": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 180
+                },
+                "stop": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 180
+                },
+                "step": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 180
+                }
+              }
+            },
+            "min_angle": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 180
+            },
+            "max_angle": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 180
+            },
+            "min_step": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 180
+            },
+            "max_step": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 180
+            },
+            "max_points": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 2001
+            },
+            "end": {
+              "enum": [
+                "inclusive",
+                "truncate"
+              ]
+            },
+            "exclusive_edges": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "projectiles",
+        "angle_grid"
+      ],
+      "additionalProperties": false
+    },
+    "options": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/option"
+      }
+    },
+    "launch": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "cli"
+        },
+        "executable_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "argv": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "const": "input_path"
+                  }
+                },
+                "required": [
+                  "ref"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "delivery": {
+          "enum": [
+            "stdin",
+            "file"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*$"
+        }
+      },
+      "required": [
+        "kind",
+        "executable_id",
+        "argv",
+        "delivery"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "delivery": {
+                "const": "file"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "filename"
+            ],
+            "properties": {
+              "argv": {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "const": "input_path"
+                    }
+                  },
+                  "required": [
+                    "ref"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "filename"
+              ]
+            },
+            "properties": {
+              "argv": {
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "input": {
+      "type": "object",
+      "properties": {
+        "bindings": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/binding"
+          }
+        },
+        "format": {
+          "enum": [
+            "text",
+            "json"
+          ]
+        },
+        "template": {
+          "type": "string",
+          "minLength": 1
+        },
+        "body": {
+          "$ref": "#/$defs/jsonValue"
+        }
+      },
+      "required": [
+        "bindings",
+        "format"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "format": {
+                "const": "text"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "template"
+            ],
+            "not": {
+              "required": [
+                "body"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "body"
+            ],
+            "not": {
+              "required": [
+                "template"
+              ]
+            },
+            "properties": {
+              "body": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "label",
+    "tested_version",
+    "reaction",
+    "capabilities",
+    "options",
+    "launch",
+    "input"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NRV calculator input descriptor v1.0",
+  "$defs": {
+    "binding": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "enum": [
+                "angles_cm_deg.start",
+                "angles_cm_deg.step",
+                "angles_cm_deg.stop",
+                "energy_cm_mev",
+                "energy_lab_mev",
+                "energy_per_nucleon_mev",
+                "projectile.a",
+                "projectile.kind",
+                "projectile.n",
+                "projectile.z",
+                "target.a",
+                "target.n",
+                "target.z"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^options\\.[a-z][a-z0-9_]*$"
+            }
+          ]
+        },
+        "unit": {
+          "enum": [
+            "eV",
+            "keV",
+            "MeV",
+            "deg",
+            "rad"
+          ]
+        },
+        "map": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          }
+        },
+        "precision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "package_file": {
+          "const": true
+        },
+        "omit_if_missing": {
+          "type": "boolean",
+          "description": "Omit a missing optional field from a JSON body."
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "additionalProperties": false,
+      "not": {
+        "required": [
+          "unit",
+          "map"
+        ]
+      }
+    },
+    "option": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": [
+            "string",
+            "integer",
+            "number",
+            "boolean"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "default": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ]
+        },
+        "choices": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          }
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "precision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
+        }
+      },
+      "required": [
+        "label",
+        "description",
+        "type",
+        "required"
+      ],
+      "additionalProperties": false
+    },
+    "jsonValue": {
+      "anyOf": [
+        {
+          "type": [
+            "number",
+            "string",
+            "boolean",
+            "null"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/jsonValue"
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "$field": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            }
+          },
+          "required": [
+            "$field"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "not": {
+              "const": "$field"
+            }
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/jsonValue"
+          }
+        }
+      ]
+    },
+    "agentScope": {
+      "type": "object",
+      "properties": {
+        "projectile": {
+          "enum": [
+            "n",
+            "p",
+            "d",
+            "t",
+            "he3",
+            "alpha",
+            "ion"
+          ]
+        },
+        "target": {
+          "type": "object",
+          "required": [
+            "z",
+            "a"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "z": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 118
+            },
+            "a": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "energy_lab_mev": {
+          "type": "number"
+        },
+        "energy_lab_min_mev": {
+          "type": "number"
+        },
+        "energy_lab_max_mev": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "agentSource": {
+      "type": "object",
+      "properties": {
+        "when": {
+          "$ref": "#/$defs/agentScope"
+        },
+        "value": {
+          "type": [
+            "number",
+            "string",
+            "boolean"
+          ]
+        },
+        "request": {
+          "enum": [
+            "energy_lab_mev",
+            "energy_cm_mev",
+            "energy_per_nucleon_mev",
+            "projectile.kind",
+            "projectile.z",
+            "projectile.a",
+            "projectile.n",
+            "target.z",
+            "target.a",
+            "target.n"
+          ]
+        },
+        "example": {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pointer": {
+              "type": "string",
+              "pattern": "^/"
+            },
+            "portable": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "file",
+            "pointer",
+            "portable"
+          ]
+        },
+        "model": {
+          "const": "nrv_woods_saxon_seed"
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "value"
+          ]
+        },
+        {
+          "required": [
+            "request"
+          ]
+        },
+        {
+          "required": [
+            "example"
+          ]
+        },
+        {
+          "required": [
+            "model"
+          ]
+        }
+      ]
+    }
+  }
+}

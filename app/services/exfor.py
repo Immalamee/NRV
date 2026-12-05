@@ -379,6 +379,7 @@ class ExforClient:
         candidates = _rank_by_energy(listed["datasets"], energy_mev)
         frames = []
         downloads = []
+        excluded = []
         for candidate in candidates[: max(1, max_datasets)]:
             dataset_id = str(candidate.get("id"))
             downloaded = self.get_dataset(dataset_id, use_cache=use_cache)
@@ -387,16 +388,18 @@ class ExforClient:
                 "points": len(downloaded.get("points") or []), "errors": downloaded.get("errors"),
                 "validation": downloaded.get("validation"),
             })
-            if not downloaded.get("points"):
-                continue
             metadata = _candidate_metadata(candidate, dataset_id=dataset_id, downloaded=downloaded,
                                            requested_energy_mev=None if require_confirmed_energy else energy_mev)
+            if not downloaded.get("points"):
+                excluded.append((metadata, 'download_unavailable' if downloaded.get('errors') else 'no_points'))
+                continue
             if require_confirmed_energy:
                 lo = _to_float(_candidate_value(candidate, "enMin", "energy_min", "emin", "EN-MIN"))
                 hi = _to_float(_candidate_value(candidate, "enMax", "energy_max", "emax", "EN-MAX"))
                 if metadata['actual_energy_mev'] is None or (
                     _downloaded_energy_mev(downloaded) is None and lo is not None and hi is not None and lo != hi
                 ):
+                    excluded.append((metadata, 'energy_unconfirmed'))
                     continue
             reaction_identity = _infer_reaction_participants(metadata.get("reaction") or candidate.get("RC"))
             actual_projectile = reaction_identity.get("projectile") or projectile
@@ -492,6 +495,8 @@ class ExforClient:
             "list_result": listed,
             "ranked_candidates": candidates[:20],
             "downloads": downloads,
+            "excluded_datasets": excluded,
+            "candidate_count": len(candidates),
             "compiled_fallback": compiled_fallback,
             'mirror_fallback': mirror_fallback,
             "dataset_frames": frames,

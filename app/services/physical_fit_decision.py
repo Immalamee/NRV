@@ -169,12 +169,15 @@ def choose_baseline(ranked, preferred=None):
 
     def tie_order(row):
         scope = row.get("applicability") or {}
-        return (scope.get("applicability_match") != "declared_range",
+        return (scope.get("screening_level") or (1 if scope.get("applicability_match") == "declared_range" else 2),
                 bool(scope.get("requires_experimental_validation")), float(row.get("scope_penalty") or 0),
                 str(row["candidate_id"]))
 
     explicit = next((row for row in ordered if row["candidate_id"] == preferred), None)
-    winner = explicit or min(choices, key=tie_order)
+    measured = any(samples(row["calculation"]) is not None for row in ordered)
+    winner = explicit or (min(choices, key=tie_order) if measured else min(ordered, key=lambda row: (
+        tie_order(row)[:3], row.get("rank_from_registry") or float("inf"), row["candidate_id"])))
+    starting_only = not measured
     alternatives = []
     for row in ranked:
         if row is winner:
@@ -192,7 +195,9 @@ def choose_baseline(ranked, preferred=None):
     return winner, {
         "profile": PROFILE["version"], "candidate_id": winner["candidate_id"],
         "reason": "researcher_choice" if explicit or winner["candidate_id"] == "manual" else
+                  "starting_scope" if starting_only else
                   "scope_and_record_order" if len(choices) > 1 else "best_baseline_score",
+        "starting_only": starting_only,
         "usable": baseline_usable(winner),
         "source": winner.get("omp_selection"), "scope": winner.get("applicability"),
         "source_rules": [rule for rule in SOURCE_RULES if not rule.get("candidate_prefix")
@@ -211,6 +216,23 @@ def one_fallback_point(before, after):
     gain = ((left - obs) / weights) ** 2 - ((right - obs) / weights) ** 2
     total = float(gain.sum())
     return [float(angles[i]) for i in np.flatnonzero((reported <= 0) & (gain >= total))] if total > 0 else []
+
+
+def comparable_measurements(baseline, calculation):
+    if not calculation:
+        return True
+    left, right = context(baseline), context(calculation)
+    for key in (*CONTEXT_FIELDS, 'observable', 'units', 'point_ids', 'weights'):
+        if left[key] and right[key] and left[key] != right[key]:
+            return False
+    measured, compared = samples(baseline), samples(calculation)
+    return measured is None or compared is None or all(np.array_equal(measured[i], compared[i]) for i in (0, 1, 3, 4))
+
+
+def fit_rank(trial, metrics):
+    chi2 = metrics.get('chi2_per_point')
+    return (chi2 if chi2 is not None and np.isfinite(chi2) else float('inf'),
+            len(trial['free_parameters']), trial['attempt_id'])
 
 
 def final_decision(winner, trials, dataset, calculate, cancel, *, auto_fit, drift_limit):
@@ -237,8 +259,9 @@ def final_decision(winner, trials, dataset, calculate, cancel, *, auto_fit, drif
         (trial for trial in trials if trial.get("fit_success") and (trial.get("comparison") or {}).get("accepted")
          and (trial.get("physical_assessment") or {}).get("ok") and (trial.get("validation_after") or {}).get("ok")
          and not (trial.get("statistical_diagnostics") or {}).get("rank_deficient")
-         and not (trial.get("statistical_diagnostics") or {}).get("ill_conditioned")),
-        key=lambda trial: (trial["after_quality"]["robust_score"], trial["attempt_id"]),
+         and not (trial.get("statistical_diagnostics") or {}).get("ill_conditioned")
+         and comparable_measurements(baseline, trial.get("calculation"))),
+        key=lambda trial: fit_rank(trial, trial["after_quality"]),
     )[:PROFILE["max_finalists"]]
     if not eligible:
         if trials and all(trial.get("error") for trial in trials):
@@ -317,20 +340,23 @@ def final_decision(winner, trials, dataset, calculate, cancel, *, auto_fit, drif
                     audit["status"] = "review"
                 elif comparison["accepted"]:
                     audit["status"] = "accepted"
-                    if chosen is None or fitted_quality["robust_score"] < chosen[0]:
-                        chosen = (fitted_quality["robust_score"], trial, fields, fine_fit, fitted_quality, comparison)
+                    rank = fit_rank(trial, fitted_quality)
+                    if np.isfinite(rank[0]) and (chosen is None or rank < chosen[0]):
+                        chosen = (rank, trial, fields, fine_fit, fitted_quality, comparison)
                 else:
                     audit["status"] = "baseline_retained"
             except InterruptedError:
                 raise
             except (ValueError, RuntimeError, OSError) as exc:
                 audit.update(status="review", error=str(exc))
-        if chosen is not None and not result.get("budget_exhausted"):
+                if result.get("budget_exhausted"):
+                    break
+        if chosen is not None:
             _, trial, fields, fit, q, comparison = chosen
-            result["explanation"] = explain(fine_base, fit, trial, {**fields, **fine}, solve)
             if not result.get("budget_exhausted"):
-                result.update(status="fit_accepted", reason="wins_final_comparison", attempt_id=trial["attempt_id"])
-                return verified_calculation(trial, fine_base, fit, q, comparison), result
+                result["explanation"] = explain(fine_base, fit, trial, {**fields, **fine}, solve)
+            result.update(status="fit_accepted", reason="wins_final_comparison", attempt_id=trial["attempt_id"])
+            return verified_calculation(trial, fine_base, fit, q, comparison), result
         if result.get("budget_exhausted") or any(row["status"] == "review" for row in result["finalists"]):
             result.update(status="review", reason="verification_incomplete_or_unstable")
         return None, result
@@ -359,6 +385,10 @@ def verified_calculation(trial, baseline, fit, q, comparison):
     result = {**baseline, "series": combined, "quality_before": quality(baseline), "quality_after": q,
               "fit_comparison": comparison, "fit_engine": original.get("fit_engine"), "potential_after": fit.get("potential"),
               "validation_after": fit.get("validation_before"), "integral_cross_sections_after": fit.get("integral_cross_sections")}
+    if fit.get("solver_meta"):
+        result["solver_meta_after"] = fit["solver_meta"]
+    if fit_series.get("polarization") is not None and fit_series["angles_deg"] == baseline_series["angles_deg"]:
+        combined["polarization_after"] = fit_series["polarization"]
     result["fit"] = {**original["fit"], "accepted": True, "quality_decision": comparison}
     return {**trial, "calculation": result, "after_quality": q, "validation_after": result["validation_after"]}
 

@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import json
-import os
 import re
 import shlex
 import subprocess
@@ -35,6 +33,9 @@ def _numeric_series(text: str) -> list[dict[str,float]]:
 def run_optman(input_text: str, *, input_filename: str='optman.inp', args: list[str]|None=None, timeout: float|None=None, keep_files: bool=False) -> dict[str,Any]:
     st=status()
     if not st['available']: raise RuntimeError('OPTMAN is not configured. Set OPTMAN_EXECUTABLE. / OPTMAN не настроен; укажите OPTMAN_EXECUTABLE.')
+    exe = Path(OPTMAN_EXECUTABLE).resolve()
+    if exe.suffix.lower() in {".bat", ".cmd"}:
+        raise ValueError("Configure the OPTMAN executable directly, without a batch wrapper")
     started=time.time(); tmp_obj=None
     if keep_files:
         work=Path(tempfile.mkdtemp(prefix='nrv_optman_'))
@@ -42,19 +43,16 @@ def run_optman(input_text: str, *, input_filename: str='optman.inp', args: list[
         tmp_obj=tempfile.TemporaryDirectory(prefix='nrv_optman_'); work=Path(tmp_obj.name)
     inp=work / Path(input_filename).name; inp.write_text(input_text,encoding='utf-8')
     template=OPTMAN_COMMAND_TEMPLATE or '"{executable}"'
-    command=template.format(executable=OPTMAN_EXECUTABLE,input=str(inp),workdir=str(work))
-    supplied_args = list(args or [])
-    if template.strip() in {'"{executable}"', '{executable}'}:
-        cmd: Any = [OPTMAN_EXECUTABLE, *supplied_args]
-        use_shell = False
-    elif os.name == 'nt':
-        cmd = command + (' ' + subprocess.list2cmdline(supplied_args) if supplied_args else '')
-        use_shell = True
-    else:
-        cmd = shlex.split(command, posix=True) + supplied_args
-        use_shell = False
+    # Split the operator's template before filling placeholders, so paths and
+    # request arguments are passed as single arguments on every platform.
+    arguments = [part.format(executable=str(exe), input=str(inp), workdir=str(work))
+                 for part in shlex.split(template, posix=True)]
+    if not arguments or arguments[0] != str(exe):
+        raise ValueError("OPTMAN_COMMAND_TEMPLATE must start with {executable}")
     with inp.open('rb') as stdin:
-        proc=subprocess.run(cmd,cwd=work,stdin=stdin,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout or OPTMAN_TIMEOUT,check=False,shell=use_shell)
+        proc = subprocess.run(arguments + list(args or []), cwd=work, stdin=stdin,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              timeout=timeout or OPTMAN_TIMEOUT, check=False, shell=False)
     files=[]; best=[]
     for p in sorted(work.iterdir()):
         if not p.is_file() or p==inp: continue

@@ -1,0 +1,253 @@
+{
+  "description": "FRESCO 3.5 c571c9e, проверенный пример p + 112Cd при 27,9 МэВ LAB",
+  "version": 1,
+  "original_zip_sha256": "5e7648ed503214fe2994a1173d605ae5bc29664ae122bf56f59f681135599a85",
+  "scope": {
+    "projectile": "p",
+    "target": {
+      "z": 48,
+      "a": 112
+    },
+    "energy_lab_mev": 27.9
+  },
+  "fixed_model_domain": {
+    "projectile": "p",
+    "target": {
+      "z": 48,
+      "a": 112
+    }
+  },
+  "agent": {
+    "mode": "parameters",
+    "sources": {
+      "coulomb_r": [
+        {
+          "when": {
+            "projectile": "p",
+            "target": {
+              "z": 48,
+              "a": 112
+            },
+            "energy_lab_mev": 27.9
+          },
+          "example": {
+            "file": "cases/01_27p9MeV/request.json",
+            "pointer": "/options/coulomb_r",
+            "portable": false
+          }
+        }
+      ],
+      "real_v": [
+        {
+          "when": {
+            "projectile": "p",
+            "target": {
+              "z": 48,
+              "a": 112
+            },
+            "energy_lab_mev": 27.9
+          },
+          "example": {
+            "file": "cases/01_27p9MeV/request.json",
+            "pointer": "/options/real_v",
+            "portable": false
+          }
+        }
+      ],
+      "real_r": [
+        {
+          "when": {
+            "projectile": "p",
+            "target": {
+              "z": 48,
+              "a": 112
+            },
+            "energy_lab_mev": 27.9
+          },
+          "example": {
+            "file": "cases/01_27p9MeV/request.json",
+            "pointer": "/options/real_r",
+            "portable": false
+          }
+        }
+      ],
+      "real_a": [
+        {
+          "when": {
+            "projectile": "p",
+            "target": {
+              "z": 48,
+              "a": 112
+            },
+            "energy_lab_mev": 27.9
+          },
+          "example": {
+            "file": "cases/01_27p9MeV/request.json",
+            "pointer": "/options/real_a",
+            "portable": false
+          }
+        }
+      ],
+      "imag_r": [
+        {
+          "when": {
+            "projectile": "p",
+            "target": {
+              "z": 48,
+              "a": 112
+            },
+            "energy_lab_mev": 27.9
+          },
+          "example": {
+            "file": "cases/01_27p9MeV/request.json",
+            "pointer": "/options/imag_r",
+            "portable": false
+          }
+        }
+      ],
+      "imag_a": [
+        {
+          "when": {
+            "projectile": "p",
+            "target": {
+              "z": 48,
+              "a": 112
+            },
+            "energy_lab_mev": 27.9
+          },
+          "example": {
+            "file": "cases/01_27p9MeV/request.json",
+            "pointer": "/options/imag_a",
+            "portable": false
+          }
+        }
+      ],
+      "surface_v": [
+        {
+          "when": {
+            "projectile": "p",
+            "target": {
+              "z": 48,
+              "a": 112
+            },
+            "energy_lab_mev": 27.9
+          },
+          "example": {
+            "file": "cases/01_27p9MeV/request.json",
+            "pointer": "/options/surface_v",
+            "portable": false
+          }
+        }
+      ],
+      "surface_r": [
+        {
+          "when": {
+            "projectile": "p",
+            "target": {
+              "z": 48,
+              "a": 112
+            },
+            "energy_lab_mev": 27.9
+          },
+          "example": {
+            "file": "cases/01_27p9MeV/request.json",
+            "pointer": "/options/surface_r",
+            "portable": false
+          }
+        }
+      ],
+      "surface_a": [
+        {
+          "when": {
+            "projectile": "p",
+            "target": {
+              "z": 48,
+              "a": 112
+            },
+            "energy_lab_mev": 27.9
+          },
+          "example": {
+            "file": "cases/01_27p9MeV/request.json",
+            "pointer": "/options/surface_a",
+            "portable": false
+          }
+        }
+      ],
+      "spin_v": [
+        {
+          "when": {
+            "projectile": "p",
+            "target": {
+              "z": 48,
+              "a": 112
+            },
+            "energy_lab_mev": 27.9
+          },
+          "example": {
+            "file": "cases/01_27p9MeV/request.json",
+            "pointer": "/options/spin_v",
+            "portable": false
+          }
+        }
+      ],
+      "spin_r": [
+        {
+          "when": {
+            "projectile": "p",
+            "target": {
+              "z": 48,
+              "a": 112
+            },
+            "energy_lab_mev": 27.9
+          },
+          "example": {
+            "file": "cases/01_27p9MeV/request.json",
+            "pointer": "/options/spin_r",
+            "portable": false
+          }
+        }
+      ],
+      "spin_a": [
+        {
+          "when": {
+            "projectile": "p",
+            "target": {
+              "z": 48,
+              "a": 112
+            },
+            "energy_lab_mev": 27.9
+          },
+          "example": {
+            "file": "cases/01_27p9MeV/request.json",
+            "pointer": "/options/spin_a",
+            "portable": false
+          }
+        }
+      ]
+    },
+    "starts": [
+      {
+        "id": "archive_seed",
+        "label": "Параметры из исходного ZIP",
+        "options": {
+          "imag_v": 3.5
+        }
+      },
+      {
+        "id": "nearby_seed",
+        "label": "Пробная глубина 3,8 МэВ",
+        "options": {
+          "imag_v": 3.8
+        }
+      }
+    ],
+    "vary": {
+      "imag_v": {
+        "min": 2.5,
+        "max": 5.5,
+        "step": 0.04,
+        "initial_span": 0.45
+      }
+    }
+  }
+}

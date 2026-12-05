@@ -52,7 +52,10 @@ def test_final_comparison_uses_global_baseline(behavior, status):
         value = 15.0
         if fit:
             value = 16.0 if behavior == "local_only" or behavior == "flip_grid" and refined else 12.0
-        return calculation([value] * len(ANGLES), inp.model_dump())
+        computed = calculation([value] * len(ANGLES), inp.model_dump())
+        computed["series"]["polarization"] = [-.2 if fit else .1] * len(ANGLES)
+        computed["solver_meta"]["stage"] = "fit" if fit else "baseline"
+        return computed
 
     fit, protocol = decision.final_decision(baseline, [won], {"points": [{}] * len(ANGLES)},
                                           solve, lambda: None, auto_fit=True, drift_limit=None)
@@ -61,6 +64,11 @@ def test_final_comparison_uses_global_baseline(behavior, status):
     assert protocol["status"] == status
     assert protocol["finalists"][0]["local_improvement"] is True
     assert protocol["baseline_quality"]["points"] == len(ANGLES)
+    if fit:
+        adopted = fit["calculation"]
+        assert adopted["series"]["polarization"] == [.1] * len(ANGLES)
+        assert adopted["series"]["polarization_after"] == [-.2] * len(ANGLES)
+        assert adopted["solver_meta_after"]["stage"] == "fit"
 
 
 def test_baseline_closeness_is_direct_and_values_every_region():
@@ -186,3 +194,52 @@ def test_native_duplicate_screening_reuses_effective_input_per_context(tmp_path,
     finally:
         screening_cache.reset(token)
         native_call_observer.reset(observer)
+
+
+@pytest.mark.parametrize(('scores', 'expected'), [([13, 12, 12], 3), ([12, 13, 14], 1), ([12, 12, 12], 3)])
+def test_finalists_follow_chi2_and_parameter_count(scores, expected):
+    baseline = row('A', [16.] * len(ANGLES))
+    attempts = [dict(trial(), attempt_id=i, fitted_parameters={'v0': 40 + i},
+                     free_parameters=['v0', 'r0'] if i != 3 else ['v0'],
+                     after_quality={'chi2_per_point': 3-i, 'robust_score': i}) for i in (1, 2, 3)]
+    rejected = dict(attempts[0], attempt_id=4, comparison={'accepted': False},
+                    after_quality={'chi2_per_point': 0})
+
+    def solve(inp):
+        value = scores[int(inp.v0)-41] if 41 <= inp.v0 <= 43 else 16
+        return calculation([value] * len(ANGLES), inp.model_dump())
+
+    selected, protocol = decision.final_decision(baseline, [*attempts, rejected], {'points': [{}] * len(ANGLES)},
+                                                  solve, lambda: None, auto_fit=True, drift_limit=None)
+    assert selected and protocol['attempt_id'] == expected
+    assert [row['attempt_id'] for row in protocol['finalists']] == [3, 2, 1]
+
+
+def test_final_verification_budget_keeps_already_verified_attempt(monkeypatch):
+    monkeypatch.setitem(decision.PROFILE, 'extra_solver_calls', 4)
+    baseline = row('A', [16.] * len(ANGLES))
+    first = dict(trial(), after_quality={'chi2_per_point': 1})
+    second = dict(trial(), attempt_id=2, fitted_parameters={'v0': 42}, after_quality={'chi2_per_point': 2})
+
+    def solve(inp):
+        return calculation([12. if inp.v0 == 40 else 16.] * len(ANGLES), inp.model_dump())
+
+    selected, protocol = decision.final_decision(baseline, [second, first], {'points': [{}] * len(ANGLES)},
+                                                  solve, lambda: None, auto_fit=True, drift_limit=None)
+    assert selected and protocol['attempt_id'] == 1 and protocol['budget_exhausted']
+
+
+def test_different_measurements_cannot_take_a_finalist_slot(monkeypatch):
+    monkeypatch.setitem(decision.PROFILE, 'max_finalists', 1)
+    baseline = row('A', [16.] * len(ANGLES))
+    correct = dict(trial(), after_quality={'chi2_per_point': 2})
+    wrong = dict(trial(), attempt_id=2, after_quality={'chi2_per_point': 0},
+                 calculation=calculation([12.] * len(ANGLES), {
+                     **baseline['calculation']['input'], 'dataset_frame_id': 'different-frame'}))
+
+    def solve(inp):
+        return calculation([12. if inp.v0 == 40 else 16.] * len(ANGLES), inp.model_dump())
+
+    selected, protocol = decision.final_decision(baseline, [wrong, correct], {'points': [{}] * len(ANGLES)},
+                                                  solve, lambda: None, auto_fit=True, drift_limit=None)
+    assert selected and [finalist['attempt_id'] for finalist in protocol['finalists']] == [1]

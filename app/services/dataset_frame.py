@@ -141,7 +141,7 @@ def normalize_points(points: Any) -> list[dict[str, float]]:
             number = _num(item.get(key))
             if number is not None:
                 point[key] = number
-        for key in ("source_angle_frame", "angle_frame", "source_value_frame", "value_frame", "angle_conversion_branch"):
+        for key in ("id", "source_angle_frame", "angle_frame", "source_value_frame", "value_frame", "angle_conversion_branch"):
             if item.get(key) not in (None, ""):
                 point[key] = str(item.get(key))
         if isinstance(item.get("angle_conversion_candidates_deg"), list):
@@ -419,7 +419,9 @@ def canonical_dataset_frame(
     )
     if converted_points:
         points = normalize_points(converted_points)
-    metadata["coordinate_conversion"] = coordinate_audit
+    previous_audit = metadata.get("coordinate_conversion") or {}
+    metadata["coordinate_conversion"] = (previous_audit if source_angle_frame == source_value_frame == "cm"
+                                         and previous_audit.get("angle_conversion") else coordinate_audit)
     metadata["source_angle_frame"] = source_angle_frame
     metadata["source_value_frame"] = source_value_frame
     authors = normalize_authors(raw.get("authors") or raw.get("author") or metadata.get("authors") or metadata.get("author"))

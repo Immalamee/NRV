@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from fastapi.testclient import TestClient
 
 from app.services import optical_model
 from app.services.nrv1_elastic import MODE, _angular_windows
@@ -81,7 +82,7 @@ def test_native_fit_uses_original_process_for_every_probe(native, monkeypatch):
 
 
 def test_legacy_fit_uses_native_outputs_and_checks_drift(native, monkeypatch):
-    monkeypatch.setattr(optical_model, "least_squares", _fail_python_solver)
+    monkeypatch.setattr(optical_model, "solve_curve_fit", _fail_python_solver)
     source = optical_model.OpticalModelInput(
         v0=50, auto_integration_grid=False, output_angle_min_deg=10,
         output_angle_max_deg=60, output_angle_step_deg=1,
@@ -104,6 +105,9 @@ def test_legacy_fit_uses_native_outputs_and_checks_drift(native, monkeypatch):
     assert record["requested_input"]["experiment"]["points"][0]["error_percent"] == pytest.approx(3)
     assert fitted["series"]["calculated_before"] == pytest.approx(record["angular_distribution_initial"]["total_mb_sr"])
     assert fitted["series"]["calculated_after"] == pytest.approx(record["angular_distribution"]["total_mb_sr"])
+    assert fitted["series"]["polarization"] == pytest.approx(record["angular_distribution_initial"]["polarization"])
+    assert fitted["series"]["polarization_after"] == pytest.approx(record["angular_distribution"]["polarization"])
+    assert any(abs(value) > 1e-7 for value in fitted["series"]["polarization_after"])
     assert fitted["quality_after"]["chi2_per_point"] < fitted["quality_before"]["chi2_per_point"]
     assert fitted["fit"]["parameter_drift_assessment"]["limit_exceeded"]
     assert not fitted["fit"]["accepted"]
@@ -203,3 +207,70 @@ def test_native_sensitivity_reports_calculations_at_experimental_angles(native, 
     assert result["parameters"][0]["parameter"] == "v0"
     assert result["parameters"][0]["native_calls"]
     assert result["parameters"][0]["score"] > 0
+
+def test_partial_waves_read_the_matching_spin_zero_native_files(native):
+    from app.main import app
+    from nrv_opticmod.extensions import read_partial
+
+    inp = optical_model.OpticalModelInput(projectile="He-4", target="C-12", projectile_spin=0)
+    output = optical_model.calculate_elastic_scattering(inp)
+    call = output["solver_meta"]["native_calls"][0]["call_id"]
+    client = TestClient(app)
+    url = f"/api/original/calls/{call}/partial"
+    listing = client.get(url)
+    assert listing.is_success, listing.text
+    levels = listing.json()["available_l"]
+    assert levels[0] == 0 and levels[-1] > 1
+    for l in (0, levels[-1]):
+        response = client.get(url, params={"l": l})
+        assert response.is_success, response.text
+        assert response.json() == read_partial(native / "calls" / call / f"partial{l}.dat")
+    assert client.get(url, params={"l": 999}).status_code == 404
+    broken = native / "calls" / call / "partial1.dat"
+    broken.write_text("2\n0 0 0\n", encoding="ascii")
+    assert 1 not in client.get(url).json()["available_l"]
+    assert client.get(url, params={"l": 1}).status_code == 422
+    spinful = optical_model.calculate_elastic_scattering(inp.model_copy(update={"projectile_spin": 0.5}))
+    spin_call = spinful["solver_meta"]["native_calls"][0]["call_id"]
+    assert client.get(f"/api/original/calls/{spin_call}/partial").status_code == 422
+
+
+def test_spin_zero_legacy_after_wave_request_uses_fitted_potential(native):
+    inp = optical_model.OpticalModelInput(
+        projectile="He-4", target="C-12", projectile_spin=0, v0=50, auto_integration_grid=False,
+        output_angle_min_deg=10, output_angle_max_deg=60, output_angle_step_deg=2,
+    )
+    baseline = optical_model.calculate_elastic_scattering(inp)
+    points = [{"angle_deg": angle, "value": value, "uncertainty": value * .03}
+              for angle, value in zip(baseline["series"]["angles_deg"], baseline["series"]["total_mb_sr"], strict=True)]
+    fitted = optical_model.calculate_elastic_scattering(inp.model_copy(update={
+        "v0": 45, "fit": True, "experimental_points": points, "fit_parameters": ["v0"],
+        "fit_enforce_physical_bounds": False,
+    }))
+    assert fitted["fit"]["success"]
+    before, after = (fitted[key]["partial_wave_request"] for key in ("solver_meta", "solver_meta_after"))
+    assert before["potential"]["real_volume"]["depth_mev"] == -45
+    assert after["potential"]["real_volume"]["depth_mev"] == pytest.approx(-fitted["fit"]["parameters"]["v0"])
+    assert before["numerical_settings"] == after["numerical_settings"]
+    from app.main import app
+    client = TestClient(app)
+    response = client.post("/api/original/partial", json={**after, "wavefunctions": {"partial_l": [0]}})
+    assert response.is_success, response.text
+    call_id = response.json()["call_id"]
+    parsed = client.get(f"/api/original/calls/{call_id}/partial", params={"l": 0})
+    assert parsed.is_success and parsed.json()["radius_fm"]
+    assert client.post("/api/original/partial", json={**after, "wavefunctions": {"partial_l": [1]}}).status_code == 422
+
+
+@pytest.mark.parametrize('library_id', [4418, 5405, 5410, 5411, 5501])
+def test_ripl_extended_forms_feed_native_solver(library_id, native):
+    from app.services.hub_plans import _with_grid
+    from app.services.ripl4 import RIPL4Library
+
+    values = RIPL4Library().evaluate(library_id, projectile='p', target='Ca-40', energy_mev=135)['payload']
+    assert 0 < values['v0'] < 150
+    assert -4 < values['spin_orbit_w0'] < 0
+    inp = optical_model.OpticalModelInput.model_validate(_with_grid(
+        dict(projectile='p', target='Ca-40', energy_mev=135, solver_mode='nrv_original', **values)))
+    calculated = optical_model.calculate_elastic_scattering(inp)
+    assert calculated['series']['calculated_before'] and calculated['validation_before']['ok']

@@ -19,17 +19,16 @@
   };
   const el=(tag,cls,html='')=>{const n=document.createElement(tag);n.className=cls;n.innerHTML=html;return n};
   const russian={
-    Projectile:'Частица',Target:'Мишень','Energy, MeV':'Энергия, МэВ',Frame:'Система',Dataset:'Набор данных',Form:'Форма',
-    'Real form':'Действительная часть','Absorptive form':'Поглощающая часть',Spin:'Спин','Projectile spin':'Спин частицы',
-    'Integration parameters':'Параметры интегрирования','Initial angle<br><small>deg</small>':'Начальный угол<br><small>град</small>',
-    'Maximal angle<br><small>deg</small>':'Максимальный угол<br><small>град</small>','Step<br><small>deg</small>':'Шаг<br><small>град</small>',
-    'Sum from L<sub>cut</sub>':'Сумма от L<sub>cut</sub>','to L<sub>max</sub>':'до L<sub>max</sub>','Partial waves':'Парциальные волны',
-    'Integration step<br><small>fm</small>':'Шаг по r<br><small>fm</small>',
+    Projectile:'Частица',Target:'Мишень','Energy, MeV':'Энергия, МэВ',Frame:'Система',Auto:'Авто',Dataset:'Набор данных',Form:'Форма',
+    'Real form':'Действительная часть','Absorptive form':'Поглощающая часть',
+    'Integration parameters':'Параметры интегрирования','Initial angle, °':'Начальный угол, °',
+    'Max. angle, °':'Макс. угол, °','Angle step, °':'Шаг по углу, °',
+    'Partial waves':'Парциальные волны','R<sub>max</sub>, fm':'R<sub>max</sub>, фм','Radial step, fm':'Шаг по r, фм',
     'Maximal number<br>of fit steps':'Максимальное число<br>шагов подгонки','Stop Δχ²/χ²<br><small>fraction</small>':'Остановка Δχ²/χ²<br><small>доля</small>',
-    'Fitted parameters':'Варьируемые параметры','Real part of Optical Potential':'Действительная часть потенциала',
+    'Fit settings':'Настройки подгонки','Fitted parameters':'Варьируемые параметры','Real part of Optical Potential':'Действительная часть потенциала',
     'Imaginary part of Optical Potential':'Мнимая часть потенциала','Spin-Orbital Interaction':'Спин-орбитальное взаимодействие',
     'Coulomb Interaction':'Кулоновское взаимодействие','Folding potential':'Фолдинг-потенциал',
-    'More controls / Дополнительные команды':'Дополнительные команды','Solver':'Решатель',
+    'More controls':'Дополнительные команды','Solver':'Решатель',
     'Parameter drift ≤ (fraction)':'Дрейф параметров ≤ (доля)','Folding — unavailable':'Folding — недоступен',Fit:'Подбор','Auto Fit details':'Детали подбора'
   };
   const mark=(node,text)=>{node.dataset.esEn=text;node.innerHTML=state.lang==='ru'?(russian[text]||text):text;return node};
@@ -71,9 +70,9 @@
   dataset.append(datasetRow);
   const datasetColumn=el('div','es-dataset-column');
   const solverPanel=panel('es-solver-panel');
-  append(solverPanel,field('solverMode','Solver'),nodes.get('yourSolver'),nodes.get('yourSolverStatus'));
+  append(solverPanel,field('solverMode','Solver'),nodes.get('calculatorImport'));
   append(datasetColumn,dataset,solverPanel);
-  append(top,reaction,datasetColumn);left.append(top);
+  append(top,reaction,datasetColumn);append(left,top,nodes.get("calculatorFields"));
 
   const forms=el('div','es-form-pair');
   for(const real of [true,false]){
@@ -106,25 +105,43 @@
   // This panel retains the existing class used by the interface's selectors.
   keep.parameterPanel.replaceChildren(forms);left.append(keep.parameterPanel);
 
-  const auxiliary=el('div','es-aux-grid'),spinColumn=el('div','es-spin-column');
   const spinOrbit=panel('es-spin-orbit');
+  const spinHeader=el('div','es-spin-header');
   const spinFields=el('div','es-compact-params');
-  append(spinFields,field('soV0','V₀, MeV'),field('soW0','W₀, MeV'),field('soR0','r₀, fm'),field('soA','a, fm'));spinOrbit.append(spinFields);
-  const spin=panel('es-spin','Spin');spin.append(field('projectileSpin','Projectile spin'));
-  append(spinColumn,spinOrbit,spin);
+  append(spinFields,field('soV0','V₀, MeV'),field('soW0','W₀, MeV'),field('soR0','r₀, fm'),field('soA','a, fm'));
+  const spin=el('div','es-spin');
+  const spinSelect=nodes.get('projectileSpin');
+  spinSelect.hidden=true;
+  const spinChoices=el('div','es-spin-choices');
+  spinChoices.setAttribute('role','group');
+  for(const [value,label] of [['','Auto'],['0','0'],['0.5','1/2']]){
+    const button=el('button','small',label);
+    button.type='button';
+    button.dataset.spinValue=value;
+    if(!value)mark(button,'Auto');
+    button.addEventListener('click',()=>{
+      if(spinSelect.value===value)return;
+      spinSelect.value=value;
+      for(const type of ['input','change'])spinSelect.dispatchEvent(new Event(type,{bubbles:true}));
+    });
+    spinChoices.append(button);
+  }
+  append(spin,spinSelect,spinChoices);
+  append(spinHeader,heading('Spin-Orbital Interaction'),spin);
+  append(spinOrbit,spinHeader,spinFields);
   const integration=panel('es-integration','Integration parameters','integration'),integrationGrid=el('div','es-integration-grid');
-  append(integrationGrid,field('angleMin','Initial angle<br><small>deg</small>'),field('angleMax','Maximal angle<br><small>deg</small>'),field('angleStep','Step<br><small>deg</small>'),
-    field('lcut','Sum from L<sub>cut</sub>'),field('lmax','to L<sub>max</sub>'),output('esPartialWaves','Partial waves','Actual count from the matching solver result'),
-    field('rmax','R<sub>max</sub><br><small>fm</small>'),field('radialStep','Integration step<br><small>fm</small>'));
+  append(integrationGrid,field('angleMin','Initial angle, °'),field('angleMax','Max. angle, °'),field('angleStep','Angle step, °'),
+    field('lcut','L<sub>cut</sub>'),field('lmax','L<sub>max</sub>'),output('esPartialWaves','Partial waves','Actual count from the matching solver result'),
+    field('rmax','R<sub>max</sub>, fm'),field('radialStep','Radial step, fm'));
   const integrationFooter=el('div','es-integration-footer');append(integrationFooter,keep.defaults);append(integration,integrationGrid,integrationFooter);
-  append(auxiliary,spinColumn,integration);left.append(auxiliary);
+  append(left,spinOrbit,integration);
 
-  const extra=el('details','es-extras panel','<summary>More controls / Дополнительные команды</summary>');
-  mark(extra.firstElementChild,'More controls / Дополнительные команды');
+  const extra=el('details','es-extras panel','<summary>More controls</summary>');
+  mark(extra.firstElementChild,'More controls');
   const extraBody=el('div','es-extra-body');
   const autoGrid=nodes.get('autoIntegrationGrid').closest('label');
-  append(extraBody,keep.files,keep.file,nodes.get('fitEngine').closest('label'),nodes.get('sourceMode').closest('label'),autoGrid,keep.presets,keep.method,keep.context,keep.hint,keep.detail,nodes.get('opticalResultParameters'));
-  extra.append(extraBody);left.append(extra);
+  append(extraBody,keep.files,keep.file,nodes.get('fitEngine').closest('label'),nodes.get('sourceMode').closest('label'),autoGrid,keep.presets,keep.method,keep.context,keep.hint);
+  extra.append(extraBody);
 
   const actions=panel('es-actions'),controls=el('div','es-top-controls');
   append(controls,keep.omp,keep.calculate);actions.append(controls);
@@ -148,11 +165,17 @@
   const fitFooter=el('div','es-fit-footer');
   mark(keep.fitActions.querySelector('[onclick="runOptical(true)"]'),'Fit');
   mark(keep.fitActions.querySelector('[onclick="openAutofitDetails()"]'),'Auto Fit details');
-  append(fitFooter,nodes.get('opticalSummary'),nodes.get('fitAvailability'),keep.fitActions);
-  fit.replaceChildren();append(fit,fitHeader,nodes.get('fitChecks'),fittingControls,legacyControls,driftControls,keep.fitOptions,fitFooter);middle.append(fit);
+  append(fitFooter,nodes.get('fitAvailability'),keep.fitActions);
+  const fitSettings=el('section','es-fit-settings');
+  append(fitSettings,heading('Fit settings'),fittingControls,legacyControls,driftControls,keep.fitOptions);
+  fit.replaceChildren();append(fit,fitHeader,nodes.get('fitChecks'),fitSettings,fitFooter);middle.append(fit);
   const charts=keep.charts;charts.classList.add('es-chart-col');
   for(const card of charts.children)card.classList.add('es-chart-card');
-  append(layout,left,middle,charts);
+  const results=panel('es-results');
+  results.id='opticalResults';
+  append(results,nodes.get('opticalSummary'),nodes.get('opticalResultParameters'));
+  if(keep.detail)nodes.get('opticalResultParameters').append(keep.detail);
+  append(layout,left,middle,charts,results,extra);
   // The old wrappers are now empty; every operational control is already in layout.
   root.replaceChildren(layout,nodes.get('solverComparisonPanel'));
 
@@ -164,10 +187,8 @@
     wrapper.append(input,display);
     return {input,display};
   });
-  const numberFormats=Object.fromEntries(['en','ru'].map(locale=>[locale,{
-    decimal:new Intl.NumberFormat(locale,{maximumFractionDigits:4,useGrouping:false}),
-    scientific:new Intl.NumberFormat(locale,{notation:'scientific',maximumFractionDigits:3}),
-  }]));
+  const radiusInputs=new Set(['projectileRadiusR0','targetRadiusR0','r0','imagR0','surfaceRealR0',
+    'surfaceImagR0','coulombR0','soR0','rmax']);
 
   const shortFitLabels={
     v0:'Depth of Real Vol.',surface_v0:'Depth of Real Surf.',r0:'Radius of Real Vol.',surface_real_r0:'Radius of Real Surf.',a:'Diffus. of Real Vol.',surface_real_a:'Diffus. of Real Surf.',
@@ -210,20 +231,23 @@
   arrangeFitChecks();
 
   function refreshReadouts(){
-    const formats=numberFormats[state.lang]||numberFormats.en;
+    const spinLabel=state.lang==='ru'?'Спин':'Spin';
+    spinChoices.setAttribute('aria-label',spinLabel);
+    for(const button of spinChoices.children)button.setAttribute('aria-pressed',String(button.dataset.spinValue===spinSelect.value));
     for(const {input,display} of numericFields){
-      const value=input.valueAsNumber;
-      const magnitude=Math.abs(value);
-      const formatted=Number.isFinite(value)
-        ? (magnitude>=1e7||(magnitude>0&&magnitude<0.0001)?formats.scientific:formats.decimal).format(value)
-        : '';
+      const formatted=input.value ? opticalNumber(input.valueAsNumber,radiusInputs.has(input.id)?3:2) : '';
       if(display.dataset.value!==formatted)display.dataset.value=formatted;
     }
-    const set=(id,text)=>{const n=document.getElementById(id);const value=String(text??'—');if(n&&n.textContent!==value){n.textContent=value;if(!n.dataset.sourceTitle)n.dataset.sourceTitle=n.title;n.title=`${value} — ${n.dataset.sourceTitle}`}};
-    set('esRealR0',nodes.get('r0').value);set('esImagR0',nodes.get('imagR0').value);set('esImagCoulomb',nodes.get('coulombR0').value);
+    const set=(id,value,digits=2)=>{
+      const n=document.getElementById(id),display=opticalNumber(value,digits);
+      if(n&&n.textContent!==display)n.textContent=display;
+    };
+    set('esRealR0',nodes.get('r0').value,3);
+    set('esImagR0',nodes.get('imagR0').value,3);
+    set('esImagCoulomb',nodes.get('coulombR0').value,3);
     const result=state.opticalResult,input=result?.input;
     const matching=input&&String(input.projectile)===nodes.get('wsProjectile').value&&String(input.target)===nodes.get('wsTarget').value&&Number(input.energy_mev)===Number(nodes.get('wsEnergy').value)&&input.energy_frame===nodes.get('wsEnergyFrame').value&&Number(input.r0)===Number(nodes.get('r0').value);
-    set('esRealR',matching?result.potential?.radius_fm:undefined);
+    set('esRealR',matching?result.potential?.radius_fm:undefined,3);
     set('esPartialWaves',matching?result.solver_meta?.s_matrix_diagnostics?.partial_waves:undefined);
     cancel.hidden=!state.activeOpticalJob;const cancelLabel=tr('cancel_run');if(cancel.textContent!==cancelLabel)cancel.textContent=cancelLabel;
     const selector=nodes.get('wsDataset');selector.title=selector.selectedOptions[0]?.textContent||'';
@@ -241,5 +265,6 @@
   }).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   translateLabels();
 
+  updateScientificFitAvailability();
   scheduleScientificRefresh();
 })();

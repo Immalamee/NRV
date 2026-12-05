@@ -1,4 +1,6 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
 const { chromium } = require(process.env.NRV_PLAYWRIGHT_MODULE || 'playwright');
 
 async function main() {
@@ -20,14 +22,12 @@ async function main() {
     const extra = page.locator('.es-extras');
     const solverPanel = page.locator('.es-solver-panel');
     const datasetPanel = page.locator('.es-dataset-panel');
-    const placeholder = solverPanel.locator('#yourSolver');
     assert.equal(await selector.count(), 1);
     assert.equal(await extra.locator('#solverMode').count(), 0);
-    assert.ok(await placeholder.isDisabled());
-    assert.equal(await placeholder.getAttribute('aria-describedby'), 'yourSolverStatus');
+    assert.equal(await solverPanel.locator('#yourSolver').count(), 0);
+    assert.equal(await page.locator('#calculatorFields').isVisible(), false);
     for (const locale of ['en','ru']) {
       await page.evaluate(locale => { if (state.lang !== locale) toggleLanguage(); }, locale);
-      assert.equal(await placeholder.innerText(), locale === 'ru' ? 'Ваш решатель' : 'Your Solver');
       for (const [width,height] of [[1440,900],[1366,768],[390,844]]) {
         await page.setViewportSize({width,height});
         assert.ok(await selector.isVisible());
@@ -38,7 +38,36 @@ async function main() {
         assert.ok(solverBox.y >= datasetBox.y + datasetBox.height);
         assert.ok(solverBox.x + solverBox.width <= width);
         assert.ok(await solverPanel.evaluate(panel => panel.scrollWidth <= panel.clientWidth + 1));
+        const reactionBox = await page.locator('.es-reaction-panel').boundingBox();
+        if (width >= 660) assert.ok(Math.abs(solverBox.y + solverBox.height - reactionBox.y - reactionBox.height) <= 1);
+        const spinCard = page.locator('.es-spin-orbit');
+        assert.equal(await spinCard.locator('.es-spin-choices button').count(), 3);
+        assert.equal(await page.locator('.panel.es-spin').count(), 0);
+        assert.ok(await spinCard.evaluate(card => card.scrollWidth <= card.clientWidth + 1));
+        const integration = page.locator('.es-integration');
+        assert.match(await integration.locator('label[for="angleMin"] > span[data-es-en]').innerText(), /, °$/);
+        assert.equal(await integration.locator('label[for="angleMin"] small').count(), 0);
+        assert.ok((await integration.locator('#angleMin').boundingBox()).height <= 28);
+
+        const placement = () => page.evaluate(async () => {
+          await document.fonts.ready;
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          const position = selector => document.querySelector(selector).getBoundingClientRect();
+          const top = position('.es-layout').top;
+          return ['.es-integration','.fit-panel','.es-chart-col'].map(selector => {
+            const box = position(selector);
+            return [box.top - top,box.height];
+          });
+        });
+        const closed = await placement();
+        if (width >= 1181) {
+          const bottoms = closed.map(([top, height]) => top + height);
+          assert.ok(Math.max(...bottoms) - Math.min(...bottoms) <= 1, JSON.stringify(bottoms));
+        }
         await extra.locator('summary').first().click();
+        const opened = await placement();
+        if(width >= 1181)assert.deepEqual(opened, closed);
+        else assert.equal(opened[2][1], closed[2][1]);
         const expandedDataset = await datasetPanel.boundingBox();
         const expandedSolver = await solverPanel.boundingBox();
         assert.equal(expandedSolver.x, expandedDataset.x);
@@ -49,13 +78,7 @@ async function main() {
     await page.evaluate(() => { if (state.lang !== 'en') toggleLanguage(); });
     await page.setViewportSize({width:1440,height:1080});
     assert.equal(await page.locator('#optical .es-dataset-track').count(), 0);
-    const spinStyle = await page.locator('.es-spin, .es-spin-orbit').evaluateAll(panels =>
-      panels.map(panel => {
-        const style = getComputedStyle(panel);
-        return [style.backgroundColor, style.borderTopColor];
-      }));
-    assert.equal(spinStyle.length, 2);
-    assert.deepEqual(spinStyle[0], spinStyle[1]);
+    assert.equal(await page.locator('.es-spin-orbit .es-spin-choices [aria-pressed="true"]').innerText(), '1/2');
     const drift = page.locator('.fit-panel #fitDrift');
     const limitDrift = page.locator('.fit-panel #fitLimitDrift');
     assert.ok(await drift.isDisabled());
@@ -95,6 +118,18 @@ async function main() {
     const dataset = (await frame.json()).record;
     await page.evaluate(() => refreshDatasetSelector());
     await page.locator('#wsDataset').selectOption(dataset.id);
+    await page.evaluate(dataset => {
+      showPage('hub');
+      renderSelectedDatasetCharts(dataset);
+      showPage('optical');
+    }, dataset);
+    await page.waitForFunction(() => {
+      const chart = document.getElementById('opticalCrossChart');
+      return chart.querySelector('svg')?.viewBox.baseVal.width === chart.clientWidth;
+    });
+    const points = await page.locator('#opticalCrossChart .chart-experimental-point').evaluateAll(nodes => nodes.map(node => Number(node.getAttribute('r'))));
+    assert.equal(points.length,dataset.points.length);
+    assert.ok(points.some(radius => radius < 3) && points.every(radius => radius >= 1.25));
     assert.equal(await page.locator('#wsDataset').inputValue(), dataset.id);
     await datasetPanel.getByRole('button').click();
     assert.equal(await page.locator('#wsDataset').inputValue(), '');
@@ -115,6 +150,8 @@ async function main() {
     assert.equal(fitPayload.fit_max_relative_change, 0.15);
     const fitJob = await fitResponse.json();
     await page.waitForFunction(() => state.opticalResult?.fit?.native_trials?.length > 0, null, { timeout: 60000 });
+    await page.locator('#opticalResults #opticalResultParameters').waitFor();
+    assert.equal(await extra.locator('#opticalResultParameters,.result-details-button').count(),0);
     const fit = await page.evaluate(() => state.opticalResult);
     assert.equal(fit.backend_id, 'nrv_original');
     assert.equal(fit.solver_meta_after.native_calls[0].parent_job_id, fitJob.id);
@@ -242,8 +279,33 @@ async function main() {
     assert.equal(postArchiveResponse.request().postDataJSON().payload.solver_mode, 'nrv_original');
     const postArchiveJob = (await postArchiveResponse.json()).id;
     await page.waitForFunction(() => state.opticalResult?.backend_id === 'nrv_original' && !state.activeOpticalJob);
+    let postExternalJob;
+    const acceptance = process.env.NRV_NATIVE_ACCEPTANCE;
+    if (acceptance) {
+      await page.locator('#wsDataset').selectOption(dataset.id);
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#addCalculator').click()]);
+      await chooser.setFiles(path.join(acceptance, '01_CoH3.zip'));
+      await page.waitForFunction(() => document.getElementById('solverMode').value === 'external:coh3_neutron');
+      assert.equal(await page.locator('#wsDataset').inputValue(),dataset.id);
+      await selector.selectOption('nrv_original');
+      assert.equal(await page.locator('#wsDataset').inputValue(),dataset.id);
+      await page.waitForFunction(n => document.querySelectorAll('#opticalCrossChart .chart-experimental-point').length===n,dataset.points.length);
+      const compared = page.waitForResponse(r => r.url().endsWith('/api/jobs') && r.request().method()==='POST');
+      await page.locator('.es-top-controls [onclick="runOMPWorkflow(false)"]').click();
+      const returned = await compared;
+      assert.ok(returned.ok(),await returned.text());
+      assert.equal(returned.request().postDataJSON().payload.dataset_id,dataset.id);
+      postExternalJob = (await returned.json()).id;
+      await page.waitForFunction(() => !state.opticalSubmitting && !state.activeOpticalJob);
+      const comparison = await (await page.request.get(`${base}/api/jobs/${postExternalJob}`)).json();
+      assert.equal(comparison.status,'completed',comparison.error);
+      assert.equal(comparison.result.dataset.id,dataset.id);
+      assert.equal(comparison.result.final_calculation.backend_id,'nrv_original');
+      await page.screenshot({path:path.join(acceptance,'T10-opticmod-return.png')});
+      await fs.writeFile(path.join(acceptance,'T10-opticmod-return.json'),JSON.stringify(comparison,null,2));
+    }
     assert.deepEqual(errors, []);
-    console.log(JSON.stringify({ job: job.id, fitJob: fitJob.id, adaptiveJob, aiAdaptiveJob, numerovJob, postArchiveJob,
+    console.log(JSON.stringify({ job: job.id, fitJob: fitJob.id, adaptiveJob, aiAdaptiveJob, numerovJob, postArchiveJob, postExternalJob,
       archive: archive.workflow_id, fitTrials: fit.fit.native_trials.length,
       points: result.series.total_mb_sr.length, pageErrors: errors }));
   } finally {

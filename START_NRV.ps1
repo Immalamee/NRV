@@ -294,7 +294,7 @@ Write-Host ''
 $serverArgs = @()
 if ($selected.PrefixArgs) { $serverArgs += $selected.PrefixArgs }
 $asgiApp = if ($isKiosk) { 'app.kiosk:app' } else { 'app.main:app' }
-$serverArgs += @('-m','uvicorn',$asgiApp,'--host','127.0.0.1','--port',[string]$port,'--timeout-graceful-shutdown','5')
+$serverArgs += @('-m','uvicorn',$asgiApp,'--no-proxy-headers','--host','127.0.0.1','--port',[string]$port,'--timeout-graceful-shutdown','5')
 
 $exitCode = 0
 try {

@@ -57,6 +57,36 @@ const I18N = {
     "view_global_omp": "View Global OMP",
     "compare_omp": "Compare OMP",
     "fit_engine": "Fitting module",
+    "external_calculators": "External calculators",
+    "calculator_add": "Add calculator",
+    "calculator_template": "ZIP template",
+    "calculator_choose": "Choose another ZIP",
+    "calculator_uploading": "Uploading ZIP…",
+    "calculator_checking": "Checking the package…",
+    "calculator_details": "Details",
+    "calculator_diagnostics": "Technical details",
+    "calculator_existing": "A different package with this ID is already installed",
+    "calculator_added": "Added",
+    "calculator_updated": "Updated",
+    "calculator_already_added": "Already added",
+    "calculator_attention": "Need attention",
+    "calculator_conflict": "Update available",
+    "calculator_rejected": "Could not add",
+    "calculator_update": "Update calculator",
+    "calculator_issue": "Could not add the calculator",
+    "calculator_local_only": "Only the local server operator can import calculators",
+    "calculator_runner": "Isolated calculator runner is unavailable",
+    "calculator_docker_missing": "Install Docker Desktop to run ZIP calculators",
+    "calculator_docker_stopped": "Open Docker Desktop, wait for it to start, and select the ZIP again",
+    "calculator_docker_image": "Docker could not prepare the runner. Check that Docker Desktop is running and try again",
+    "calculator_output": "Output descriptor is missing",
+    "calculator_input": "Input descriptor is missing",
+    "calculator_linux": "This worker needs a compatible Linux build",
+    "calculator_dependencies": "Missing worker dependencies",
+    "calculator_resource": "Missing package resource",
+    "calculator_archive": "Invalid or unsupported ZIP",
+    "calculator_network": "Could not upload the ZIP",
+    "calculator_result": "Calculated",
     "legacy_fit_steps": "Max steps",
     "legacy_fit_accuracy": "Accuracy",
     "legacy_fit_incompatible": "NRV Legacy requires NRV1 (OpticMod). Choose NRV1 or select NRV-AI.",
@@ -126,8 +156,6 @@ const I18N = {
     "superposition": "Superposition",
     "numerov": "Numerov",
     "fast_screening": "Fast screening",
-    "your_solver": "Your Solver",
-    "your_solver_status": "Coming soon",
     "workspace_fast_solver_replaced": "Fast screening was replaced with NRV1 for new manual calculations.",
     "woods_saxon": "Woods–Saxon",
     "component": "Component",
@@ -161,10 +189,9 @@ const I18N = {
     "absorption5": "Absorption 5",
     "no_trace": "No trace yet",
     "select_stage": "Select a stage.",
-    "create_example": "Create example",
+    "create_example": "Select example",
     "refresh": "Refresh",
-    "module_notice_before": "Trusted scientific executables are discovered from ",
-    "module_notice_after": ". Each run receives a separate input/output directory, no shell invocation, a time limit, and captured stdout/stderr. This is a bounded process contract, not a malware sandbox.",
+    "module_policy": "Local trusted modules only. To import a calculator, use Add calculator in Elastic scattering.",
     "none_lower": "none",
     "timeout_s": "Timeout, s",
     "run_executable": "Run executable",
@@ -324,6 +351,14 @@ const I18N = {
     "sigma_reaction": "σ reaction",
     "sigma_elastic": "σ elastic",
     "partial_waves": "Partial waves",
+    "elastic_polarization": "Polarization",
+    "optical_diagnostic_close": "Close",
+    "optical_diagnostic_download": "Download",
+    "optical_diagnostic_stage": "Potential",
+    "optical_diagnostic_before": "Before fit",
+    "optical_diagnostic_after": "After fit",
+    "optical_diagnostic_show": "Show wave",
+    "optical_diagnostic_add": "Add curve",
     "matrix_rank": "Jacobian rank",
     "condition_number": "Condition number",
     "aicc": "AICc",
@@ -412,7 +447,7 @@ const I18N = {
     "fit_policy": "Начните с небольшого набора параметров. Поле ограничения задаёт допустимое относительное изменение; значение 0 включает широкие физические границы.",
     "calculate_no_fit": "Рассчитать",
     "fit_selected": "Подогнать по параметрам",
-    "auto_workflow": "Сравнить OMP и подогнать",
+    "auto_workflow": "Сравнить потенциалы и подогнать",
     "agent_decisions": "Решения агента",
     "stage_inspector": "Просмотр этапа",
     "external_modules": "Внешние исполняемые модули",
@@ -455,8 +490,6 @@ const I18N = {
     "superposition": "Суперпозиция",
     "numerov": "Нумеров",
     "fast_screening": "Быстрый просмотр",
-    "your_solver": "Ваш решатель",
-    "your_solver_status": "Скоро",
     "workspace_fast_solver_replaced": "Для новых ручных расчётов вместо быстрого просмотра выбран NRV1.",
     "woods_saxon": "Вудс–Саксон",
     "component": "Компонента",
@@ -484,6 +517,36 @@ const I18N = {
     "fit_steps": "Шагов фитинга ≤",
     "fit_stop": "Остановка Δχ²/χ²",
     "fit_engine": "Модуль фитирования",
+    "external_calculators": "Внешние калькуляторы",
+    "calculator_add": "Добавить калькулятор",
+    "calculator_template": "Шаблон ZIP",
+    "calculator_choose": "Выбрать другой архив",
+    "calculator_uploading": "Загружаем архив…",
+    "calculator_checking": "Проверяем калькулятор…",
+    "calculator_details": "Подробнее",
+    "calculator_diagnostics": "Технические детали",
+    "calculator_existing": "Установлен другой пакет с таким идентификатором",
+    "calculator_added": "Добавлено",
+    "calculator_updated": "Обновлено",
+    "calculator_already_added": "Уже добавлено",
+    "calculator_attention": "Требуют внимания",
+    "calculator_conflict": "Доступно обновление",
+    "calculator_rejected": "Пакет отклонён",
+    "calculator_update": "Обновить калькулятор",
+    "calculator_issue": "Не удалось добавить калькулятор",
+    "calculator_local_only": "Установка доступна локальному оператору сервера",
+    "calculator_runner": "Изолированный исполнитель недоступен",
+    "calculator_docker_missing": "Для запуска калькуляторов нужен Docker Desktop",
+    "calculator_docker_stopped": "Откройте Docker Desktop, дождитесь запуска и выберите ZIP снова",
+    "calculator_docker_image": "Docker не подготовил исполнитель. Проверьте запуск Docker Desktop и попробуйте снова",
+    "calculator_output": "В архиве отсутствует описание выхода",
+    "calculator_input": "В архиве отсутствует описание входа",
+    "calculator_linux": "Для исполнителя нужна совместимая Linux-версия",
+    "calculator_dependencies": "На исполнителе отсутствуют зависимости",
+    "calculator_resource": "В архиве отсутствует необходимый ресурс",
+    "calculator_archive": "Повреждённый или неподдерживаемый ZIP",
+    "calculator_network": "Не удалось загрузить ZIP",
+    "calculator_result": "Расчёт",
     "legacy_fit_steps": "Макс. шагов",
     "legacy_fit_accuracy": "Точность",
     "legacy_fit_incompatible": "Для NRV Legacy выберите решатель NRV1 (OpticMod) или переключите модуль на NRV-AI.",
@@ -494,10 +557,9 @@ const I18N = {
     "absorption5": "Поглощение: 5",
     "no_trace": "Трассы пока нет",
     "select_stage": "Выберите этап.",
-    "create_example": "Создать пример",
+    "create_example": "Выбрать пример",
     "refresh": "Обновить",
-    "module_notice_before": "Доверенные научные исполняемые модули ищутся в ",
-    "module_notice_after": ". Каждый запуск получает отдельный каталог ввода/вывода, выполняется без shell, с ограничением времени и сбором stdout/stderr. Это контролируемый процессный контракт, а не защита от вредоносных программ.",
+    "module_policy": "Здесь запускаются доверенные модули. Для импорта используйте «Добавить калькулятор» в упругом рассеянии.",
     "none_lower": "нет",
     "timeout_s": "Тайм-аут, с",
     "run_executable": "Запустить модуль",
@@ -644,6 +706,14 @@ const I18N = {
     "sigma_reaction": "σ реакции",
     "sigma_elastic": "σ упругого рассеяния",
     "partial_waves": "Парциальные волны",
+    "elastic_polarization": "Поляризация",
+    "optical_diagnostic_close": "Закрыть",
+    "optical_diagnostic_download": "Скачать",
+    "optical_diagnostic_stage": "Потенциал",
+    "optical_diagnostic_before": "До подгонки",
+    "optical_diagnostic_after": "После подгонки",
+    "optical_diagnostic_show": "Показать волну",
+    "optical_diagnostic_add": "Добавить кривую",
     "matrix_rank": "Ранг якобиана",
     "condition_number": "Число обусловленности",
     "aicc": "AICc",
@@ -682,7 +752,7 @@ Object.assign(I18N.en, {
   quality_high:"high", quality_medium:"medium", quality_low:"low",
   quality_points:"points", quality_uncertainties:"experimental uncertainties", quality_experimental:"experimental provenance", quality_source:"traceable source",
   dataset_not_compatible:"The current dataset does not match the current projectile, target or energy.",
-  calculation_dataset:"Calculation dataset", no_fit_data:"No compatible experimental dataset is selected; fitting is disabled until a dataset is chosen.",
+  calculation_dataset:"Calculation dataset", clear_calculation_dataset:"Clear", no_fit_data:"Select a compatible dataset for fitting.",
   auto_integration_grid:"Auto integration grid", integration_manual:"Manual integration grid",
   fit_policy:"The automatic protocol follows geometry → amplitudes → diffuseness. Theory and experiment are compared only in canonical physical units; parameter-drift limiting remains an explicit researcher option.",
   limit_parameter_drift:"Limit parameter drift",
@@ -712,7 +782,7 @@ Object.assign(I18N.ru, {
   quality_high:"высокое", quality_medium:"среднее", quality_low:"низкое",
   quality_points:"точек", quality_uncertainties:"экспериментальные погрешности", quality_experimental:"экспериментальное происхождение", quality_source:"трассируемый источник",
   dataset_not_compatible:"Текущий набор не соответствует выбранным частице, мишени или энергии.",
-  calculation_dataset:"Набор для расчёта", no_fit_data:"Совместимый экспериментальный набор не выбран; фитинг отключён до выбора данных.",
+  calculation_dataset:"Набор для расчёта", clear_calculation_dataset:"Сброс", no_fit_data:"Выберите набор данных для подгонки.",
   auto_integration_grid:"Автонастройка сетки", integration_manual:"Ручная сетка интегрирования",
   fit_policy:"Автоматический протокол идёт по схеме: геометрия → амплитуды → диффузность. Теория и эксперимент сравниваются только в канонических физических единицах; ограничение дрейфа задаётся исследователем отдельно.",
   limit_parameter_drift:"Ограничивать изменение параметров",
@@ -783,6 +853,7 @@ document.querySelectorAll("#tabs button").forEach(btn=>btn.addEventListener("cli
 const tr = key => I18N[state.lang]?.[key] || I18N.en?.[key] || key;
 function applyTranslations(){
   document.documentElement.lang=state.lang;
+  if($("externalCalculatorGroup"))$("externalCalculatorGroup").label=tr("external_calculators");
   $("langBtn").textContent=state.lang==="en"?"RU":"EN";
   document.querySelectorAll("[data-i18n]").forEach(el=>{const text=tr(el.dataset.i18n);if(text!==undefined)el.textContent=text});
   document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{el.placeholder=tr(el.dataset.i18nPlaceholder)});
@@ -854,15 +925,20 @@ function consumeWorkflow(workflow){
     $("wsTarget").value=input.target;
     $("wsEnergy").value=input.energy_mev;
     $("wsEnergyFrame").value=input.energy_frame;
-    setCurrentDatasetLocal(dataset,{renderCharts:false,preview:false});
-    applyOpticalPayloadToCalculator({...input,...workflow.final_parameters},{preview:false});
+    if(!val("wsDataset")&&dataset)setCurrentDatasetLocal(dataset,{renderCharts:false,preview:false});
+    else renderCurrentDatasetState();
+    if(!calc.external_result||selectedCalculator()?.id!==input.external_calculator?.calculator_id){
+      applyOpticalPayloadToCalculator({...input,...workflow.final_parameters},{preview:false});
+    }
     updateElasticContext();
   }else if(dataset)setCurrentDatasetLocal(dataset,{syncSystem:true,renderCharts:false});
-  if(calc){state.opticalResult=calc;renderOpticalResult(calc);}
   const baselineTrials=workflow.screening||workflow.result?.intermediate_results?.baseline_trials||workflow.artifacts?.baseline?.screening||[];
   const fitTrials=workflow.fit_trials||workflow.result?.intermediate_results?.fit_trials||workflow.artifacts?.fit?.trials||[];
-  state.autofitTrials=[...baselineTrials.map(x=>({...x,trial_kind:"baseline"})),...fitTrials.map(x=>({...x,trial_kind:"fit"}))];
-  if($("opticalSummary")){const choice=workflow.final_choice||{};const solverLabel=calc?opticalSolverLabel(calc):"";$("opticalSummary").innerHTML=`<b>${esc(choice.candidate_id||workflow.status||"")}</b>${solverLabel?`<p>${esc(tr("solver"))}: ${esc(solverLabel)}</p>`:""}<p>${esc(localizedText(choice.reason||""))}</p><p>${fitTrials.length} ${esc(tr("fitting_trials"))}; ${esc(tr("accepted"))}=${Boolean(workflow.accepted_fit||workflow.artifacts?.fit?.accepted)}</p>`;}
+  const trials=[...baselineTrials.map(x=>({...x,trial_kind:"baseline"})),...fitTrials.map(x=>({...x,trial_kind:"fit"}))];
+  state.ompComparisonRun={result:calc,trials,baseline:state.trace.find(node=>node.id==="baseline")};
+  if(calc){state.opticalResult=calc;renderOpticalResult(calc);}
+  else state.autofitTrials=trials;
+  if(calc?.external_analysis)renderExternalTrials(workflow);
 }
 function solverRunCalculation(run){return run?.optical_model||workflowCalc(run?.optical_workflow)||workflowCalc(run);}
 function solverDiagnostic(comparison,mode){return comparison?.decision?.diagnostics?.[mode]||comparison?.diagnostics?.[mode]||{};}
@@ -892,12 +968,316 @@ function renderSolverComparison(comparison){
   if($("solverSelectedBadge"))$("solverSelectedBadge").textContent=`${tr("solver_selected")}: ${selected}`;
   if($("solverDecisionText"))$("solverDecisionText").innerHTML=`<b>${esc(selected)}</b><br>${esc(localizedText(comparison.decision?.summary||""))}`;
 }
+const calculatorProfiles=new Map();
+
+function selectedCalculator(){
+  return calculatorProfiles.get(val("solverMode"));
+}
+
+async function loadCalculatorProfiles(){
+  const solver=$("solverMode"), value=solver.value;
+  const {items}=await api("/optical/calculators");
+  let group=$("externalCalculatorGroup");
+  if(!group){
+    group=document.createElement("optgroup");
+    group.id="externalCalculatorGroup";
+  }
+  group.label=tr("external_calculators");
+  group.replaceChildren();
+  calculatorProfiles.clear();
+  for(const profile of items){
+    const key="external:"+profile.id;
+    calculatorProfiles.set(key,profile);
+    group.append(new Option(profile.label,key));
+  }
+  if(items.length)solver.append(group);
+  else group.remove();
+  solver.value=manualSolverMode(value);
+}
+
+function sendCalculatorZip(file,replace,onChecking){
+  return new Promise((resolve,reject)=>{
+    const query=new URLSearchParams({filename:file.name});
+    if(replace)query.append("replace",replace);
+    const xhr=new XMLHttpRequest();
+    xhr.open("POST",API+"/optical/calculators/import?"+query);
+    xhr.responseType="json";
+    xhr.timeout=300000;
+    xhr.setRequestHeader("Content-Type","application/zip");
+    xhr.upload.addEventListener("load",onChecking);
+    xhr.addEventListener("load",()=>{
+      if(xhr.status>=200&&xhr.status<300)resolve(xhr.response);
+      else reject(new Error(typeof xhr.response?.detail==="string"?xhr.response.detail:tr("calculator_issue")));
+    });
+    for(const event of ["error","timeout","abort"]){
+      xhr.addEventListener(event,()=>reject(new Error(tr("calculator_network"))));
+    }
+    xhr.send(file);
+  });
+}
+
+function calculatorImportReason(reason){
+  const database=reason.match(/^(.+?) (\S+) database absent$/i);
+  if(database)return alphaText(`Для ${database[1]} нужна база ${database[2]}`,reason);
+  const dependency=reason.match(/^Missing worker Python packages: (.+)/);
+  if(dependency)return `${tr("calculator_dependencies")}: ${dependency[1]}`;
+  const messages=[
+    [/local server operator/i,"local_only"],[/Docker Desktop is missing/i,"docker_missing"],
+    [/Docker Desktop must be running/i,"docker_stopped"],[/Docker Desktop could not prepare/i,"docker_image"],
+    [/isolated calculator runner|isolated runner/i,"runner"],
+    [/missing output descriptor/i,"output"],[/missing input descriptor/i,"input"],
+    [/needs a Linux version|requires a Linux/i,"linux"],[/missing worker Python packages/i,"dependencies"],
+    [/missing package resource|database absent/i,"resource"],[/invalid or unsupported ZIP/i,"archive"],[/different package with this ID/i,"existing"]
+  ];
+  const matched=messages.find(([pattern])=>pattern.test(reason));
+  return matched?tr("calculator_"+matched[1]):reason;
+}
+
+function reportCalculatorImport(items,file){
+  const details=$("calculatorImportDetails"), list=$("calculatorImportReport");
+  list.replaceChildren();
+  for(const item of items){
+    const line=document.createElement("li"), name=item.label||item.file;
+    line.textContent=`${name}: ${tr("calculator_"+item.status)}`;
+    if(item.reason){
+      const reason=document.createElement("div");
+      reason.textContent=calculatorImportReason(item.reason);
+      line.append(reason);
+      if(reason.textContent!==item.reason){
+        const diagnostic=document.createElement("details"), summary=document.createElement("summary");
+        summary.textContent=tr("calculator_diagnostics");
+        diagnostic.append(summary,item.reason);
+        line.append(diagnostic);
+      }
+    }
+    if(item.readiness?.manual_fields?.length){
+      const manual=document.createElement("div");
+      manual.textContent=alphaText("Ручной режим. Источники не заданы для ","Manual mode. No sources for ")+
+        item.readiness.manual_fields.join(", ")+". options.<name>.default, agent.sources, agent.fixed, agent.starts";
+      line.append(manual);
+    }
+    if(item.approval){
+      const update=document.createElement("button");
+      update.className="small";
+      update.type="button";
+      update.textContent=tr("calculator_update");
+      update.setAttribute("aria-label",`${update.textContent} ${name}`);
+      update.addEventListener("click",()=>importCalculatorZip(file,item.approval));
+      line.append(update);
+    }
+    list.append(line);
+  }
+  details.hidden=!items.length;
+}
+
+async function importCalculatorZip(file,replace){
+  const button=$("addCalculator"), status=$("calculatorImportStatus"), solver=$("solverMode");
+  if(button.disabled)return;
+  button.disabled=true;
+  const setStatus=(text,showName=false)=>{status.textContent=showName?`${file.name}: ${text}`:text;};
+  $("calculatorImportDetails").open=false;
+  $("calculatorImportDetails").hidden=true;
+  setStatus(tr("calculator_uploading"),true);
+  let retry=false;
+  try{
+    const report=await sendCalculatorZip(file,replace,()=>setStatus(tr("calculator_checking"),true));
+    const installed=report.items.filter(item=>["added","updated","already_added"].includes(item.status));
+    const affected=report.items.length-installed.length;
+    const previous=selectedCalculator(), selection=previous?.id;
+    const saved=previous?calculatorPayload(previous,false).external_calculator:null;
+    if(installed.length)await loadCalculatorProfiles();
+    if(installed.length===1&&report.items.length===1){
+      const item=installed[0],value="external:"+item.id;
+      if(solver.value!==value&&calculatorProfiles.has(value)){
+        solver.value=value;
+        solver.dispatchEvent(new Event("change",{bubbles:true}));
+      }
+    }
+    if(previous&&selectedCalculator()?.id===selection&&installed.some(item=>item.id===selection&&item.status==="updated")){
+      if(state.opticalSubmitting)state.pendingCalculatorFields={selection,saved};
+      else renderCalculatorFields(saved);
+    }
+    if(!report.bundle){
+      const item=report.items[0];
+      const label=`${tr("calculator_"+item.status)} «${item.label}»`;
+      setStatus(item.reason?calculatorImportReason(item.reason):item.readiness?.manual_fields?.length
+        ?label+". "+alphaText("Ручной режим","Manual mode"):label,Boolean(item.reason));
+    }else{
+      const changed=installed.filter(item=>item.status!=="already_added").length;
+      const counts=[`${tr("calculator_added")}: ${changed}`,`${tr("calculator_attention")}: ${affected}`];
+      if(installed.length>changed)counts.push(`${tr("calculator_already_added")}: ${installed.length-changed}`);
+      setStatus(counts.join(". "));
+    }
+    reportCalculatorImport(report.items,file);
+    retry=affected>0;
+    if(retry&&!report.bundle)$("calculatorImportDetails").open=true;
+  }catch(error){
+    setStatus(calculatorImportReason(error.message),true);
+    reportCalculatorImport([{file:file.name,status:"rejected",reason:error.message}],file);
+    retry=true;
+  }finally{
+    button.disabled=false;
+    button.dataset.i18n=retry?"calculator_choose":"calculator_add";
+    button.textContent=tr(button.dataset.i18n);
+  }
+}
+
+function bindCalculatorImport(){
+  const input=$("calculatorZip");
+  $("addCalculator").addEventListener("click",()=>input.click());
+  input.addEventListener("change",()=>{
+    const file=input.files[0];
+    input.value="";
+    if(file)importCalculatorZip(file);
+  });
+}
+
+function calculatorField(id,spec,current){
+  const label=document.createElement("label");
+  label.className="es-field";
+  const caption=document.createElement("span");
+  if(spec.i18n){
+    const translated=document.createElement("span");
+    translated.dataset.i18n=spec.i18n;
+    translated.textContent=spec.label;
+    caption.append(translated,", "+spec.unit);
+  }else{
+    caption.textContent=[spec.label,spec.unit].filter(Boolean).join(", ");
+  }
+  const choices=spec.choices||(spec.type==="boolean"?[true,false]:null);
+  const control=document.createElement(choices?"select":"input");
+  control.id=id;
+  control.required=spec.required;
+  if(spec.description)label.title=spec.description;
+  if(choices){
+    control.append(new Option("",""));
+    for(const value of choices){
+      const text=typeof value==="boolean"?tr(value?"yes":"no"):String(value);
+      control.append(new Option(text,JSON.stringify(value)));
+    }
+    control.value=current===undefined?"":JSON.stringify(current);
+  }else{
+    control.type=spec.type==="string"?"text":"number";
+    if(control.type==="number"){
+      control.step=spec.type==="integer"?"1":"any";
+      if(spec.min!==undefined)control.min=spec.min;
+      if(spec.max!==undefined)control.max=spec.max;
+    }
+    control.value=current??"";
+  }
+  label.append(caption,control);
+  return label;
+}
+
+function renderCalculatorFields(saved){
+  const panel=$("calculatorFields");
+  if(!panel)return;
+  const profile=selectedCalculator();
+  $("optical").classList.toggle("external-calculator",Boolean(profile));
+  panel.replaceChildren();
+  if(profile){
+    const details=document.createElement("details");
+    const summary=document.createElement("summary");
+    summary.textContent=alphaText("Параметры решателя","Solver parameters");
+    details.append(summary);
+    const fields=document.createElement("div");
+    fields.className="calculator-option-grid";
+    details.append(fields);
+    panel.append(details);
+    details.open=Boolean(saved)&&Object.keys(saved.options||{}).length>0;
+    const status=document.createElement("div");
+    status.className="calculator-readiness";
+    status.id="calculatorReadiness";
+    status.setAttribute("role","status");
+    panel.prepend(status);
+    for(const [name,spec] of Object.entries(profile.options)){
+      const field=calculatorField("calculator-option-"+name,spec,saved?.options?.[name]??spec.default);
+      const control=field.querySelector("input,select");
+      if(Object.hasOwn(saved?.options||{},name))control.dataset.explicit="true";
+      control.addEventListener("input",()=>{control.dataset.explicit="true";});
+      control.addEventListener("change",()=>{control.dataset.explicit="true";});
+      fields.append(field);
+    }
+    if(profile.grid?.editable){
+      for(const [name,key] of [["start","initial_angle"],["stop","maximum_angle"],["step","angle_step"]]){
+        fields.append(calculatorField("calculator-angle-"+name,{
+          label:tr(key),i18n:key,unit:"° (CM)",type:"number",required:true,min:0,max:180
+        },saved?.angles_cm_deg?.[name]??profile.grid.default[name]));
+      }
+    }
+    details.hidden=!fields.childElementCount;
+  }
+  panel.hidden=!panel.childElementCount;
+  scheduleCalculatorReadiness();
+}
+
+function calculatorPayload(profile,fit){
+  const options={};
+  for(const [name,spec] of Object.entries(profile.options)){
+    const field=$("calculator-option-"+name);
+    if(!field||!field.dataset.explicit||field.value===""&&(field.tagName==="SELECT"||spec.type!=="string"))continue;
+    options[name]=field.tagName==="SELECT"?JSON.parse(field.value)
+      :spec.type==="string"?field.value:field.valueAsNumber;
+  }
+  const external_calculator={calculator_id:profile.id,options};
+  if(profile.grid?.editable){
+    const grid=["start","stop","step"].map(name=>[name,$("calculator-angle-"+name).valueAsNumber]);
+    external_calculator.angles_cm_deg=Object.fromEntries(grid);
+  }
+  return {projectile:val("wsProjectile"),target:val("wsTarget"),energy_mev:num("wsEnergy"),
+    energy_frame:val("wsEnergyFrame"),dataset_frame_id:val("wsDataset")||null,external_calculator,fit};
+}
+
+function calculatorTask(profile){
+  const {projectile,target,energy_mev,energy_frame,dataset_frame_id,external_calculator}=calculatorPayload(profile,false);
+  return {projectile,target,energy_mev,energy_frame,dataset_id:dataset_frame_id,external_calculator,candidate_limit:8};
+}
+
+function scheduleCalculatorReadiness(){
+  clearTimeout(state.calculatorReadinessTimer);
+  const ticket=(state.calculatorReadinessTicket||0)+1;
+  state.calculatorReadinessTicket=ticket;
+  state.calculatorReadiness=null;
+  const profile=selectedCalculator(), status=$("calculatorReadiness");
+  if(!profile||!status)return;
+  status.textContent=tr("checking");
+  state.calculatorReadinessTimer=setTimeout(async()=>{
+    const task=calculatorTask(profile);
+    let readiness;
+    try{
+      readiness=await api("/optical/calculators/readiness",{method:"POST",body:JSON.stringify(task)});
+    }catch(error){
+      readiness={compare:false,fit:false,compare_reason:error.message};
+    }
+    if(ticket!==state.calculatorReadinessTicket)return;
+    state.calculatorReadiness=readiness;
+    status.replaceChildren();
+    const row=(name,detail)=>{
+      const line=document.createElement("p");
+      line.textContent=[name,detail].filter(Boolean).join(". ");
+      status.append(line);
+    };
+    if(!readiness.compare){
+      row(alphaText("Подготовка расчёта недоступна","Cannot prepare a calculation"),readiness.compare_reason);
+    }else{
+      row(readiness.candidate_count===1?alphaText("Доступна одна кривая","One curve available"):
+        alphaText(`Кандидатов для сравнения: ${readiness.candidate_count}`,`${readiness.candidate_count} candidates for comparison`));
+      if(!readiness.single)row(alphaText("Одиночный расчёт из формы","Single calculation from the form"),readiness.single_reason);
+      row(readiness.fit?alphaText("Числовой фит доступен","Numerical fit available"):
+        alphaText("Числовой фит недоступен","Numerical fit unavailable"),readiness.fit_reason);
+      if(readiness.experiment_reason&&readiness.experiment_reason!==readiness.fit_reason)row("",readiness.experiment_reason);
+    }
+    updateScientificFitAvailability();
+  },150);
+}
+
 function manualSolverMode(value){
   const options=$("solverMode")?.options;
   return options && [...options].some(option=>option.value===value) ? value : "nrv_original";
 }
 function opticalSolverLabel(result){
   const mode=result.input?.solver_mode;
+  if(result.external_result)return result.external_result.label;
   if(result.solver_meta?.backend_id==="nrv_original"||mode==="nrv_original")return "NRV1 (OpticMod)";
   if(result.solver_meta?.solver==="fast_surrogate"||mode==="fast")return tr("fast_screening");
   if(mode==="numerov")return tr("numerov");
@@ -905,7 +1285,8 @@ function opticalSolverLabel(result){
 }
 async function init(){
   initMainHub();
-  applyTranslations();renderFitChecks();bindFormState();bindChartExpansion();initNuclideBrowser();
+  applyTranslations();renderFitChecks();bindFormState();bindChartExpansion();initNuclideBrowser();bindCalculatorImport();
+  let savedExternalSolver;
   for(const id of ["solverMode","fitEngine"]){
     const control=$(id);
     if(!control)continue;
@@ -913,13 +1294,31 @@ async function init(){
       const saved=localStorage.getItem("nrv.solver."+id);
       if(id==="solverMode"){
         control.value=manualSolverMode(saved);
-        if(saved&&saved!==control.value)localStorage.setItem("nrv.solver."+id,control.value);
+        if(saved?.startsWith("external:"))savedExternalSolver=saved;
+        else if(saved&&saved!==control.value)localStorage.setItem("nrv.solver."+id,control.value);
       }else if([...control.options].some(option=>option.value===saved))control.value=saved;
       control.addEventListener("change",()=>localStorage.setItem("nrv.solver."+id,control.value));
     }catch(_){}
   }
+  $("solverMode")?.addEventListener("change",()=>{
+    const wasExternal=$("optical").classList.contains("external-calculator");
+    renderCalculatorFields();
+    if(wasExternal||selectedCalculator()){
+      state.opticalResult=null;
+      $("opticalSummary").replaceChildren();
+      $("legacyResultTable")?.replaceChildren();
+      $("opticalStale")?.remove();
+      renderSelectedDatasetCharts(datasetById(val("wsDataset")));
+    }
+    schedulePotentialPreview();
+  });
   ["wsProjectile","wsTarget","wsEnergy","wsEnergyFrame"].forEach(id=>$(id)?.addEventListener("change",handleWorkspaceIdentityChange));
   $("wsDataset")?.addEventListener("change",handleDatasetSelectorChange);
+  for(const name of ["input","change"])$("optical")?.addEventListener(name,event=>{
+    if(event.target.matches("#wsProjectile,#wsTarget,#wsEnergy,#wsEnergyFrame,#wsDataset,#calculatorFields input,#calculatorFields select")){
+      scheduleCalculatorReadiness();
+    }
+  });
   ["rmax","radialStep","lmax"].forEach(id=>$(id)?.addEventListener("input",()=>{if($("autoIntegrationGrid"))$("autoIntegrationGrid").checked=false;}));
   ["angleMin","angleMax","angleStep"].forEach(id=>$(id)?.addEventListener("input",()=>{if($("autoIntegrationGrid"))$("autoIntegrationGrid").checked=false;}));
   $("autoIntegrationGrid")?.addEventListener("change",()=>{if($("autoIntegrationGrid").checked)applyAutoAngularWindow({quiet:false});});
@@ -928,6 +1327,15 @@ async function init(){
   try{const h=await api("/health");state.healthVersion=h.release_version||h.version;const shortVersion=String(state.healthVersion||"").match(/\d+\.\d+\.\d+(?:\.\d+)?/)?.[0]||String(state.healthVersion||"");$("health").textContent=`v${shortVersion}`;$("health").title=`${state.healthVersion} · ${tr("online")}`;$("health").style.background="rgba(177,183,171,.35)";}catch(e){$("health").textContent=tr("offline");}
   await refreshDatasetSelector();
   try{const sample=await api("/sample");applySampleProfile(sample.profile,false);}catch{}
+  try{
+    await loadCalculatorProfiles();
+    if(calculatorProfiles.has(savedExternalSolver)){
+      $("solverMode").value=savedExternalSolver;
+      renderCalculatorFields();
+    }
+  }catch(error){toast(error.message);}
+  await restoreOpticalWorkspace();
+  scheduleCalculatorReadiness();
   renderCurrentDatasetState();updateGeometryReadout();loadModules();updateWorkflowStatus(null);$("interventionJson")?.addEventListener("input",()=>$("interventionJson").dataset.touched="1");schedulePotentialPreview(0);
 }
 
@@ -991,13 +1399,29 @@ function renderCurrentDatasetState(){
   $("sidebarDataset").textContent=`${d.id} · Q ${q.score}/100`;
 }
 function renderSelectedDatasetCharts(d){
-  if(!d){drawCrossSection("opticalCrossChart",[],[],[],[],[],{experimentOnly:true});return;}
-  const points=d.points||[],angles=points.map(p=>Number(p.angle_deg??p.angle)),values=points.map(p=>Number(p.value??p.data)),errors=points.map(pointUncertainty);
-  const options={experimentOnly:true,yLabel:String(d.observable||"").includes("rutherford")?"σ/σR":String(d.observable||"").includes("mott")?"σ/σM":String(d.observable||"").includes("ratio")?"ratio":"dσ/dΩ, mb/sr",experimentalAngles:angles};
-  drawCrossSection("opticalCrossChart",angles,values,errors,[],[],options);
-  $("chiBadge").textContent="χ² —";$("fitBadge").textContent=tr("no_fit");$("opticalSummary").innerHTML=`<div class="notice">${esc(tr("dataset_selected"))}: ${esc(d.title||d.id)}</div>`;
-  if($("parameterComparison"))$("parameterComparison").innerHTML="";if($("legacyResultTable"))$("legacyResultTable").innerHTML="";
+  $("opticalResultView")?.remove();
+  $("externalExperimentPanel")?.remove();
+  state.ompComparisonResult=null;
+  $("ompCurvesButton").hidden=true;
+  $("chiBadge").textContent="χ² —";
+  $("fitBadge").textContent=tr("no_fit");
+  $("opticalSummary").innerHTML=d?`<div class="notice">${esc(tr("dataset_selected"))}: ${esc(d.title||d.id)}</div>`:"";
+  $("parameterComparison").innerHTML="";
+  $("legacyResultTable").innerHTML="";
+  drawExperimentOnly("opticalCrossChart",d);
 }
+
+function drawExperimentOnly(chartId,dataset){
+  const points=dataset?.points||[], angles=points.map(point=>Number(point.angle_deg??point.angle));
+  const values=points.map(point=>Number(point.value??point.data)), errors=points.map(pointUncertainty);
+  const observable=dataset?.observable||"";
+  const yLabel=observable.includes("rutherford")?"σ/σR":observable.includes("mott")?"σ/σM":
+    observable.includes("ratio")?"ratio":`dσ/dΩ, ${dataset?.y_unit||"?"}`;
+  drawCrossSection(chartId,angles,values,errors,[],[],{experimentOnly:true,yLabel,experimentalAngles:angles,
+    xLabel:`θ (${String(dataset?.angle_frame||"?").toUpperCase()}), ${dataset?.x_unit||"deg"}`,
+    angleUnit:dataset?.x_unit});
+}
+
 function setCurrentDatasetLocal(d,{syncSystem=false,renderCharts=true,preview=true}={}){
   state.currentDataset=d||null;
   if(d){ensureDatasetOption(d);$("wsDataset").value=d.id||"";if(syncSystem){$("wsProjectile").value=particleText(d.projectile)||val("wsProjectile");$("wsTarget").value=particleText(d.target)||val("wsTarget");if(Number.isFinite(Number(d.energy_mev)))$("wsEnergy").value=d.energy_mev;if(d.energy_frame)$("wsEnergyFrame").value=d.energy_frame;}state.currentExperiment=d;}
@@ -1005,21 +1429,38 @@ function setCurrentDatasetLocal(d,{syncSystem=false,renderCharts=true,preview=tr
   syncWorkspaceFields();renderCurrentDatasetState();applyAutoAngularWindow();
   if(renderCharts){state.opticalResult=null;renderSolverComparison(null);renderSelectedDatasetCharts(d);}
   if(preview){state.potentialChartMode="preview";schedulePotentialPreview();}
+  if(selectedCalculator())scheduleCalculatorReadiness();
 }
 function clearWorkspaceDataset(){
-  const selector=$("wsDataset");
-  if(selector)selector.value="";
-  state.currentDataset=null;
-  renderCurrentDatasetState();
+  setCurrentDatasetLocal(null);
   applyWorkspace({quiet:true});
 }
 async function applyWorkspace({quiet=false}={}){
   try{
     const selected=datasetById(val("wsDataset"));
-    if(selected&&!datasetCompatibleWithWorkspace(selected)){setCurrentDatasetLocal(null);if(!quiet)toast(tr("dataset_not_compatible"));}
-    else if(selected)state.currentDataset=selected;
-    const ws=workspace();await api("/workspace",{method:"PUT",body:JSON.stringify(ws)});syncWorkspaceFields();renderCurrentDatasetState();updateElasticContext();if($("workspaceHint"))$("workspaceHint").textContent=`${ws.projectile} + ${ws.target} @ ${ws.energy_mev} MeV (${ws.energy_frame})`;if(!quiet)toast(tr("workspace_updated"));
+    if(selected)state.currentDataset=selected;
+    const ws=workspace();
+    try{localStorage.setItem("nrv.optical.workspace",JSON.stringify(ws));}catch{}
+    await api("/workspace",{method:"PUT",body:JSON.stringify(ws)});syncWorkspaceFields();renderCurrentDatasetState();updateElasticContext();if($("workspaceHint"))$("workspaceHint").textContent=`${ws.projectile} + ${ws.target} @ ${ws.energy_mev} MeV (${ws.energy_frame})`;if(!quiet)toast(tr("workspace_updated"));
   }catch(e){toast(e.message)}
+}
+async function restoreOpticalWorkspace(){
+  try{
+    const local=JSON.parse(localStorage.getItem("nrv.optical.workspace")||"null");
+    const saved=local||await api("/workspace");
+    if(!local&&!saved?.dataset_frame_id)return;
+    for(const [field,key] of [["wsProjectile","projectile"],["wsTarget","target"],["wsEnergy","energy_mev"],["wsEnergyFrame","energy_frame"]]){
+      if(saved[key]!=null)$(field).value=saved[key];
+    }
+    const selected=datasetById(saved.dataset_frame_id);
+    setCurrentDatasetLocal(selected,{preview:false});
+    if(!selected&&saved.dataset_frame_id){
+      const option=new Option(saved.dataset_frame_id,saved.dataset_frame_id);
+      $("wsDataset").append(option);
+      $("wsDataset").value=saved.dataset_frame_id;
+      $("opticalSummary").textContent=alphaText("Сохранённая серия недоступна","The saved experiment is unavailable");
+    }
+  }catch(error){toast(error.message);}
 }
 async function refreshDatasetSelector(){
   try{
@@ -1032,12 +1473,14 @@ async function refreshDatasetSelector(){
 }
 async function handleDatasetSelectorChange(){
   const d=datasetById(val("wsDataset"));
-  if(!d){state.currentDataset=null;renderCurrentDatasetState();await applyWorkspace({quiet:true});return;}
+  if(!d){setCurrentDatasetLocal(null);await applyWorkspace({quiet:true});return;}
   setCurrentDatasetLocal(d,{syncSystem:true});await applyWorkspace({quiet:true});toast(tr("selected_for_calculation"));
 }
 async function handleWorkspaceIdentityChange(event){
   const d=datasetById(val("wsDataset"));
-  if(d&&!datasetCompatibleWithWorkspace(d)){setCurrentDatasetLocal(null);toast(tr("incompatible_dataset_cleared"));}
+  state.opticalResult=null;
+  renderSelectedDatasetCharts(d);
+  await applyWorkspace({quiet:true});
   syncWorkspaceFields();renderCurrentDatasetState();updateElasticContext();
   if(["wsProjectile","wsTarget"].includes(event?.target?.id))await refreshParticipantGeometry();
   else updateGeometryReadout();schedulePotentialPreview();
@@ -1052,12 +1495,18 @@ async function useExperimentSearchSystem(){
 }
 function applySampleProfile(profile, select=true){
   const ws=profile.workspace||{}, p=profile.optical_parameters||{};
+  const calculator=p.external_calculator?"external:"+p.external_calculator.calculator_id:null;
+  if(calculator&&!calculatorProfiles.has(calculator)){
+    throw new Error(alphaText("Калькулятор не зарегистрирован","Calculator is not registered"));
+  }
   $("wsProjectile").value=ws.projectile||"He-3";$("wsTarget").value=ws.target||"C-14";$("wsEnergy").value=ws.energy_mev||72;if($("wsEnergyFrame"))$("wsEnergyFrame").value=ws.energy_frame||p.energy_frame||"lab";
   const map={realForm:"real_form",imagForm:"imaginary_form",solverMode:"solver_mode",fitEngine:"fit_engine",legacyFitSteps:"legacy_fit_steps",legacyFitAccuracy:"legacy_fit_accuracy",v0:"v0",r0:"r0",a0:"a",surfaceV0:"surface_v0",surfaceW0:"surface_w0",surfaceRealR0:"surface_real_r0",surfaceRealA:"surface_real_a",surfaceImagR0:"surface_imag_r0",surfaceImagA:"surface_imag_a",w0:"w0",imagR0:"imag_r0",imagA:"imag_a",projectileRadiusR0:"projectile_radius_r0",targetRadiusR0:"target_radius_r0",coulombR0:"coulomb_r0",projectileSpin:"projectile_spin",soV0:"spin_orbit_v0",soW0:"spin_orbit_w0",soR0:"spin_orbit_real_r0",soA:"spin_orbit_real_a",rmax:"rmax",radialStep:"radial_step",lcut:"lcut",lmax:"lmax",angleMin:"output_angle_min_deg",angleMax:"output_angle_max_deg",angleStep:"output_angle_step_deg",fitSteps:"fit_max_nfev",fitStop:"fit_relative_tolerance",fitDrift:"fit_max_relative_change"};
   Object.entries(map).forEach(([id,key])=>{if(p[key]!==undefined&&$(id))$(id).value=id==="solverMode"?manualSolverMode(p[key]):p[key]??""});
   if(p.coulomb_r0===undefined&&(p.projectile_coulomb_r0!==undefined||p.target_coulomb_r0!==undefined)){
     const ap=massNumber(ws.projectile||val("wsProjectile")),at=massNumber(ws.target||val("wsTarget"));const cp=Number(p.projectile_coulomb_r0??p.target_coulomb_r0),ct=Number(p.target_coulomb_r0??p.projectile_coulomb_r0);if(Number.isFinite(ap)&&Number.isFinite(at)&&Number.isFinite(cp)&&Number.isFinite(ct))$("coulombR0").value=(cp*Math.cbrt(ap)+ct*Math.cbrt(at))/(Math.cbrt(ap)+Math.cbrt(at));
   }
+  if(calculator)$("solverMode").value=calculator;
+  renderCalculatorFields(p.external_calculator);
   syncWorkspaceFields();updateComponentStates();updateGeometryReadout();if(select&&ws.dataset_frame_id)$("wsDataset").value=ws.dataset_frame_id;renderCurrentDatasetState();applyAutoAngularWindow();schedulePotentialPreview();
 }
 async function loadSample(){try{const data=await api("/sample/load",{method:"POST",body:"{}"});await refreshDatasetSelector();applySampleProfile(data.profile,true);setCurrentDatasetLocal(data.dataset,{syncSystem:true});renderExperiment(data.dataset);await applyWorkspace({quiet:true});toast(tr("sample_loaded"));}catch(e){toast(e.message)}}
@@ -1237,6 +1686,11 @@ function potentialPreviewPayload(){
 function schedulePotentialPreview(delay=220){
   $("optical")?.dispatchEvent(new Event("optical-parameters-updated"));
   clearTimeout(potentialPreviewTimer);
+  if(selectedCalculator()){
+    state.potentialPreviewSequence++;
+    state.potentialPreviewController?.abort();
+    return;
+  }
   potentialPreviewTimer=setTimeout(()=>refreshPotentialPreview(),delay);
 }
 async function refreshPotentialPreview(){
@@ -1259,8 +1713,8 @@ function updateGeometryReadout(){
   const ap=massNumber(val("wsProjectile")),at=massNumber(val("wsTarget"));
   const pr=Number.isFinite(ap)?num("projectileRadiusR0")*Math.cbrt(ap):NaN;
   const tradius=Number.isFinite(at)?num("targetRadiusR0")*Math.cbrt(at):NaN;
-  if($("projectileRadiusR"))$("projectileRadiusR").value=Number.isFinite(pr)?fmt(pr):"—";
-  if($("targetRadiusR"))$("targetRadiusR").value=Number.isFinite(tradius)?fmt(tradius):"—";
+  if($("projectileRadiusR"))$("projectileRadiusR").value=Number.isFinite(pr)?opticalNumber(pr,3):"—";
+  if($("targetRadiusR"))$("targetRadiusR").value=Number.isFinite(tradius)?opticalNumber(tradius,3):"—";
 }
 function safeFilename(value){return String(value||"nrv-chart").trim().replace(/[^a-zA-Z0-9а-яА-ЯёЁ._-]+/g,"-").replace(/^-+|-+$/g,"")||"nrv-chart";}
 function chartTitle(id){
@@ -1281,17 +1735,19 @@ function showChartContextMenu(event,id){
 function downloadBlob(blob,filename){
   const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function exportActiveChartSvg(){
- const id=state.activeChartExportId,svg=$(id)?.querySelector('svg');hideChartContextMenu();if(!svg)return;
+function exportActiveChartSvg(id=state.activeChartExportId){
+ const svg=$(id)?.querySelector('svg');hideChartContextMenu();if(!svg)return;
  const copy=svg.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');
  downloadBlob(new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml;charset=utf-8'}),safeFilename(chartTitle(id))+'.svg');
 }
-function exportActiveChartPng(){
-  const id=state.activeChartExportId,root=$(id),svg=root?.querySelector("svg");hideChartContextMenu();if(!svg)return;
+function exportActiveChartPng(id=state.activeChartExportId){
+  const root=$(id),svg=root?.querySelector("svg");hideChartContextMenu();if(!svg)return;
   const clone=svg.cloneNode(true);clone.setAttribute("xmlns","http://www.w3.org/2000/svg");
   const box=svg.viewBox?.baseVal;const width=Math.max(640,Math.round(box?.width||root.clientWidth||640)),height=Math.max(400,Math.round(box?.height||root.clientHeight||400));
   const source=new XMLSerializer().serializeToString(clone);const image=new Image();
-  image.onload=()=>{const scale=2,canvas=document.createElement("canvas");canvas.width=width*scale;canvas.height=height*scale;const ctx=canvas.getContext("2d");ctx.scale(scale,scale);ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);ctx.drawImage(image,0,0,width,height);canvas.toBlob(blob=>{if(blob)downloadBlob(blob,`${safeFilename(chartExports.get(id)?.title||chartTitle(id))}.png`);},"image/png");URL.revokeObjectURL(image.src);};
+  const filename=safeFilename(chartExports.get(id)?.title||chartTitle(id))+".png";
+  image.onload=()=>{const scale=2,canvas=document.createElement("canvas");canvas.width=width*scale;canvas.height=height*scale;const ctx=canvas.getContext("2d");ctx.scale(scale,scale);ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);ctx.drawImage(image,0,0,width,height);canvas.toBlob(blob=>{if(blob)downloadBlob(blob,filename);},"image/png");URL.revokeObjectURL(image.src);};
+  image.onerror=()=>{URL.revokeObjectURL(image.src);toast(tr("no_chart_data"));};
   image.src=URL.createObjectURL(new Blob([source],{type:"image/svg+xml;charset=utf-8"}));
 }
 function encodeTableCell(value,delimiter){const text=value===null||value===undefined?"":String(value);return delimiter===","?`"${text.replace(/"/g,'""')}"`:text.replace(/[\t\r\n]+/g," ");}
@@ -1309,7 +1765,7 @@ function downloadCrossSectionData(id){
 }
 function bindChartExpansion(){
   document.querySelectorAll(".chart").forEach(chart=>{
-    if(chart.id==="chartModalContent"||chart.dataset.zoomBound)return;chart.dataset.zoomBound="1";chart.title=`${tr("chart_click_hint")}. ${tr("chart_right_click_hint")}`;
+    if(chart.id==="chartModalContent"||chart.id==="opticalDiagnosticChart"||chart.dataset.zoomBound)return;chart.dataset.zoomBound="1";chart.title=`${tr("chart_click_hint")}. ${tr("chart_right_click_hint")}`;
     chart.addEventListener("click",()=>{if(!chart.innerHTML.trim())return;const panel=chart.closest("article,.panel,.omp-detail-column");const heading=chartTitle(chart.id);const modalChart=$("chartModalContent");$("chartModalTitle").textContent=heading;modalChart.dataset.exportTitle=heading;modalChart.className=`chart enlarged${chart.classList.contains("potential-chart")?" potential-chart":""}`;modalChart.innerHTML="";$("chartModal").classList.remove("hidden");requestAnimationFrame(()=>{const renderer=chartRenderers.get(chart.id);if(renderer)renderer("chartModalContent");else{modalChart.innerHTML=chart.innerHTML;const original=chartExports.get(chart.id);if(original)registerChartExport("chartModalContent",{...original,title:heading});}});});
     chart.addEventListener("contextmenu",event=>{event.preventDefault();event.stopPropagation();showChartContextMenu(event,chart.id);});
   });
@@ -1361,6 +1817,8 @@ function fittingPreferences(){
 }
 function fittingEngineName(engine){return engine==="nrv_legacy"?"NRV Legacy":"NRV-AI";}
 function opticalPayload(fit=false){
+  const calculator=selectedCalculator();
+  if(calculator)return calculatorPayload(calculator,fit);
   if($("autoIntegrationGrid")?.checked)applyAutoAngularWindow();
   const ds=selectedDatasetForCalculation(),angleWindow=selectedAngleWindow();
   return {
@@ -1398,7 +1856,50 @@ async function runManualCalculationJob(payload){
     await cancelOpticalJob();throw new Error('Calculation timed out.');
   }finally{if(state.activeOpticalJob===submitted.id)state.activeOpticalJob=null;}
 }
-async function runOptical(fit){if(state.opticalSubmitting||state.managedAgentSubmitting||state.activeOpticalJob)return;state.opticalSubmitting=true;updateScientificFitAvailability();try{const payload=opticalPayload(fit);const revision=state.opticalInputRevision||0,snapshot=opticalInputSnapshot();updateAgentProgress({status:"running",current_stage:fit?"fit":"baseline"});if(fit&&!payload.dataset_frame_id){$("opticalSummary").innerHTML=`<div class="notice">${esc(tr("no_fit_data"))}</div>`;toast(tr("no_fit_data"));updateAgentProgress({status:"idle"});return;}$("opticalSummary").textContent=tr("calculating");try{const result=await runManualCalculationJob(payload);if(revision!==(state.opticalInputRevision||0)||snapshot!==opticalInputSnapshot()){updateAgentProgress({status:"idle"});return;}state.opticalResult=result;state.potentialChartMode="result";renderOpticalResult(result);state.trace=[...(state.trace||[]),{id:fit?"manual_fit":"manual_baseline",title:fit?tr("manual_fit"):tr("manual_baseline"),status:"done",decision:fit?result.fit?.quality_decision?.reason||result.fit?.message:tr("calculated_current"),inputs:result.input,output_summary:{quality_before:result.quality_before,quality_after:result.quality_after,fit:result.fit},alternatives:[],editable_fields:[tr("potential_parameters"),tr("fit_parameters_label")]}];renderTrace();updateAgentProgress({status:"complete"});}catch(e){$("opticalSummary").textContent=e.message;updateAgentProgress({status:/cancel/i.test(e.message)?"cancelled":"failed",current_stage:"fit"});toast(e.message)}}catch(e){$("opticalSummary").textContent=e.message;updateAgentProgress({status:"failed"});toast(e.message)}finally{state.opticalSubmitting=false;updateScientificFitAvailability?.()}}
+async function runOptical(fit){
+  if(state.opticalSubmitting||state.managedAgentSubmitting||state.activeOpticalJob)return;
+  state.opticalSubmitting=true;
+  updateScientificFitAvailability();
+  const summary=$("opticalSummary"),stage=fit?"fit":"baseline";
+  try{
+    const payload=opticalPayload(fit), external=Boolean(payload.external_calculator);
+    const revision=state.opticalInputRevision||0,snapshot=opticalInputSnapshot();
+    if(fit&&!external&&!payload.dataset_frame_id){
+      summary.textContent=tr("no_fit_data");
+      toast(tr("no_fit_data"));
+      updateAgentProgress({status:"idle"});
+      return;
+    }
+    updateAgentProgress({status:"running",current_stage:stage});
+    summary.textContent=tr("calculating");
+    if(external){
+      state.opticalResult=null;
+      renderSelectedDatasetCharts(datasetById(val("wsDataset")));
+    }
+    const result=await runManualCalculationJob(payload);
+    if(revision!==(state.opticalInputRevision||0)||snapshot!==opticalInputSnapshot()){
+      updateAgentProgress({status:"idle"});
+      return;
+    }
+    state.opticalResult=result;
+    renderOpticalResult(result);
+    state.trace=[...(state.trace||[]),{
+      id:fit?"manual_fit":"manual_baseline",title:tr(fit?"manual_fit":"manual_baseline"),status:"done",
+      decision:fit?result.fit?.quality_decision?.reason||result.fit?.message:tr("calculated_current"),
+      inputs:result.input,output_summary:{quality_before:result.quality_before,quality_after:result.quality_after,fit:result.fit},
+      alternatives:[],editable_fields:external?[]:[tr("potential_parameters"),tr("fit_parameters_label")]
+    }];
+    renderTrace();
+    updateAgentProgress({status:"complete"});
+  }catch(error){
+    summary.textContent=error.message;
+    updateAgentProgress({status:/cancel/i.test(error.message)?"cancelled":"failed",current_stage:stage});
+    toast(error.message);
+  }finally{
+    state.opticalSubmitting=false;
+    updateScientificFitAvailability();
+  }
+}
 function autofitTrialKey(trial){return `${trial.trial_kind||"trial"}:${trial.candidate_id||"?"}:${trial.stage?.id||trial.stage?.name||"baseline"}`;}
 function upsertAutofitTrial(trial){
   if(!trial)return;
@@ -1434,8 +1935,17 @@ async function runOMPWorkflow(autoFit=true){
     updateAgentProgress({status:"running",current_stage:"experiment",progress:1});
     const p=opticalPayload(false),selected=selectedFitParams();
     snapshot=opticalInputSnapshot();
-    const payload={projectile:p.projectile,target:p.target,energy_mev:p.energy_mev,energy_frame:p.energy_frame,dataset_id:p.dataset_frame_id||null,source_mode:val("sourceMode"),solver_mode:p.solver_mode,...fittingPreferences(),candidate_limit:8,auto_fit:Boolean(autoFit),fit_parameter_sets:selected.length?[selected]:null,fit_max_steps:Math.min(50,num("fitSteps")),fit_stop_relative:num("fitStop"),max_parameter_change:Math.max(0,num("fitDrift")),limit_parameter_drift:Boolean($("fitLimitDrift")?.checked),enforce_physical_bounds:Boolean($("fitPhysicalBounds")?.checked),agent_parameter_control:Boolean($("agentParameterControl")?.checked),manual_parameters:p,locale:state.lang,save_state:true,trace_level:"full"};
+    const payload={projectile:p.projectile,target:p.target,energy_mev:p.energy_mev,energy_frame:p.energy_frame,dataset_id:val("wsDataset")||null,source_mode:p.external_calculator?"auto":val("sourceMode"),solver_mode:p.solver_mode,...fittingPreferences(),external_calculator:p.external_calculator,candidate_limit:8,auto_fit:Boolean(autoFit),fit_parameter_sets:selected.length?[selected]:null,fit_max_steps:Math.min(50,num("fitSteps")),fit_stop_relative:num("fitStop"),max_parameter_change:Math.max(0,num("fitDrift")),limit_parameter_drift:Boolean($("fitLimitDrift")?.checked),enforce_physical_bounds:Boolean($("fitPhysicalBounds")?.checked),agent_parameter_control:Boolean($("agentParameterControl")?.checked),manual_parameters:p,locale:state.lang,save_state:true,trace_level:"full"};
     state.autofitTrials=[];state.selectedAutofitTrial=null;
+    if(p.external_calculator){
+      const ready=state.calculatorReadiness||await api("/optical/calculators/readiness",{
+        method:"POST",body:JSON.stringify(calculatorTask(selectedCalculator()))});
+      if(await discardStale())return;
+      if(!ready.compare||autoFit&&!ready.fit)throw new Error((autoFit?ready.fit_reason:ready.compare_reason)||ready.compare_reason);
+      payload.external_calculator.profile_revision=ready.revision;
+      state.opticalResult=null;
+      renderSelectedDatasetCharts(datasetById(val("wsDataset")));
+    }
     $("opticalSummary").innerHTML=`<b>${esc(tr("comparing_omp"))}</b>${p.dataset_frame_id?"":`<div class="notice">${esc(tr("auto_dataset_selection"))}</div>`}`;
     const submitted=await api("/jobs",{method:"POST",body:JSON.stringify({kind:"optical_workflow",title:`OMP ${p.projectile} + ${p.target}`,payload})});
     jobId=submitted.id;state.activeOpticalJob=jobId;let lastPreview="";
@@ -1453,15 +1963,22 @@ async function runOMPWorkflow(autoFit=true){
         consumeWorkflow(workflow);
         const dataset=workflow.dataset||workflow.artifacts?.experiment?.dataset;
         const fitStage=workflow.execution_trace?.find(stage=>stage.id==='fit');
-        if(!dataset)$('opticalSummary').insertAdjacentHTML('beforeend',`<p class="notice">${esc(state.lang==='ru'?'Совместимые экспериментальные данные не найдены. Выбор OMP выполнен без оценки по χ²; фитирование не выполнялось.':'No compatible experimental data found. OMP selection has no χ² assessment; no fitting was performed.')}</p>`);
-        else if(autoFit&&!workflow.accepted_fit)$('opticalSummary').insertAdjacentHTML('beforeend',`<p class="notice">${esc(localizedText(fitStage?.decision||(state.lang==='ru'?'Принятая подгонка отсутствует; сохранён исходный OMP.':'No fit was accepted; the baseline OMP was retained.')))}</p>`);
+        if(!p.external_calculator&&!dataset)$('opticalSummary').insertAdjacentHTML('beforeend',`<p class="notice">${esc(state.lang==='ru'?'Совместимые экспериментальные данные не найдены. Выбор OMP выполнен без оценки по χ²; фитирование не выполнялось.':'No compatible experimental data found. OMP selection has no χ² assessment; no fitting was performed.')}</p>`);
+        else if(!p.external_calculator&&autoFit&&!workflow.accepted_fit)$('opticalSummary').insertAdjacentHTML('beforeend',`<p class="notice">${esc(localizedText(fitStage?.decision||(state.lang==='ru'?'Принятая подгонка отсутствует; сохранён исходный OMP.':'No fit was accepted; the baseline OMP was retained.')))}</p>`);
         await applyWorkspace({quiet:true});break;
       }
       if(job.status==="failed")throw new Error(job.error||job.message);
       if(job.status==="cancelled"){updateAgentProgress({status:'cancelled'});$("opticalSummary").innerHTML=`<div class="notice">${esc(tr("workflow_stopped"))}</div>`;break}
     }
   }catch(e){updateAgentProgress({status:'failed'});toast(e.message);$("opticalSummary").textContent=e.message}
-  finally{if(state.activeOpticalJob===jobId)state.activeOpticalJob=null;state.opticalSubmitting=false;updateScientificFitAvailability();}
+  finally{
+    if(state.activeOpticalJob===jobId)state.activeOpticalJob=null;
+    state.opticalSubmitting=false;
+    const pending=state.pendingCalculatorFields;
+    state.pendingCalculatorFields=null;
+    if(pending&&selectedCalculator()?.id===pending.selection)renderCalculatorFields(pending.saved);
+    updateScientificFitAvailability();
+  }
 }
 function opticalObservableLabel(observable){
   if(observable==="ratio_to_mott")return "dσ/dσM";
@@ -1471,15 +1988,8 @@ function opticalObservableLabel(observable){
 }
 function physicalDecisionHtml(decision,omp,{full=false}={}){
   if(!decision)return "";
-  const outcome={
-    fit_accepted:["Фит принят","Fit accepted"],baseline_retained:["Оставлен исходный ОМП","Baseline retained"],
-    review:["Нужен просмотр","Review required"],fit_skipped:["Фит пропущен","Fit skipped"],
-  };
   const reasons={
-    best_baseline_score:["Лучшая устойчивая оценка среди пригодных исходных расчётов","Best robust score among eligible baselines"],
-    scope_and_record_order:["Близкие кривые. Учтены область применимости и порядок записей","Close curves. Scope and stable record order were considered"],
-    researcher_choice:["Выбор исследователя","Researcher selection"],
-    wins_final_comparison:["Выиграл сравнение с исходным ОМП на общей проверенной сетке","Won against the baseline on a common verified grid"],
+    wins_final_comparison:["Улучшение согласия с данными подтверждено на общей расчётной сетке.","Improved agreement with the measurements was confirmed on a common computational grid."],
     baseline_not_verified:["Исходный расчёт требует численной или физической проверки","Baseline requires numerical or physical review"],
     no_fit_beats_baseline:["Ни один прошедший проверку фит не улучшил исходную кривую","No verified fit improved on the baseline"],
     no_eligible_local_fit:["Нет попыток, прошедших локальные проверки","No attempt passed the local checks"],
@@ -1490,43 +2000,48 @@ function physicalDecisionHtml(decision,omp,{full=false}={}){
     common_refinement_unavailable:["Уточнение общей сетки недоступно","Common-grid refinement is unavailable"],
   };
   const explanations={
-    insufficient_data:["Данных недостаточно","Insufficient data"],
-    possible:["Возможное объяснение","Possible explanation"],
+    insufficient_data:["Данных для физической интерпретации недостаточно","Insufficient data for physical attribution"],
+    possible:["Физическая интерпретация остаётся гипотезой","Physical attribution remains tentative"],
     not_separable:["Не удалось разделить вклады","Contributions could not be separated"],
     confirmed_probe:["Подтверждено пробным расчётом при фиксированных остальных параметрах","Confirmed by a probe with other parameters fixed"],
   };
   const label=(dict,key)=>dict[key]?alphaText(...dict[key]):"";
-  const row=(ru,en,value)=>"<p><b>"+esc(alphaText(ru,en))+"</b> · "+esc(value)+"</p>";
-  const status=label(outcome,decision.status);
+  const row=(ru,en,value)=>value?"<div><dt>"+esc(alphaText(ru,en))+"</dt><dd>"+esc(value)+"</dd></div>":"";
+  const status=fitOutcomeStatus({decision});
   const explanation=decision.explanation;
-  const physicalReason=label(explanations,explanation?.status)
-    ||alphaText("Физическое объяснение итогового изменения недоступно","Physical attribution for the final change is unavailable");
-  const ompText=[omp?.source?.name||decision.baseline_id,label(reasons,omp?.reason)].filter(Boolean).join(" · ");
-  const decisionText=[status,label(reasons,decision.reason)].filter(Boolean).join(" · ");
+  const physicalReason=(explanation?.status==="confirmed_probe"?fitProbeEvidenceText(explanation.confirmed?.map(({parameter})=>parameter)):"")
+    ||label(explanations,explanation?.status)
+    ||(decision.status==="fit_skipped"?"":alphaText("Физическая интерпретация изменения параметров не установлена",
+      "The physical basis for the parameter changes was not established"));
+  const ompText=[omp?.source?.name||decision.baseline_id,ompSelectionReason(omp?.reason,omp?.usable,decision.baseline_quality?.available)].filter(Boolean).join(". ");
+  const decisionText=[status,label(reasons,decision.reason)].filter(Boolean).join(". ");
   const context=decision.context||decision.measurement;
   const energy=context?.energy_mev==null?"":context.energy_mev+" "+(context.energy_frame==="per_nucleon"?alphaText("МэВ/нуклон","MeV/nucleon"):alphaText("МэВ","MeV"))
     +(context.energy_frame&&context.energy_frame!=="per_nucleon"?" "+context.energy_frame.toUpperCase():"");
   const size=decision.comparison_points?.length;
-  const sourceLabel=alphaText("Почему этот ОМП","Why this OMP");
-  const sections=row(sourceLabel,sourceLabel,ompText)+row("Почему меняли параметры","Why parameters changed",physicalReason)
-    +row("Почему приняли итог","Why this outcome",decisionText);
+  const sections=full?'<dl class="fit-decision-details">'
+    +row("Обоснование выбора ОМП","Basis for OMP selection",ompText)
+    +row("Обоснование варьирования параметров","Basis for parameter variation",physicalReason)
+    +row("Решение по результатам подгонки","Fit decision",decisionText)+"</dl>":"";
   const counts=[energy,size==null?"":size+" "+alphaText("точек","points"),
-    decision.fallback_points==null?"":decision.fallback_points+" "+alphaText("с весом 8%","with 8% fallback"),
+    decision.fallback_points>0?decision.fallback_points+" "+alphaText("с весом 8%","with 8% fallback"):"",
     decision.native_calls==null?"":decision.native_calls+" "+alphaText("вызовов OpticMod","OpticMod calls"),
-    decision.elapsed_seconds==null?"":fmt(decision.elapsed_seconds)+" "+alphaText("с","s")].filter(Boolean);
+    decision.elapsed_seconds==null?"":opticalNumber(decision.elapsed_seconds)+" "+alphaText("с","s")].filter(Boolean);
   const requested=decision.requested;
   const requestEnergy=requested?.energy_mev==null?"":requested.energy_mev+" "+(requested.energy_frame==="per_nucleon"
     ?alphaText("МэВ/нуклон","MeV/nucleon"):alphaText("МэВ","MeV")+" "+String(requested.energy_frame||"").toUpperCase());
   const prediction=decision.requested_baseline&&full
     ?`<details><summary>${esc(decision.prediction?alphaText("Прогноз на запрошенной энергии","Prediction at the requested energy")
-        :alphaText("Исходный расчёт на запрошенной энергии","Baseline at the requested energy"))} · ${esc(requestEnergy)}</summary>
+        :alphaText("Исходный расчёт на запрошенной энергии","Baseline at the requested energy"))}, ${esc(requestEnergy)}</summary>
       <div class="chart" id="physicalFitPredictionChart"></div></details>`:"";
   const evidence=full?`<details><summary>${esc(alphaText("Протокол, альтернативы и пробы","Protocol, alternatives and probes"))}</summary>
       ${physicalOmpAlternativesHtml(omp)}${physicalProbeDetailsHtml(decision)}
       <details><summary>${esc(alphaText("Полные данные протокола","Full protocol data"))}</summary><pre>${esc(JSON.stringify({omp,decision},null,2))}</pre></details></details>`
     :"";
-  const open=full?"":'<button type="button" onclick="openPhysicalFitProtocol()">'+esc(alphaText("Открыть протокол","Open protocol"))+'</button>';
-  return '<section class="physical-fit-decision">'+sections+(counts.length?"<small>"+esc(counts.join(" · "))+"</small>":"")+open+prediction+evidence+"</section>";
+  const metrics=counts.length?"<small>"+esc(counts.join(", "))+"</small>":"";
+  const content=full?sections+metrics+prediction+evidence:
+    '<button type="button" onclick="openPhysicalFitProtocol()">'+esc(alphaText("Открыть протокол","Open protocol"))+'</button>'+metrics;
+  return '<section class="physical-fit-decision'+(full?'':' fit-protocol-link')+'">'+content+"</section>";
 }
 function physicalOmpAlternativesHtml(omp){
   if(!omp?.alternatives?.length)return "";
@@ -1541,11 +2056,11 @@ function physicalOmpAlternativesHtml(omp){
     const scope=item.scope?.applicability_match==="declared_range"?alphaText("В заявленной области","In declared scope")
       :item.scope?.applicability_match?alphaText("Требуется проверка области","Scope needs review"):"—";
     return `<tr><td>${esc(item.source?.name||item.candidate_id)}</td><td>${esc(status)}</td><td>${esc(scope)}</td>
-      <td>${esc(fmt(item.angle_bands?.forward?.chi2_per_point))}</td><td>${esc(fmt(item.angle_bands?.backward?.chi2_per_point))}</td></tr>`;
+      <td>${esc(opticalNumber(item.angle_bands?.forward?.chi2_per_point))}</td><td>${esc(opticalNumber(item.angle_bands?.backward?.chi2_per_point))}</td></tr>`;
   }).join("");
   return `<div class="physical-fit-table"><table><thead><tr>
     <th>${esc(alphaText("Альтернативный ОМП","Alternative OMP"))}</th><th>${esc(alphaText("Сравнение","Comparison"))}</th>
-    <th>${esc(alphaText("Применимость","Applicability"))}</th><th>χ²/N · ${esc(alphaText("передние","forward"))}</th><th>χ²/N · ${esc(alphaText("задние","backward"))}</th>
+    <th>${esc(alphaText("Применимость","Applicability"))}</th><th>χ²/N, ${esc(alphaText("передние","forward"))}</th><th>χ²/N, ${esc(alphaText("задние","backward"))}</th>
     </tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function openPhysicalFitProtocol(){
@@ -1560,7 +2075,7 @@ function openPhysicalFitProtocol(){
     document.body.append(dialog);
   }
   const close=alphaText("Закрыть","Close");
-  dialog.innerHTML=`<div class="panel-head"><h2 id="physicalFitTitle">${esc(alphaText("Обоснование фита","Fit decision"))}</h2>
+  dialog.innerHTML=`<div class="panel-head"><h2 id="physicalFitTitle">${esc(alphaText("Протокол подгонки","Fit protocol"))}</h2>
     <form method="dialog"><button autofocus>${esc(close)}</button></form></div>`
     +physicalDecisionHtml(result.physical_fit_decision,result.physical_omp_decision,{full:true});
   dialog.showModal();
@@ -1571,9 +2086,9 @@ function physicalProbeDetailsHtml(decision){
   if(!feature)return "";
   const probes=(decision.explanation.probes||[]).filter(probe=>probe.status==="calculated");
   const rows=probes.map(probe=>"<tr><td>"+esc(probe.parameter)+"</td><td>"+esc(probe.kind==="revert"?alphaText("Возврат","Revert"):probe.kind==="positive"?"+":"−")
-    +"</td><td>"+esc(fmt(probe.effective)+" "+probe.unit)+"</td><td>"+esc(fmt(probe.metrics.minimum_offset_deg))
-    +"</td><td>"+esc(fmt(probe.metrics.log_contrast))+"</td></tr>").join("");
-  return '<div class="chart" id="physicalFitProbeChart"></div><p>'+esc(alphaText("Интервал измеренной структуры","Measured structure interval"))+" · "+esc(feature.angle_interval_deg.join("–"))+"°</p>"
+    +"</td><td>"+esc(opticalNumber(probe.effective)+" "+probe.unit)+"</td><td>"+esc(opticalNumber(probe.metrics.minimum_offset_deg))
+    +"</td><td>"+esc(opticalNumber(probe.metrics.log_contrast))+"</td></tr>").join("");
+  return '<div class="chart" id="physicalFitProbeChart"></div><p>'+esc(alphaText("Интервал измеренной структуры","Measured structure interval"))+", "+esc(feature.angle_interval_deg.join("–"))+"°</p>"
     +(rows?"<table><thead><tr><th>"+esc(alphaText("Параметр","Parameter"))+"</th><th>"+esc(alphaText("Проба","Probe"))
       +"</th><th>"+esc(alphaText("Значение","Value"))+"</th><th>"+esc(alphaText("Сдвиг, °","Shift, °"))
       +"</th><th>"+esc(alphaText("Лог. контраст","Log contrast"))+"</th></tr></thead><tbody>"+rows+"</tbody></table>":"");
@@ -1608,23 +2123,223 @@ function bindPhysicalFitProbeChart(decision){
   details.addEventListener("toggle",draw);
   draw();
 }
-function renderOpticalResult(r){
-  const chart=$("opticalCrossChart");
-  chart.parentElement.querySelector(":scope > .physical-fit-decision")?.remove();
-  if(r.physical_fit_decision){
-    chart.insertAdjacentHTML("afterend",physicalDecisionHtml(r.physical_fit_decision,r.physical_omp_decision));
+function renderExternalTrials(workflow){
+  $("externalTrialDetails")?.remove();
+  const baseline=workflow.artifacts?.baseline?.selected?.calculation?.external_result?.input?.options||{};
+  const final=workflow.final_calculation?.external_result?.input?.options||{};
+  const changed=Object.entries(final).filter(([name,value])=>Object.hasOwn(baseline,name)&&baseline[name]!==value);
+  if(changed.length){
+    const list=document.createElement("dl");
+    list.className="external-parameter-changes";
+    for(const [name,value] of changed){
+      const label=document.createElement("dt"),data=document.createElement("dd");
+      label.textContent=name;
+      data.textContent=`${baseline[name]} → ${value}`;
+      list.append(label,data);
+    }
+    $("opticalSummary").append(list);
   }
+  const details=document.createElement("details");
+  details.id="externalTrialDetails";
+  const title=document.createElement("summary");
+  title.textContent=alphaText("Стартовые расчёты и пробы","Starting curves and trials");
+  details.append(title);
+  const showCurve=series=>{
+    const modal=$("chartModal");
+    $("chartModalTitle").textContent=alphaText("Кривая кандидата","Candidate curve");
+    const canvas=$("chartModalContent");
+    canvas.className="chart enlarged";
+    modal.classList.remove("hidden");
+    requestAnimationFrame(()=>drawCrossSection("chartModalContent",series.angles,[],[],[],series.calculated,
+      {externalCurve:true,xLabel:series.angle_label,yLabel:series.value_label,afterLabel:tr("calculator_result")}));
+  };
+  const make=(key,value)=>{
+    const row=document.createElement("li");
+    row.append(key+", "+value);
+    return row;
+  };
+  const candidates=document.createElement("ul");
+  for(const item of workflow.screening||[]){
+    const row=make(item.candidate?.name||item.candidate_id,item.error||item.comparison_error||
+      (item.quality?.available?`χ² ${opticalNumber(item.quality.chi2)}`:alphaText("кривая рассчитана","curve evaluated")));
+    if(item.calculation){
+      const button=document.createElement("button");
+      button.type="button";
+      button.className="small";
+      button.textContent=alphaText("Кривая","Curve");
+      button.onclick=()=>showCurve(item.calculation.series);
+      row.append(" ",button);
+    }
+    candidates.append(row);
+  }
+  for(const item of workflow.artifacts?.global_omp?.exclusions||[]){
+    candidates.append(make(item.id||item.source,item.reason));
+  }
+  for(const trial of workflow.fit_trials||[]){
+    const row=make(trial.candidate_id,trial.error||trial.comparison?.reason||"");
+    if(trial.calculation){
+      const button=document.createElement("button");
+      button.type="button";
+      button.className="small";
+      button.textContent=alphaText("Кривая фита","Fit curve");
+      button.onclick=()=>showCurve(trial.calculation.series);
+      row.append(" ",button);
+    }
+    candidates.append(row);
+  }
+  details.append(candidates);
+  const journal=document.createElement("details");
+  const journalTitle=document.createElement("summary");
+  journalTitle.textContent=alphaText("Журнал внешних вызовов","External call journal");
+  journal.append(journalTitle);
+  const rows=document.createElement("ol");
+  for(const probe of workflow.external_probes||[]){
+    const row=document.createElement("li"), entry=document.createElement("details");
+    const heading=document.createElement("summary");
+    heading.textContent=[probe.stage,probe.candidate_id,probe.status,
+      Number.isFinite(probe.chi2)?`χ² ${opticalNumber(probe.chi2)}`:null].filter(Boolean).join(" / ");
+    entry.append(heading);
+    if(probe.reason){
+      const reason=document.createElement("p");
+      reason.textContent=probe.reason;
+      entry.append(reason);
+    }
+    const values=Object.entries(probe.options||{});
+    if(values.length){
+      const table=document.createElement("table"), body=document.createElement("tbody");
+      for(const [name,value] of values){
+        const tr=document.createElement("tr"), key=document.createElement("th");
+        key.scope="row";
+        key.textContent=name;
+        tr.append(key);
+        for(const text of [value,probe.sources?.[name]||"—"]){
+          const cell=document.createElement("td");
+          cell.textContent=text;
+          tr.append(cell);
+        }
+        body.append(tr);
+      }
+      table.append(body);
+      entry.append(table);
+    }
+    if(probe.artifacts?.input){
+      const link=document.createElement("a");
+      link.href=probe.artifacts.input;
+      link.textContent=alphaText("Вход программы","Native input");
+      entry.append(link);
+    }
+    if(probe.artifacts?.stderr){
+      const link=document.createElement("a");
+      link.href=probe.artifacts.stderr;
+      link.textContent=alphaText("Диагностика программы","Program diagnostics");
+      entry.append(" ",link);
+    }
+    row.append(entry);
+    rows.append(row);
+  }
+  journal.append(rows);
+  details.append(journal);
+  const audit=workflow.artifacts?.baseline?.comparison_audit;
+  if(audit){
+    const points=document.createElement("details"), title=document.createElement("summary");
+    title.textContent=alphaText(`Точки сравнения (${audit.point_ids.length})`,`Comparison points (${audit.point_ids.length})`);
+    const entries=document.createElement("ul");
+    for(const id of audit.point_ids)entries.append(make(id,audit.uncertainty[id]));
+    for(const {id,reason} of audit.excluded)entries.append(make(id,reason));
+    points.append(title,entries);
+    details.append(points);
+  }
+  $("opticalSummary").append(details);
+}
 
+function renderSeparateExperiment(dataset){
+  $("externalExperimentPanel")?.remove();
+  if(!dataset?.points?.length)return;
+  const panel=document.createElement("section");
+  panel.id="externalExperimentPanel";
+  const heading=document.createElement("h3");
+  heading.textContent=alphaText("Выбранный эксперимент","Selected experiment");
+  const chart=document.createElement("div");
+  chart.className="chart";
+  chart.id="externalExperimentChart";
+  panel.append(heading,chart);
+  $("opticalCrossChart").after(panel);
+  drawExperimentOnly(chart.id,dataset);
+}
+
+function renderCalculatorResult(result){
+  const {external_result:curve,series,external_analysis:analysis}=result;
+  const labels=[series.angle_label,series.value_label];
+  const before=analysis?.fit_applied?series.calculated_before||[]:[];
+  drawCrossSection("opticalCrossChart",series.angles,series.experimental||[],series.experimental_uncertainty||[],
+    before,series.calculated,{
+      xLabel:labels[0],yLabel:labels[1],afterLabel:tr(analysis?.fit_applied?"after_fit":"calculator_result"),
+      externalCurve:true,angleUnit:series.angle_unit||curve.angle.unit,
+      beforeAngles:before.length?series.before_angles:undefined,experimentalAngles:series.experimental_angles
+    });
+  renderSeparateExperiment(series.experimental?.length?null:datasetById(val("wsDataset")));
+  const quality=result.quality_after||result.quality_before;
+  $("opticalSummary").textContent=curve.label;
+  if(analysis){
+    const note=document.createElement("p");
+    note.textContent=analysis.reason;
+    $("opticalSummary").append(note);
+    if(quality?.available){
+      const metric=document.createElement("span");
+      metric.textContent=`χ² ${opticalNumber(result.quality_before?.chi2)} → ${opticalNumber(quality.chi2)}`;
+      $("opticalSummary").append(metric);
+    }
+  }
+  $("chiBadge").textContent=quality?.available?"χ²/N "+opticalNumber(quality.chi2_per_point):"χ² —";
+  $("fitBadge").classList.add("hidden");
+  window.syncOpticalDiagnostics?.();
+  renderSolverComparison(null);
+  $("parameterComparison")?.replaceChildren();
+  $("legacyResultTable")?.replaceChildren();
+  const header=labels.map(label=>`<th scope="col">${esc(label)}</th>`).join("");
+  const rows=series.angles.map((angle,index)=>`<tr><td>${esc(angle)}</td><td>${esc(series.calculated[index])}</td></tr>`).join("");
+  const options=Object.entries(curve.input.options).map(([name,value])=>`<tr><th scope="row">${esc(name)}</th><td>${esc(value)}</td></tr>`).join("");
+  state.resultDetailHtml=(analysis&&options?`<table><tbody>${options}</tbody></table>`:"")+
+    `<div class="table-scroll"><table><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function renderOpticalResult(r){
   state.potentialChartMode="result";clearTimeout(potentialPreviewTimer);state.potentialPreviewSequence++;if(state.potentialPreviewController){state.potentialPreviewController.abort();state.potentialPreviewController=null;}
+  if(r.external_result){renderCalculatorResult(r);return;}
   const s=opticalSeriesForDisplay(r);const yLabel=opticalObservableLabel(s.observable);drawCrossSection("opticalCrossChart",s.angles_deg||[],s.experimental||[],s.experimental_uncertainty||[],s.calculated_before||[],s.calculated_after||[],{yLabel,experimentalAngles:s.experimental_angles_deg||s.angles_deg});
   drawPotential("opticalPotentialChart",r.potential,r.potential_after);
-  const q=r.quality_after||r.quality_before||{};$("chiBadge").textContent=`χ²/N ${fmt(q.chi2_per_point)}`;$("fitBadge").textContent=r.fit?`${r.fit.accepted?tr("accepted"):tr("rejected")} · ${r.fit.selected_count||0} ${tr("parameters_short")}`:tr("no_fit");
-  $("fitBadge").classList.remove("hidden");
-  if(r.fit) $("fitBadge").prepend(fittingEngineName(r.fit_engine || r.fit.fit_engine)+" · ");
+  window.syncOpticalDiagnostics?.();
+  const q=r.quality_after||r.quality_before||{};
+  $("chiBadge").textContent=Number.isFinite(q.chi2_per_point)?"χ²/N "+opticalNumber(q.chi2_per_point):"χ² —";
+  $("fitBadge").classList.add("hidden");
   if($("autoIntegrationGrid")?.checked&&r.input){if(Number.isFinite(Number(r.input.rmax)))$("rmax").value=r.input.rmax;if(Number.isFinite(Number(r.input.radial_step)))$("radialStep").value=r.input.radial_step;if(Number.isFinite(Number(r.input.lmax)))$("lmax").value=r.input.lmax;}
-  const curveWarnings=[...(r.curve_diagnostics?.warnings||[]),...(r.curve_diagnostics_after?.warnings||[])];const integrationNotes=(r.integration_adjustments||[]).map(x=>`${x.field}: ${fmt(x.requested)} → ${fmt(x.used)} (${localizedText(x.reason||"")})`);const ds=selectedDatasetForCalculation();const datasetNotice=ds?`<div class="notice"><b>${esc(tr("calculation_dataset"))}:</b> ${esc(ds.title||ds.id)} · ${esc(datasetSystem(ds))} · ${esc(ds.energy_mev??"?")} MeV</div>`:`<div class="notice">${esc(tr("no_dataset_selected"))}</div>`;const angleRange=r.data_card?.effective_series_angle_range_deg||r.data_card?.output_angle_range_deg;const angleNotice=angleRange?`<div class="notice"><b>${esc(tr("angle_range_used"))}:</b> ${fmt(angleRange[0])}–${fmt(angleRange[1])}° · ${s.angles_deg?.length||0} ${esc(tr("points_used"))}</div>`:"";const solverLabel=opticalSolverLabel(r);const nativeCall=r.solver_meta?.native_calls?.[0]?.call_id;const solverNotice=solverLabel?`<div class="notice">${esc(tr("solver"))}: ${esc(solverLabel)}${nativeCall?" · "+esc(nativeCall):""}</div>`:"";$("opticalSummary").innerHTML=datasetNotice+angleNotice+solverNotice+qualityMetrics(q)+(r.fit?`<div class="notice">${esc(localizedText(r.fit.quality_decision?.reason||r.fit.message||""))}</div>`:"")+driftNoticeHtml(r)+physicalNoticeHtml(r)+normalizationNoticeHtml(r)+integrationNotes.map(w=>`<div class="notice">${esc(w)}</div>`).join("")+curveWarnings.map(w=>`<div class="notice">${esc(localizedText(w))}</div>`).join("");renderParameterComparison(r);renderLegacyResultTable(r);updateComponentStates();updateGeometryReadout();renderSolverComparison(r.solver_comparison);
+  const dataset=describeOpticalExperiment(r,selectedDatasetForCalculation()||state.hub.opticalRun?.dataset);
+  const experiment=experimentDescriptionHtml(dataset);
+  const outcome=opticalOutcome(r);
+  const resultText=opticalOutcomeHtml(outcome);
+  const protocol=physicalDecisionHtml(r.physical_fit_decision,r.physical_omp_decision);
+  const overview=(experiment||resultText||protocol)?`<div class="es-result-overview">
+    ${resultText||protocol?`<section class="es-fit-description"><h3>${esc(alphaText("Итог расчёта","Calculation outcome"))}</h3>
+      ${resultText}${protocol}</section>`:""}
+    ${experiment?`<section class="es-experiment-description"><h3>${esc(alphaText("Экспериментальные данные","Experimental data"))}</h3>${experiment}</section>`:""}</div>`:"";
+  const reason=r.fit?.quality_decision?.reason||r.fit?.message;
+  const warnings=[...(r.curve_diagnostics?.warnings||[]),...(r.curve_diagnostics_after?.warnings||[])];
+  const solver=opticalSolverLabel(r);
+  const adjustments=(r.integration_adjustments||[]).map(({field,requested,used})=>{
+    const digits=field==="rmax"?3:2;
+    return `${field}: ${opticalNumber(requested,digits)} → ${opticalNumber(used,digits)}`;
+  });
+  const outputAngles=r.data_card?.effective_series_angle_range_deg||r.data_card?.output_angle_range_deg;
+  const angularRange=outputAngles?.length===2
+    ?`θ (CM) ${opticalNumber(outputAngles[0])}–${opticalNumber(outputAngles[1])}°`:"";
+  const diagnostics=(solver||q.available||reason||warnings.length)?`<details class="es-result-diagnostics"><summary>${esc(solver||alphaText("Параметры расчёта и проверки","Calculation and checks"))}</summary>
+    ${angularRange?`<p>${esc(angularRange)}</p>`:""}${adjustments.length?`<p>${esc(adjustments.join(", "))}</p>`:""}${qualityMetrics(q)}
+    ${reason?`<p>${esc(localizedText(reason))}</p>`:""}${driftNoticeHtml(r)}${physicalNoticeHtml(r)}${normalizationNoticeHtml(r)}
+    ${warnings.map(w=>`<p>${esc(localizedText(w))}</p>`).join("")}</details>`:"";
+  $("opticalSummary").innerHTML=overview+diagnostics;
+  renderParameterComparison(r);renderLegacyResultTable(r);updateComponentStates();updateGeometryReadout();renderSolverComparison(r.solver_comparison);
 }
-function qualityMetrics(q){if(!q?.available)return `<div class="notice">${esc(tr("no_quality"))}</div>`;return [[tr("chi2_point"),q.chi2_per_point],[tr("reduced_chi2"),q.reduced_chi2],[tr("p90_residual"),q.p90_abs_sigma],[tr("worst_residual"),q.max_abs_sigma],[tr("backward_chi2"),q.angle_bands?.backward?.chi2_per_point],[tr("robust_score"),q.robust_score],[tr("acceptable"),q.acceptable?tr("yes"):tr("no")]].map(([k,v])=>`<div class="metric"><b>${typeof v==="number"?fmt(v):esc(v)}</b><span>${esc(k)}</span></div>`).join("");}
+function qualityMetrics(q){if(!q?.available)return `<div class="notice">${esc(tr("no_quality"))}</div>`;return [[tr("chi2_point"),q.chi2_per_point],[tr("reduced_chi2"),q.reduced_chi2],[tr("p90_residual"),q.p90_abs_sigma],[tr("worst_residual"),q.max_abs_sigma],[tr("backward_chi2"),q.angle_bands?.backward?.chi2_per_point],[tr("robust_score"),q.robust_score],[tr("acceptable"),q.acceptable?tr("yes"):tr("no")]].map(([k,v])=>`<div class="metric"><b>${typeof v==="number"?opticalNumber(v):esc(v)}</b><span>${esc(k)}</span></div>`).join("");}
 function resolvedParameterValue(values,key,fallback=null){
   if(values?.[key]!==undefined&&values?.[key]!==null)return values[key];
   if(fallback&&values?.[fallback]!==undefined&&values?.[fallback]!==null)return values[fallback];
@@ -1640,7 +2355,7 @@ function opticalParameterMatrixHtml(initial={},fitted={}){
     {label:tr("spin_orbit"),v:"spin_orbit_v0",w:"spin_orbit_w0",r:"spin_orbit_real_r0",rf:"spin_orbit_r0",a:"spin_orbit_real_a",af:"spin_orbit_a",active:Math.max(Math.abs(Number(merged.spin_orbit_v0||0)),Math.abs(Number(merged.spin_orbit_w0||0)))>1e-12},
     {label:tr("coulomb"),r:"coulomb_r0",active:true},
   ];
-  const cell=(key,fallback)=>{if(!key)return '<span class="muted">—</span>';const before=resolvedParameterValue(initial,key,fallback),after=resolvedParameterValue(merged,key,fallback),changed=Object.prototype.hasOwnProperty.call(fitted,key)||(fallback&&Object.prototype.hasOwnProperty.call(fitted,fallback));if(after===null)return '<span class="muted">—</span>';return changed&&String(before)!==String(after)?`<span class="muted">${fmt(before)}</span> → <b>${fmt(after)}</b>`:fmt(after);};
+  const cell=(key,fallback)=>{if(!key)return '<span class="muted">—</span>';const before=resolvedParameterValue(initial,key,fallback),after=resolvedParameterValue(merged,key,fallback),changed=Object.prototype.hasOwnProperty.call(fitted,key)||(fallback&&Object.prototype.hasOwnProperty.call(fitted,fallback));if(after===null)return '<span class="muted">—</span>';return changed&&String(before)!==String(after)?`<span class="muted">${opticalNumber(before,key.includes("r0")?3:2)}</span> → <b>${opticalNumber(after,key.includes("r0")?3:2)}</b>`:opticalNumber(after,key.includes("r0")?3:2);};
   return `<div class="table-scroll"><table class="parameter-table omp-matrix-table"><thead><tr><th>${esc(tr("component"))}</th><th>V₀, MeV</th><th>W₀, MeV</th><th>${esc(tr("radius_fm"))}</th><th>${esc(tr("diffuseness_fm"))}</th><th>${esc(tr("state"))}</th></tr></thead><tbody>${rows.map(row=>`<tr><th>${esc(row.label)}</th><td>${cell(row.v)}</td><td>${cell(row.w)}</td><td>${cell(row.r,row.rf)}</td><td>${cell(row.a,row.af)}</td><td><span class="${row.active?'component-on':'component-off'}">${esc(row.active?tr("active"):tr("off"))}</span></td></tr>`).join("")}</tbody></table></div>`;
 }
 function fitNormalizationEnabled(fit={}){
@@ -1650,7 +2365,7 @@ function normalizationNoticeHtml(r){
   const fit=r?.fit||{},norm=fit.normalization_diagnostics||{};
   if(!fitNormalizationEnabled(fit))return "";
   const before=norm.input_scale??r?.metrics?.normalization_before??1,after=norm.fitted_scale??r?.metrics?.normalization_after??before;
-  return `<div class="notice fit-scale-notice"><b>${esc(tr("normalization"))}:</b> ${fmt(before)} → ${fmt(after)}${norm.large_scale_correction?` · ${esc(localizedText(norm.interpretation||""))}`:""}</div>`;
+  return `<div class="notice fit-scale-notice"><b>${esc(tr("normalization"))}:</b> ${opticalNumber(before)} → ${opticalNumber(after)}${norm.large_scale_correction?`, ${esc(localizedText(norm.interpretation||""))}`:""}</div>`;
 }
 function resolvedDriftAssessment(value={}){
   return value?.parameter_drift_assessment||value?.fit?.parameter_drift_assessment||value?.autofit_metadata?.parameter_drift_assessment||{};
@@ -1658,8 +2373,8 @@ function resolvedDriftAssessment(value={}){
 function driftNoticeHtml(value={}){
   const drift=resolvedDriftAssessment(value);if(!drift||!Object.keys(drift).length)return "";
   const severity=String(drift.severity||"normal"),title=tr(`drift_${severity}`),pct=Number(drift.maximum_percent);
-  const pctText=Number.isFinite(pct)?`${fmt(pct)}%`:"∞";
-  const limitText=drift.limit_enabled?`${tr("drift_limit_enabled")} ≤ ${fmt(Number(drift.limit||0)*100)}%`:tr("drift_limit_disabled");
+  const pctText=Number.isFinite(pct)?`${opticalNumber(pct)}%`:"∞";
+  const limitText=drift.limit_enabled?`${tr("drift_limit_enabled")} ≤ ${opticalNumber(Number(drift.limit||0)*100)}%`:tr("drift_limit_disabled");
   return `<div class="notice fit-drift fit-drift-${esc(severity)}"><b>${esc(title)}.</b> ${esc(tr("maximum_change"))}: ${esc(pctText)}. ${esc(limitText)}.${drift.message_ru||drift.message?` ${esc(localizedText({message:drift.message,message_ru:drift.message_ru}))}`:""}</div>`;
 }
 function resolvedPhysicalAssessment(value={}){
@@ -1670,7 +2385,7 @@ function physicalNoticeHtml(value={}){
   const policy=assessment.policy||value?.physical_policy||value?.fit?.physical_policy||value?.autofit_metadata?.physical_policy||{};
   const errors=(assessment.errors||[]).length,reviews=(assessment.review_items||[]).length,enforced=assessment.enforced!==false;
   const title=assessment.ok!==false?tr("physical_checks_ok"):tr("physical_checks_failed");
-  return `<div class="notice physical-check ${assessment.ok===false?"physical-check-failed":"physical-check-ok"}"><b>${esc(title)}.</b> ${esc(tr("physical_protocol"))}: ${esc(policy.id||policy.title||"—")} (${esc(enforced?tr("protocol_enforced"):tr("protocol_advisory"))}). ${esc(tr("physical_review"))}: ${reviews}${errors?` · errors: ${errors}`:""}.</div>`;
+  return `<div class="notice physical-check ${assessment.ok===false?"physical-check-failed":"physical-check-ok"}"><b>${esc(title)}.</b> ${esc(tr("physical_protocol"))}: ${esc(policy.id||policy.title||"—")} (${esc(enforced?tr("protocol_enforced"):tr("protocol_advisory"))}). ${esc(tr("physical_review"))}: ${reviews}${errors?`, errors: ${errors}`:""}.</div>`;
 }
 function agentActionsHtml(actions=[]){
   if(!Array.isArray(actions)||!actions.length)return `<div class="notice">${esc(tr("no_agent_actions"))}</div>`;
@@ -1681,15 +2396,16 @@ function renderParameterComparison(r){
   $("parameterComparison").innerHTML=`<h3>${esc(tr("optical_parameters"))}</h3>${opticalParameterMatrixHtml(original,fitted)}${driftNoticeHtml(r)}${physicalNoticeHtml(r)}${normalizationNoticeHtml(r)}`;
 }
 function renderOmpParameterTable(payload={}){return opticalParameterMatrixHtml(payload,{})}
-function tableDisplayValue(value){
+function tableDisplayValue(value,digits=2){
   if(value===undefined||value===null||value==="")return "—";
   if(typeof value==="boolean")return value?tr("yes"):tr("no");
-  if(Array.isArray(value))return value.map(item=>tableDisplayValue(item)).join(", ");
-  if(typeof value==="number")return fmt(value);
+  if(Array.isArray(value))return value.map(item=>tableDisplayValue(item,digits)).join(", ");
+  if(typeof value==="number")return opticalNumber(value,digits);
   return esc(value);
 }
+function opticalDigitsForLabel(label){return /^(?:r₀|R(?:max| )|rso)|радиус|radius/i.test(label)?3:2;}
 function summaryTableHtml(rows){
-  return `<div class="table-scroll"><table><tbody>${rows.filter(([,value])=>value!==undefined&&value!==null&&value!=="").map(([label,value,unit])=>`<tr><td>${esc(label)}</td><td>${tableDisplayValue(value)}</td><td>${esc(unit||"")}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<div class="table-scroll"><table><tbody>${rows.filter(([,value])=>value!==undefined&&value!==null&&value!=="").map(([label,value,unit])=>`<tr><td>${esc(label)}</td><td>${tableDisplayValue(value,opticalDigitsForLabel(label))}</td><td>${esc(unit||"")}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function selectionSummaryHtml(r){
   const selection=r.omp_selection||r.selection?.systematic||{},fit=r.fit||{},meta=r.autofit_metadata||{},input={...(r.input||{}),...(fit.parameters||{})};
@@ -1706,7 +2422,7 @@ function selectionSummaryHtml(r){
     [tr("fit_enabled"),status,""],
     [tr("physical_protocol"),policy.id||policy.title||"—",""]
   ];
-  if(Object.keys(drift).length)rows.push([tr("maximum_change"),Number.isFinite(Number(drift.maximum_percent))?`${fmt(drift.maximum_percent)}%`:"∞",""]);
+  if(Object.keys(drift).length)rows.push([tr("maximum_change"),Number.isFinite(Number(drift.maximum_percent))?`${opticalNumber(drift.maximum_percent)}%`:"∞",""]);
   if(fitNormalizationEnabled(fit))rows.push([tr("normalization"),fit.normalization_diagnostics?.fitted_scale??r.metrics?.normalization_after,""]);
   return `<h3>${esc(tr("final_choice"))}</h3>${summaryTableHtml(rows)}${driftNoticeHtml(r)}${physicalNoticeHtml(r)}`;
 }
@@ -1722,9 +2438,9 @@ function calculationSummaryHtml(r){
     [tr("real_form"),input.real_form,""],[tr("imag_form"),input.imaginary_form,""]
   ];
   const integration=[
-    [tr("output_angle_range"),Array.isArray(outputRange)?`${fmt(outputRange[0])}–${fmt(outputRange[1])}`:outputRange,"deg"],
+    [tr("output_angle_range"),Array.isArray(outputRange)?`${opticalNumber(outputRange[0])}–${opticalNumber(outputRange[1])}`:outputRange,"deg"],
     [tr("angle_step"),input.output_angle_step_deg,"deg"],
-    [tr("fit_angle_range"),fitRange.every(Number.isFinite)?`${fmt(fitRange[0])}–${fmt(fitRange[1])}`:"—","deg"],
+    [tr("fit_angle_range"),fitRange.every(Number.isFinite)?`${opticalNumber(fitRange[0])}–${opticalNumber(fitRange[1])}`:"—","deg"],
     [tr("auto_integration_grid"),Boolean(input.auto_integration_grid),""],
     [tr("auto_angle_padding"),input.auto_angle_padding_deg,"deg"],
     ["Rmax",input.rmax,"fm"],[tr("dr_fm").replace(/,.*$/,""),input.radial_step,"fm"],
@@ -1735,7 +2451,7 @@ function calculationSummaryHtml(r){
     [tr("fit_enabled"),r.fit?.success?(r.fit.accepted?tr("accepted"):tr("rejected")):tr("no_fit"),""],
     [tr("fit_parameters_label"),selectedPhysical.join(", ")||"—",""],
     [tr("limit_parameter_drift"),drift.limit_enabled?tr("yes"):tr("no"),""],
-    [tr("maximum_change"),Object.keys(drift).length?(Number.isFinite(Number(drift.maximum_percent))?fmt(drift.maximum_percent):"∞"):null,"%"],
+    [tr("maximum_change"),Object.keys(drift).length?(Number.isFinite(Number(drift.maximum_percent))?opticalNumber(drift.maximum_percent):"∞"):null,"%"],
     [tr("enforce_physical_bounds"),physical.enforced===false?tr("no"):tr("yes"),""],
     [tr("agent_variant"),metaFit.agent_variant||null,""],
     [tr("bound_parameters"),(metaFit.parameters_fixed_at_bounds||[]).join(", ")||null,""]
@@ -1758,9 +2474,9 @@ function resultSections(r){
 }
 function renderLegacyResultTable(r){
   const sections=resultSections(r),priority=sections.slice(0,4);
-  $("legacyResultTable").innerHTML=`<h3>${esc(tr("physics_summary"))}</h3><div class="result-summary-grid">${priority.flatMap(section=>section.rows.slice(0,3).map(([label,value,unit])=>`<div class="result-summary-card"><b>${fmt(value)}${unit?` ${esc(unit)}`:""}</b><span>${esc(label)}</span></div>`)).join("")}</div>`;
+  $("legacyResultTable").innerHTML=`<h3>${esc(tr("physics_summary"))}</h3><div class="result-summary-grid">${priority.flatMap(section=>section.rows.slice(0,3).map(([label,value,unit])=>`<div class="result-summary-card"><b>${opticalNumber(value)}${unit?` ${esc(unit)}`:""}</b><span>${esc(label)}</span></div>`)).join("")}</div>`;
   const warnings=[...((r.validation_after||r.validation_before||{}).errors||[]),...((r.validation_after||r.validation_before||{}).warnings||[])];
-  state.resultDetailHtml=selectionSummaryHtml(r)+calculationSummaryHtml(r)+sections.map(section=>`<section class="result-detail-section"><h3>${esc(section.title)}</h3><div class="table-scroll"><table><tbody>${section.rows.map(([label,value,unit])=>`<tr><td>${esc(label)}</td><td>${fmt(value)}</td><td>${esc(unit||"")}</td></tr>`).join("")}</tbody></table></div></section>`).join("")+warnings.map(w=>`<div class="notice">${esc(localizedText(w.message||w.code||w))}</div>`).join("");
+  state.resultDetailHtml=selectionSummaryHtml(r)+calculationSummaryHtml(r)+sections.map(section=>`<section class="result-detail-section"><h3>${esc(section.title)}</h3><div class="table-scroll"><table><tbody>${section.rows.map(([label,value,unit])=>`<tr><td>${esc(label)}</td><td>${opticalNumber(value,opticalDigitsForLabel(label))}</td><td>${esc(unit||"")}</td></tr>`).join("")}</tbody></table></div></section>`).join("")+warnings.map(w=>`<div class="notice">${esc(localizedText(w.message||w.code||w))}</div>`).join("");
 }
 function openResultDetails(){if(!state.opticalResult)return;$("resultModalContent").innerHTML=state.resultDetailHtml||"";$("resultModal").classList.remove("hidden");}
 
@@ -1864,6 +2580,8 @@ async function runSavedWorkflow(stage,interventions={}){
   state.managedAgentSubmitting=true;
   updateScientificFitAvailability();
   const status=$("traceRunStatus");
+  const external=Boolean(workflow.inputs?.external_calculator);
+  const snapshot=external?opticalInputSnapshot():null;
   let jobId=null;
   try{
     status.textContent=tr("workflow_running");
@@ -1883,7 +2601,10 @@ async function runSavedWorkflow(stage,interventions={}){
       label.textContent=`${tr("workflow_running")} · ${summary.progress||0}% `;
       if(summary.status==="completed"){
         const result=(await api(`/jobs/${encodeURIComponent(jobId)}`)).result;
-        if(state.workflowId===workflow.workflow_id){consumeWorkflow(result);clearIntervention();}
+        if(state.workflowId===workflow.workflow_id&&state.cancelledOpticalJob!==jobId&&
+           (!external||snapshot===opticalInputSnapshot())){
+          consumeWorkflow(result);clearIntervention();
+        }
         status.textContent=tr("workflow_resumed");return;
       }
       if(["cancelled","failed"].includes(summary.status)){
@@ -1904,15 +2625,14 @@ async function runSavedWorkflow(stage,interventions={}){
 function downloadTrace(){const blob=new Blob([JSON.stringify(state.trace,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="nrv-agent-trace.json";a.click();URL.revokeObjectURL(a.href);}
 
 async function loadModules(){try{const d=await api("/modules");state.modules=d.items||[];$("moduleList").innerHTML=state.modules.map((m,i)=>`<div class="selection-item" onclick="selectModule(${i})"><b>${esc(m.name)}</b><small>${esc(m.description||"")}</small><small>${m.available?tr("available"):tr("unavailable")} · ${esc(m.executable||"")}</small></div>`).join("")||`<div class="empty">${esc(tr("no_modules"))}</div>`;}catch(e){$("moduleList").textContent=e.message}}
-async function uploadModuleBundle(){const file=$("moduleBundle").files?.[0];if(!file)return toast(tr("module_zip_required"));const form=new FormData();form.append("file",file);form.append("replace",$("replaceModule").checked?"true":"false");try{const d=await api("/modules/upload",{method:"POST",body:form});await loadModules();$("moduleResult").innerHTML=renderObjectSummary(d);toast(tr("module_installed"));}catch(e){toast(e.message);$("moduleResult").textContent=e.message}}
-async function createExampleModule(){try{await api("/modules/example",{method:"POST",body:"{}"});await loadModules();toast(tr("example_created"));}catch(e){toast(e.message)}}
+async function createExampleModule(){try{await api("/modules/example",{method:"POST",body:"{}"});await loadModules();const i=state.modules.findIndex(m=>m.id==="echo-json-example");if(i>=0)selectModule(i);}catch(e){toast(e.message)}}
 function selectModule(i){state.selectedModule=state.modules[i];$("selectedModule").textContent=state.selectedModule?.id||tr("none_lower");document.querySelectorAll("#moduleList .selection-item").forEach((el,j)=>el.classList.toggle("active",i===j));}
 function renderModuleResult(d){
   const output=d.output||{},summary=output.input_summary||{},artifacts=(d.artifacts||[]).filter(item=>item.role!=="input"),mode=output.mode||"—";
   const cards=[["Status",d.ok?"OK":"ERROR"],["Module",d.module?.name||d.module?.id||"—"],["Mode",mode],["Time",`${fmt(d.duration_seconds)} s`],["System",summary.projectile&&summary.target?`${summary.projectile.name||"?"} + ${summary.target.name||"?"}`:"—"],["Energy",summary.energy_mev!==undefined?`${fmt(summary.energy_mev)} MeV`:"—"]];
   const links=artifacts.map(item=>`<li><a href="${esc(item.download_url||'#')}" target="_blank" rel="noopener" download>${esc(item.path)}</a><small>${fmt(item.bytes)} B</small></li>`).join("");
   const distribution=output.angular_distribution||{};
-  const message=output.message||output.warning||(mode==="input_only"?"FRESCO input was generated. Download fresco.in or attach a FRESCO/FRESCOX executable and run again.":distribution.rows?`Angular distribution parsed: ${distribution.rows} points.`:"Inspect the generated output artifacts.");
+  const message=output.message||output.warning||(mode==="input_only"?"FRESCO input was generated. Download fresco.in or configure a trusted FRESCO executable on the server.":distribution.rows?`Angular distribution parsed: ${distribution.rows} points.`:"Inspect the generated output artifacts.");
   return `<div class="module-result-summary">${cards.map(([label,value])=>`<div class="module-result-card"><b>${esc(value)}</b><span>${esc(label)}</span></div>`).join("")}</div><div class="notice module-output-notice">${esc(message)}</div>${links?`<h3>${esc(tr("module_outputs"))}</h3><ul class="module-artifacts">${links}</ul>`:""}<details><summary>Technical JSON</summary>${renderObjectSummary(d)}</details>`;
 }
 async function runSelectedModule(){if(!state.selectedModule)return toast(tr("select_module"));try{const payload=JSON.parse(val("modulePayload"));const files=[...($("moduleInputFiles")?.files||[])];let d;if(files.length){const form=new FormData();form.append("payload_json",JSON.stringify(payload));form.append("timeout_seconds",String(num("moduleTimeout")));form.append("keep_workdir","true");files.forEach(file=>form.append("files",file));d=await api(`/modules/${encodeURIComponent(state.selectedModule.id)}/run-upload`,{method:"POST",body:form});}else{d=await api(`/modules/${encodeURIComponent(state.selectedModule.id)}/run`,{method:"POST",body:JSON.stringify({payload,timeout_seconds:num("moduleTimeout"),keep_workdir:true})});}$("moduleResult").innerHTML=renderModuleResult(d);}catch(e){toast(e.message);$("moduleResult").textContent=e.message}}
@@ -1928,6 +2648,15 @@ async function loadKnowledgeRules(){try{const data=await api("/kb/rules?limit=50
 async function syncSavedArticleResults(){try{const result=await api("/kb/sync-articles",{method:"POST",body:"{}"});toast(tr("sync_complete"));$("knowledgeSyncState").textContent=`${result.articles_checked||0} ${tr("saved_article_results")}; +${result.rules||0} rules`;await loadKnowledge();}catch(e){toast(e.message)}}
 async function loadKnowledge(){try{const [kb,runs,rules,articles]=await Promise.all([api("/kb/overview"),api("/research-runs?limit=20"),api("/kb/rules?limit=5000"),api("/articles/extractions?limit=200")]);state.knowledgeRules=rules.items||[];state.articleExtractions=articles.items||[];$("kbOverview").innerHTML=Object.entries(kb.counts||{}).filter(([k])=>k!=="article_reviews").map(([k,v])=>`<div class="metric"><b>${v}</b><span>${esc(KB_COUNT_LABELS[k]||k)}</span></div>`).join("");const sync=kb.automatic_ingestion||{};$("knowledgeSyncState").textContent=`${tr("rules_added_automatically")} · ${sync.articles_checked||0} ${tr("saved_article_results")}`;$("recentRuns").innerHTML=(runs.items||[]).map(r=>`<div class="selection-item"><b>${esc(r.name||r.id)}</b><small>${esc(r.kind)} · ${new Date((r.created_at||r.saved_at||0)*1000).toLocaleString()}</small></div>`).join("")||`<div class="empty">—</div>`;renderKnowledgeView();}catch(e){toast(e.message)}}
 
+const opticalFormats=Object.fromEntries(["ru","en"].map(locale=>[locale,[2,3].map(digits=>
+  new Intl.NumberFormat(locale,{maximumFractionDigits:digits,useGrouping:false}))]));
+function opticalNumber(value,digits=2){
+  if(value===null||value===undefined||value==="")return "—";
+  const n=Number(value);
+  if(!Number.isFinite(n))return "—";
+  if(n!==0&&Math.abs(n)<.5*10**(-digits))return n.toExponential(digits);
+  return (opticalFormats[state.lang]||opticalFormats.en)[digits===3?1:0].format(n);
+}
 function fmt(v){if(v===null||v===undefined||v==='')return '—';const n=Number(v);if(!Number.isFinite(n))return "—";if(Math.abs(n)>=1000||Math.abs(n)<.001&&n!==0)return n.toExponential(3);return Number(n.toPrecision(5)).toString();}
 function svgBase(id){const root=$(id);const w=Math.max(root.clientWidth,320),h=Math.max(root.clientHeight,220),large=root.classList.contains("enlarged")||w>=900;return {root,w,h,m:{l:large?88:70,r:large?24:18,t:large?24:18,b:large?58:48},font:{tick:large?16:12,exponent:large?12:9,axis:large?17:13,legend:large?14:11}};}
 function niceTickStep(range,target=6,base=1){
@@ -1955,13 +2684,13 @@ function tickLabel(value){const n=Number(value);if(!Number.isFinite(n))return ""
 function uncertaintyCaption(error){
   return Number.isFinite(error)?` ± ${fmt(error)}`:alphaText(" · погрешность не указана"," · uncertainty not reported");
 }
-function uncertaintyBarSvg(x,value,error,Y,lowerLimit,color){
+function uncertaintyBarSvg(x,value,error,Y,lowerLimit,color,cap=5){
   if(!Number.isFinite(error)||!Number.isFinite(value+error))return "";
   const high=Y(value+error),low=Y(Math.max(value-error,lowerLimit));
   const base=value-error<lowerLimit
     ?`M ${x-3} ${low-4} l 3 4 l 3 -4`
-    :`M ${x-5} ${low} h 10`;
-  return `<path class="chart-error-bar" d="M ${x} ${high} V ${low} M ${x-5} ${high} h 10 ${base}" stroke="${color}" stroke-width="1.4" fill="none" pointer-events="none"/>`;
+    :`M ${x-cap} ${low} h ${2*cap}`;
+  return `<path class="chart-error-bar" d="M ${x} ${high} V ${low} M ${x-cap} ${high} h ${2*cap} ${base}" stroke="${color}" stroke-width="1.4" fill="none" pointer-events="none"/>`;
 }
 function drawCrossSection(id,angles,exp,errors,before,after,opts={}){
   const theoryXs=(angles||[]).map(Number),experimentalXs=((opts.experimentalAngles?.length?opts.experimentalAngles:angles)||[]).map(Number);
@@ -1969,37 +2698,80 @@ function drawCrossSection(id,angles,exp,errors,before,after,opts={}){
     const snapshot={angles:[...theoryXs],exp:[...(exp||[])],errors:[...(errors||[])],before:[...(before||[])],after:[...(after||[])],opts:{...opts,experimentalAngles:[...experimentalXs]}};
     chartRenderers.set(id,target=>drawCrossSection(target,snapshot.angles,snapshot.exp,snapshot.errors,snapshot.before,snapshot.after,snapshot.opts));
   }
-  const uniqueAngles=[...new Set([...theoryXs,...experimentalXs].filter(Number.isFinite))].sort((a,b)=>a-b);
+  const beforeXs=opts.beforeAngles||theoryXs;
+  const uniqueAngles=[...new Set([...theoryXs,...beforeXs,...experimentalXs].filter(Number.isFinite))].sort((a,b)=>a-b);
   const mapSeries=(xs,values)=>{const out=new Map();xs.forEach((x,i)=>out.set(x,values?.[i]));return out;};
   const errorValues=(errors||[]).map(value=>reportedUncertainty(value)||null);
-  const expMap=mapSeries(experimentalXs,exp),errMap=mapSeries(experimentalXs,errorValues),beforeMap=mapSeries(theoryXs,before),afterMap=mapSeries(theoryXs,after);
-  registerChartExport(id,{title:chartTitle(id),columns:["theta_deg","experimental","uncertainty","calculated_before","calculated_after"],rows:uniqueAngles.map(x=>[x,expMap.get(x)??"",errMap.get(x)??"",beforeMap.get(x)??"",afterMap.get(x)??""])});
-  const {root,w,h,m,font}=svgBase(id);const allX=uniqueAngles;const allY=[...(exp||[]),...(before||[]),...(after||[]),...(exp||[]).flatMap((y,i)=>errorValues[i]!=null?[Number(y)+errorValues[i],Number(y)-errorValues[i]]:[])].map(Number).filter(x=>x>0&&Number.isFinite(x));
+  const expMap=mapSeries(experimentalXs,exp),errMap=mapSeries(experimentalXs,errorValues),beforeMap=mapSeries(beforeXs,before),afterMap=mapSeries(theoryXs,after);
+  registerChartExport(id,opts.externalCurve&&(exp?.length||before?.length)
+    ?{title:chartTitle(id),columns:[opts.xLabel,opts.yLabel,"experiment","uncertainty","before_fit","calculated"],
+      rows:uniqueAngles.map(x=>[x,opts.yLabel,expMap.get(x)??"",errMap.get(x)??"",beforeMap.get(x)??"",afterMap.get(x)??""])}
+    :opts.externalCurve
+    ?{title:chartTitle(id),columns:[opts.xLabel,opts.yLabel],rows:theoryXs.map((x,i)=>[x,after[i]])}
+    :{title:chartTitle(id),columns:["theta_deg","experimental","uncertainty","calculated_before","calculated_after"],rows:uniqueAngles.map(x=>[x,expMap.get(x)??"",errMap.get(x)??"",beforeMap.get(x)??"",afterMap.get(x)??""])});
+  const chart=$(id);
+  // Dataset selection can replace the drawing while the calculator is hidden.
+  // Redraw at its visible size, even if the last visible layout was identical.
+  if(!chart.clientWidth||!chart.clientHeight){chart.dataset.redrawOnShow="1";delete chart.dataset.renderSize;return;}
+  delete chart.dataset.redrawOnShow;
+  const {root,w,h,m,font}=svgBase(id);const allX=uniqueAngles;
+  const linear=opts.externalCurve&&[...before,...after,...exp].some(value=>value===0);
+  const allY=[...(exp||[]),...(before||[]),...(after||[]),...(exp||[]).flatMap((y,i)=>errorValues[i]!=null?[Number(y)+errorValues[i],Number(y)-errorValues[i]]:[])].map(Number).filter(x=>(linear?x>=0:x>0)&&Number.isFinite(x));
   if(!allX.length||!allY.length){root.innerHTML=`<div class="empty">${esc(tr("no_data"))}</div>`;return}
-  const angleMin=Math.min(...allX),angleMax=Math.max(...allX),padding=angleMin===angleMax?0.5:0;
-  const angleTicks=axisTicks(Math.max(0,angleMin-padding),angleMax+padding,{angle:true,target:w>700?8:6}),xmin=angleTicks[0],xmax=angleTicks[angleTicks.length-1],rawLogMin=Math.log10(Math.min(...allY)/1.5),rawLogMax=Math.log10(Math.max(...allY)*1.5),logMin=Math.floor(rawLogMin),logMax=Math.ceil(rawLogMax),logStep=Math.max(1,Math.round(niceTickStep(logMax-logMin,5,1))),logTicks=[];for(let e=Math.ceil(logMin/logStep)*logStep;e<=logMax;e+=logStep)logTicks.push(e);
+  const angleMin=allX[0],angleMax=allX.at(-1),padding=angleMin===angleMax?(opts.angleUnit==="rad"?.01:.5):0;
+  const angleTicks=axisTicks(Math.max(0,angleMin-padding),angleMax+padding,{angle:opts.angleUnit!=="rad",target:w>700?8:6});
+  const xmin=angleTicks[0],xmax=angleTicks.at(-1);
+  let min=Infinity,max=0;
+  for(const value of allY){min=Math.min(min,value);max=Math.max(max,value);}
+  const logMin=linear?0:Math.floor(Math.log10(min)-Math.log10(1.5));
+  const logMax=linear?1:Math.ceil(Math.log10(max)+Math.log10(1.5));
+  const logStep=Math.max(1,Math.round(niceTickStep(logMax-logMin,5,1)));
+  const yTicks=linear?axisTicks(0,max||1):[];
+  if(!linear)for(let e=Math.ceil(logMin/logStep)*logStep;e<=logMax;e+=logStep)yTicks.push(e);
   const legendItems=[];if(exp?.length)legendItems.push({label:tr('experimental_points'),color:palette.deep,points:true});if(before?.length)legendItems.push({label:opts.beforeLabel||tr('before_fit'),color:palette.deep,dash:'5 3'});if(after?.length)legendItems.push({label:opts.afterLabel||tr('after_fit'),color:palette.green});
   const legendReserve=opts.experimentOnly?0:legendItems.length*(font.legend+6)+12,plotTop=m.t+legendReserve,plotBottom=h-m.b;
-  const X=x=>m.l+(x-xmin)/(xmax-xmin||1)*(w-m.l-m.r);const Y=y=>plotTop+(logMax-Math.log10(Math.max(y,10**logMin)))/(logMax-logMin||1)*(plotBottom-plotTop);let svg=`<svg viewBox="0 0 ${w} ${h}" role="img"><rect width="100%" height="100%" fill="white"/>`;
+  const X=x=>m.l+(x-xmin)/(xmax-xmin||1)*(w-m.l-m.r);const yPosition=fraction=>plotBottom-fraction*(plotBottom-plotTop);const Y=y=>yPosition(linear?y/yTicks.at(-1):(Math.log10(y)-logMin)/(logMax-logMin||1));let svg=`<svg viewBox="0 0 ${w} ${h}" role="img"><rect width="100%" height="100%" fill="white"/>`;
   const angleTickFont=Math.min(font.tick,Math.max(8,(w-m.l-m.r)/angleTicks.length/2));
   angleTicks.forEach(x=>{svg+=`<line x1="${X(x)}" y1="${plotTop}" x2="${X(x)}" y2="${h-m.b}" stroke="#e3e8e5"/><text x="${X(x)}" y="${h-17}" text-anchor="middle" font-size="${angleTickFont}" fill="${palette.gray}">${tickLabel(x)}</text>`});
-  logTicks.forEach(ly=>{const y=10**ly;svg+=`<line x1="${m.l}" y1="${Y(y)}" x2="${w-m.r}" y2="${Y(y)}" stroke="#e3e8e5"/><text x="${m.l-8}" y="${Y(y)+4}" text-anchor="end" font-size="${font.tick}" fill="${palette.gray}">10<tspan baseline-shift="super" font-size="${font.exponent}">${ly}</tspan></text>`});
-  function path(values,color,dash=""){
-    const numeric=(values||[]).map(Number);const gaps=[];for(let i=1;i<theoryXs.length;i++)if(Number.isFinite(theoryXs[i]-theoryXs[i-1]))gaps.push(theoryXs[i]-theoryXs[i-1]);const sortedGaps=gaps.filter(g=>g>0).sort((a,b)=>a-b);const medianGap=sortedGaps.length?sortedGaps[Math.floor(sortedGaps.length/2)]:0;const gapLimit=Math.max(15,medianGap*5);let chunks=[],cur=[],tooltips=[];
-    for(let i=0;i<theoryXs.length;i++){
-      const y=numeric[i],previous=numeric[i-1];const invalid=!(Number.isFinite(y)&&y>0);const angularGap=i>0&&(theoryXs[i]-theoryXs[i-1]>gapLimit);const jump=i>0&&Number.isFinite(previous)&&previous>0&&Number.isFinite(y)&&y>0&&Math.max(y/previous,previous/y)>1e4;
+  yTicks.forEach(tick=>{
+    const y=linear?Y(tick):yPosition((tick-logMin)/(logMax-logMin||1));
+    const label=linear?tickLabel(tick):`10<tspan baseline-shift="super" font-size="${font.exponent}">${tick}</tspan>`;
+    svg+=`<line x1="${m.l}" y1="${y}" x2="${w-m.r}" y2="${y}" stroke="#e3e8e5"/><text x="${m.l-8}" y="${y+4}" text-anchor="end" font-size="${font.tick}" fill="${palette.gray}">${label}</text>`;
+  });
+  let gapLimit=Infinity;
+  if(!opts.externalCurve){
+    const gaps=[];
+    for(let i=1;i<theoryXs.length;i++){
+      const gap=theoryXs[i]-theoryXs[i-1];
+      if(gap>0&&Number.isFinite(gap))gaps.push(gap);
+    }
+    gaps.sort((a,b)=>a-b);
+    gapLimit=Math.max(15,(gaps[Math.floor(gaps.length/2)]||0)*5);
+  }
+  function path(xs,values,color,dash=""){
+    const numeric=(values||[]).map(Number);
+    const chunks=[],tooltips=[];
+    let cur=[];
+    for(let i=0;i<xs.length;i++){
+      const y=numeric[i],previous=numeric[i-1];const invalid=!(Number.isFinite(y)&&(linear?y>=0:y>0));const angularGap=i>0&&(xs[i]-xs[i-1]>gapLimit);const jump=!opts.externalCurve&&i>0&&Number.isFinite(previous)&&previous>0&&Number.isFinite(y)&&y>0&&Math.max(y/previous,previous/y)>1e4;
       if(invalid||angularGap||jump){if(cur.length){chunks.push(cur);cur=[]}if(invalid)continue}
-      cur.push(`${X(theoryXs[i])},${Y(y)}`);tooltips.push(`<circle cx="${X(theoryXs[i])}" cy="${Y(y)}" r="3" fill="transparent"><title>${dash?tr("before_fit"):tr("after_fit")}: θ_cm = ${theoryXs[i]} deg; ${esc(opts.yLabel||"dσ/dΩ")} = ${y}</title></circle>`);
+      cur.push(`${X(xs[i])},${Y(y)}`);tooltips.push(`<circle cx="${X(xs[i])}" cy="${Y(y)}" r="3" fill="${opts.externalCurve&&xs.length===1?color:"transparent"}"><title>${esc(dash?(opts.beforeLabel||tr("before_fit")):(opts.afterLabel||tr("after_fit")))}: ${esc(opts.xLabel||"θ_cm, deg")} = ${xs[i]}; ${esc(opts.yLabel||"dσ/dΩ")} = ${y}</title></circle>`);
     }
     if(cur.length)chunks.push(cur);chunks.forEach(c=>{if(c.length>1)svg+=`<polyline fill="none" stroke="${color}" stroke-width="2" ${dash?`stroke-dasharray="${dash}"`:""} points="${c.join(" ")}"/>`});svg+=tooltips.join("");
   }
-  if(before?.length)path(before,palette.deep,"5 3");if(after?.length)path(after,palette.green,"");
+  if(before?.length)path(beforeXs,before,palette.deep,"5 3");if(after?.length)path(theoryXs,after,palette.green,"");
   if(exp?.length){
+    const positions=[...expMap.keys()].filter(x=>Number.isFinite(x)&&Number(expMap.get(x))>0).sort((a,b)=>a-b).map(X);
+    const radii=new Map(positions.map((x,i)=>{
+      const spacing=Math.min(x-(positions[i-1]??-Infinity),(positions[i+1]??Infinity)-x);
+      return [x,Math.min(3,Math.max(1.25,spacing*.36))];
+    }));
     experimentalXs.forEach((x,i)=>{
       const y=Number(exp[i]),error=errorValues[i];
       if(!Number.isFinite(x)||!Number.isFinite(y)||y<=0)return;
-      svg+=uncertaintyBarSvg(X(x),y,error,Y,10**logMin,palette.deep);
-      svg+=`<circle cx="${X(x)}" cy="${Y(y)}" r="3" fill="${palette.laurel}" stroke="${palette.deep}"><title>${esc(tr("experimental_points"))}: ${x} deg; ${esc(opts.yLabel||"dσ/dΩ")} = ${fmt(y)}${esc(uncertaintyCaption(error))}</title></circle>`;
+      const px=X(x),radius=radii.get(px)??3;
+      svg+=uncertaintyBarSvg(px,y,error,Y,linear?0:Math.max(Number.MIN_VALUE,10**logMin),palette.deep,radius+1);
+      svg+=`<circle class="chart-experimental-point" cx="${px}" cy="${Y(y)}" r="${radius}" fill="${palette.laurel}" stroke="${palette.deep}"><title>${esc(tr("experimental_points"))}: ${x} deg; ${esc(opts.yLabel||"dσ/dΩ")} = ${fmt(y)}${esc(uncertaintyCaption(error))}</title></circle>`;
     });
   }
   svg+=`<line x1="${m.l}" y1="${plotBottom}" x2="${w-m.r}" y2="${plotBottom}" stroke="${palette.deep}"/><line x1="${m.l}" y1="${plotTop}" x2="${m.l}" y2="${plotBottom}" stroke="${palette.deep}"/><text x="${(m.l+w-m.r)/2}" y="${h-5}" text-anchor="middle" font-size="${font.axis}" fill="${palette.deep}">${esc(opts.xLabel||"θ_cm, deg")}</text><g transform="translate(16 ${(plotTop+plotBottom)/2}) rotate(-90)"><text text-anchor="middle" font-size="${font.axis}" fill="${palette.deep}">${esc(opts.yLabel||"dσ/dΩ")}</text></g>`;
@@ -2009,12 +2781,12 @@ function drawCrossSection(id,angles,exp,errors,before,after,opts={}){
 function drawPotential(id,before,after){
   if(id!=="chartModalContent")chartRenderers.set(id,target=>drawPotential(target,before,after));
   if(!before?.r_fm){$(id).innerHTML=`<div class="empty">${esc(tr("no_potential"))}</div>`;registerChartExport(id,{title:chartTitle(id)});return}
-  const series=[{r:before.r_fm,y:before.central_real_total||before.real_total,label:"V start",color:palette.deep,dash:"5 3"},{r:before.r_fm,y:before.imag_total,label:"W start",color:palette.laurel,dash:"5 3"}];if(after?.r_fm){series.push({r:after.r_fm,y:after.central_real_total||after.real_total,label:"V fit",color:palette.green});series.push({r:after.r_fm,y:after.imag_total,label:"W fit",color:palette.gray})}drawLinearSeries(id,series,"r, fm","V, W, MeV");
+  const series=[{r:before.r_fm,y:before.central_real_total||before.real_total,label:"V start",color:palette.deep,dash:"5 3"},{r:before.r_fm,y:before.imag_total,label:"W start",color:palette.laurel,dash:"5 3"}];if(after?.r_fm){series.push({r:after.r_fm,y:after.central_real_total||after.real_total,label:"V fit",color:palette.green});series.push({r:after.r_fm,y:after.imag_total,label:"W fit",color:palette.gray})}drawLinearSeries(id,series,"r, fm","V, W, MeV",{optical:true,radiusX:true});
 }
 function drawPotentialPreview(id,p){
   if(id!=="chartModalContent")chartRenderers.set(id,target=>drawPotentialPreview(target,p));
   if(!p){$(id).innerHTML=`<div class="empty">${esc(tr("no_preview"))}</div>`;registerChartExport(id,{title:chartTitle(id)});return}
-  const series=[{r:p.r_fm,y:p.central_real_total||p.real_total,label:tr("real"),color:palette.deep},{r:p.r_fm,y:p.imag_total,label:tr("imaginary"),color:palette.green}];drawLinearSeries(id,series,"r, fm","V, W, MeV");
+  const series=[{r:p.r_fm,y:p.central_real_total||p.real_total,label:tr("real"),color:palette.deep},{r:p.r_fm,y:p.imag_total,label:tr("imaginary"),color:palette.green}];drawLinearSeries(id,series,"r, fm","V, W, MeV",{optical:true,radiusX:true});
 }
 function drawLinearSeries(id,series,xLabel,yLabel){
   const {root,w,h,m,font}=svgBase(id);const xs=series.flatMap(s=>s.r||[]).map(Number),ys=series.flatMap(s=>s.y||[]).map(Number).filter(Number.isFinite);
@@ -2245,6 +3017,14 @@ function numericalProtocolHtml(trial){
 }
 function opticalInputMap(){return {real_form:"realForm",imaginary_form:"imagForm",solver_mode:"solverMode",v0:"v0",r0:"r0",a:"a0",surface_v0:"surfaceV0",surface_w0:"surfaceW0",surface_real_r0:"surfaceRealR0",surface_real_a:"surfaceRealA",surface_imag_r0:"surfaceImagR0",surface_imag_a:"surfaceImagA",w0:"w0",imag_r0:"imagR0",imag_a:"imagA",projectile_radius_r0:"projectileRadiusR0",target_radius_r0:"targetRadiusR0",coulomb_r0:"coulombR0",projectile_spin:"projectileSpin",spin_orbit_v0:"soV0",spin_orbit_w0:"soW0",spin_orbit_real_r0:"soR0",spin_orbit_real_a:"soA",rmax:"rmax",radial_step:"radialStep",lcut:"lcut",lmax:"lmax",output_angle_min_deg:"angleMin",output_angle_max_deg:"angleMax",output_angle_step_deg:"angleStep"};}
 function applyOpticalPayloadToCalculator(payload,{preview=true}={}){
+  if(payload?.external_calculator){
+    const solver="external:"+payload.external_calculator.calculator_id;
+    if(calculatorProfiles.has(solver)){
+      $("solverMode").value=solver;
+      renderCalculatorFields(payload.external_calculator);
+    }
+    return;
+  }
   // Optional radii/diffuseness use the same fallback values as the solver.
   const fallback={imag_r0:'r0',imag_a:'a',surface_real_r0:'surface_r0',surface_real_a:'surface_a',surface_imag_r0:'surface_r0',surface_imag_a:'surface_a',spin_orbit_real_r0:'spin_orbit_r0',spin_orbit_real_a:'spin_orbit_a'};
   Object.entries(opticalInputMap()).forEach(([key,id])=>{const value=payload?.[key]??(fallback[key]?payload?.[fallback[key]]:payload?.[key]);if(value!==undefined&&$(id))$(id).value=id==="solverMode"?manualSolverMode(value):value??""});
@@ -2265,7 +3045,7 @@ function selectAutofitTrial(index){
 Object.assign(I18N.en, {
   hub_new:"New chat", hub_chat_label:"NRV chat", hub_quick:"Quick access", hub_attach:"Attach data", hub_units:"Attachment units", hub_units_file:"Units from file", hub_reset_confirm:"Start a new chat? The conversation and draft will be cleared.", hub_file_limit:"Maximum attachment size: 10 MB", nav_beta_decay:"Beta decay / electron capture",
   nav_hub:"Main hub", nav_alpha_decay:"Alpha decay", hub_beta_heading:"Beta decay and electron capture", hub_subtitle:"Describe the task in your own words — the router will choose the right NRV section.",
-  hub_menu:"Sections", hub_home:"Hub", hub_send:"Send", hub_placeholder:"For example: find elastic-scattering data for p + Sn-120 at 30 MeV, or explain where to look at Na-22 properties.",
+  hub_menu:"Sections", hub_close:"Close", hub_home:"Hub", hub_send:"Send", hub_placeholder:"For example: find elastic-scattering data for p + Sn-120 at 30 MeV, or explain where to look at Na-22 properties.",
   hub_greeting:"Describe what you want to investigate. Technical notation is optional — I can route colloquial requests too.",
   hub_open_section:"Open section", hub_use_reaction:"Use recognized reaction", hub_router:"Agent router", hub_confidence:"route confidence",
   hub_recent_context:"Current context", hub_quick_map:"Open nuclide map", hub_quick_elastic:"Elastic scattering", hub_quick_data:"Experimental data", hub_quick_kb:"Knowledge base",
@@ -2279,7 +3059,7 @@ Object.assign(I18N.en, {
 Object.assign(I18N.ru, {
   hub_new:"Новый чат", hub_chat_label:"Чат НРВ", hub_quick:"Быстрый доступ", hub_attach:"Прикрепить данные", hub_units:"Единицы вложения", hub_units_file:"Единицы из файла", hub_reset_confirm:"Начать новый чат? Переписка и черновик будут очищены.", hub_file_limit:"Максимальный размер файла — 10 МБ", nav_beta_decay:"Бета-распад / электронный захват",
   nav_hub:"Главный хаб", nav_alpha_decay:"Альфа-распад", hub_beta_heading:"Бета-распад и электронный захват", hub_subtitle:"Опишите задачу своими словами — агент-маршрутизатор выберет подходящий раздел НРВ.",
-  hub_menu:"Разделы", hub_home:"Хаб", hub_send:"Отправить", hub_placeholder:"Например: найди данные по упругому рассеянию p + Sn-120 при 30 МэВ или покажи свойства Na-22.",
+  hub_menu:"Разделы", hub_close:"Закрыть", hub_home:"Хаб", hub_send:"Отправить", hub_placeholder:"Например: найди данные по упругому рассеянию p + Sn-120 при 30 МэВ или покажи свойства Na-22.",
   hub_greeting:"Опишите, что хотите исследовать. Строгая техническая формулировка не обязательна — разговорный запрос тоже можно использовать.",
   hub_open_section:"Открыть раздел", hub_use_reaction:"Использовать распознанную реакцию", hub_router:"Агент-маршрутизатор", hub_confidence:"уверенность маршрута",
   hub_recent_context:"Текущий контекст", hub_quick_map:"Открыть карту ядер", hub_quick_elastic:"Упругое рассеяние", hub_quick_data:"Экспериментальные данные", hub_quick_kb:"База знаний",
@@ -2302,7 +3082,6 @@ function hubCss(){return `
 .hub-soft-btn,.hub-primary-btn{border:1px solid rgba(13,58,53,.18);border-radius:12px;padding:10px 14px;font:inherit;cursor:pointer}.hub-soft-btn{background:#fff;color:${palette.deep}}.hub-primary-btn{background:${palette.deep};color:white;border-color:${palette.deep}}.hub-soft-btn:hover,.hub-primary-btn:hover{transform:translateY(-1px)}
  .hub-card{background:rgba(255,255,255,.9);border:1px solid rgba(13,58,53,.12);border-radius:18px;box-shadow:0 12px 35px rgba(13,58,53,.06)}
 .hub-msg{max-width:84%;padding:12px 14px;border-radius:15px;line-height:1.5;white-space:pre-wrap}.hub-msg.user{align-self:flex-end;background:${palette.deep};color:white;border-bottom-right-radius:5px}.hub-msg.assistant{align-self:flex-start;background:#f2f4ef;color:#263a35;border-bottom-left-radius:5px}.hub-msg small{display:block;opacity:.68;margin-top:7px}.hub-msg-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.hub-msg-actions button{border:1px solid rgba(13,58,53,.18);background:white;color:${palette.deep};border-radius:9px;padding:7px 9px;cursor:pointer}
-.hub-side h3{margin:0;color:${palette.deep}}.hub-quick{display:grid;gap:9px}.hub-quick button{display:flex;align-items:center;justify-content:space-between;text-align:left;background:white;border:1px solid rgba(13,58,53,.14);border-radius:12px;padding:12px 13px;color:${palette.deep};cursor:pointer}.hub-quick button:hover{border-color:${palette.green};background:#fbfcfa}.hub-quick button span{font-weight:650}.hub-quick button i{font-style:normal;opacity:.5}
 .hub-stage{display:none;min-height:640px}.hub-stage.active{display:block}.hub-home.hidden{display:none}.hub-stage-head{display:flex;justify-content:space-between;gap:14px;align-items:center;margin-bottom:12px}.hub-stage-head h2{margin:0;color:${palette.deep}}.hub-stage-body{min-height:580px}.hub-placeholder-card{padding:28px;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px}.hub-placeholder-card h2{margin:0 0 10px;color:${palette.deep};font-size:30px}.hub-placeholder-card p{color:#536560;line-height:1.6}.hub-placeholder-mark{border-radius:18px;background:linear-gradient(145deg,${palette.deep},${palette.green});color:white;padding:22px;display:flex;align-items:flex-end;min-height:180px;font-size:18px;font-weight:700}
 .hub-drawer-backdrop{position:fixed;inset:0;background:rgba(10,30,27,.18);z-index:9996;opacity:0;pointer-events:none;transition:.18s}.hub-drawer-backdrop.open{opacity:1;pointer-events:auto}.hub-drawer{position:fixed;left:0;top:0;bottom:0;width:min(410px,90vw);z-index:9997;background:${palette.cream};box-shadow:18px 0 44px rgba(13,58,53,.18);transform:translateX(-105%);transition:.22s;display:flex;flex-direction:column}.hub-drawer.open{transform:translateX(0)}.hub-drawer-head{padding:19px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(13,58,53,.1)}.hub-drawer-head b{color:${palette.deep};font-size:18px}.hub-drawer-scroll{overflow:auto;padding:12px 14px 24px}.hub-group{border-bottom:1px solid rgba(13,58,53,.08);padding:8px 0}.hub-group summary{cursor:pointer;font-weight:750;color:${palette.deep};padding:9px 8px}.hub-group-items{display:grid;gap:5px;padding:3px 0 9px}.hub-group-items button{border:0;background:transparent;text-align:left;padding:9px 10px;border-radius:9px;color:#364a45;cursor:pointer}.hub-group-items button:hover{background:rgba(39,97,82,.08);color:${palette.deep}}.hub-group-items button small{display:block;color:#7a8984;margin-top:3px}
 .hub-map-card{position:relative;overflow:hidden;height:650px;border-radius:18px;border:1px solid rgba(13,58,53,.12);background:linear-gradient(#fff,#fbfcfa)}.hub-map-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid rgba(13,58,53,.09);background:rgba(255,255,255,.96);position:relative;z-index:5}.hub-map-toolbar input{width:180px;border:1px solid rgba(13,58,53,.18);border-radius:9px;padding:8px 10px}.hub-map-viewport{height:594px;position:relative;overflow:hidden;cursor:grab;touch-action:none;background-image:linear-gradient(rgba(13,58,53,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(13,58,53,.035) 1px,transparent 1px);background-size:24px 24px}.hub-map-viewport.dragging{cursor:grabbing}.hub-map-surface{position:absolute;transform-origin:0 100%;will-change:transform}.hub-nuclide{position:absolute;width:23px;height:23px;padding:0;border:1px solid rgba(13,58,53,.2);border-radius:4px;font-size:8px;line-height:8px;color:#19362f;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(13,58,53,.08)}.hub-nuclide b{font-size:8px}.hub-nuclide.stable{background:#cfe1b9}.hub-nuclide.alpha{background:#f3d5a4}.hub-nuclide.beta-minus{background:#b9d7ea}.hub-nuclide.beta-plus{background:#efc1c8}.hub-nuclide.proton{background:#dfc9ee}.hub-nuclide.radioactive{background:#eadfbd}.hub-nuclide.estimated{background:#eceee9;border-style:dashed}.hub-map-legend{position:absolute;right:14px;top:64px;z-index:6;background:rgba(255,255,255,.94);border:1px solid rgba(13,58,53,.14);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(13,58,53,.08);font-size:12px}.hub-map-legend b{display:block;margin-bottom:7px;color:${palette.deep}}.hub-leg{display:flex;align-items:center;gap:7px;margin:5px 0}.hub-leg i{width:12px;height:12px;border-radius:3px;border:1px solid rgba(13,58,53,.18)}
@@ -2321,20 +3100,33 @@ function initMainHub(){
   if($("hub"))return;
   const style=document.createElement("style");style.id="nrvHubStyles";style.textContent=hubCss();document.head.appendChild(style);
   const tabs=$("tabs");if(tabs){
-    const btn=document.createElement("button");btn.type="button";btn.dataset.page="hub";btn.dataset.i18n="nav_hub";btn.textContent=tr("nav_hub");btn.addEventListener("click",()=>{showPage("hub");hubBackHome();});tabs.prepend(btn);
-    if(!document.getElementById("nrvAlphaNavButton")){const alphaBtn=document.createElement("button");alphaBtn.id="nrvAlphaNavButton";alphaBtn.type="button";alphaBtn.dataset.i18n="nav_alpha_decay";alphaBtn.textContent=tr("nav_alpha_decay");alphaBtn.addEventListener("click",()=>openHubSection("alpha_decay"));btn.insertAdjacentElement("afterend",alphaBtn);}
+    const navButton=(id,label,activate)=>{
+      const button=document.createElement("button");
+      button.id=id;button.type="button";button.dataset.i18n=label;button.textContent=tr(label);
+      button.addEventListener("click",activate);
+      return button;
+    };
+    const home=navButton("nrvHomeNavButton","nav_hub",()=>{showPage("hub");hubBackHome();});
+    home.dataset.page="hub";
+    const map=navButton("nrvMapNavButton","hub_map",()=>openHubSection("nuclide_map"));
+    const alpha=navButton("nrvAlphaNavButton","nav_alpha_decay",()=>openHubSection("alpha_decay"));
+    const beta=navButton("nrvBetaNavButton","nav_beta_decay",()=>openHubSection("beta_decay"));
+    tabs.prepend(home,map,alpha,beta);
+    const sections=navButton("nrvSectionsNavButton","hub_menu",openHubDrawer);
+    sections.setAttribute("aria-controls","hubDrawer");sections.setAttribute("aria-expanded","false");
+    tabs.append(sections);
   }
-  if(tabs&&!document.getElementById('nrvBetaNavButton')){const b=document.createElement('button');b.type='button';b.id='nrvBetaNavButton';b.dataset.i18n='nav_beta_decay';b.textContent=tr('nav_beta_decay');b.addEventListener('click',()=>openHubSection('beta_decay'));document.getElementById('nrvAlphaNavButton').insertAdjacentElement('afterend',b);}
   const firstPage=document.querySelector(".page"),host=firstPage?.parentElement;if(!host)return;
   const page=document.createElement("section");page.id="hub";page.className="page";page.dataset.view="home";page.innerHTML=hubShellHtml();host.insertBefore(page,firstPage);
   const backdrop=document.createElement("div");backdrop.id="hubDrawerBackdrop";backdrop.className="hub-drawer-backdrop";backdrop.addEventListener("click",closeHubDrawer);document.body.appendChild(backdrop);
-  const drawer=document.createElement("aside");drawer.id="hubDrawer";drawer.className="hub-drawer";drawer.innerHTML=`<div class="hub-drawer-head"><b data-i18n="hub_menu">${esc(tr("hub_menu"))}</b><button class="hub-soft-btn" type="button" onclick="closeHubDrawer()">×</button></div><div id="hubDrawerScroll" class="hub-drawer-scroll"><div class="muted">${esc(tr("hub_loading"))}</div></div>`;document.body.appendChild(drawer);
+  const drawer=document.createElement("aside");drawer.id="hubDrawer";drawer.className="hub-drawer";drawer.inert=true;drawer.setAttribute("aria-labelledby","hubDrawerTitle");drawer.innerHTML=`<div class="hub-drawer-head"><b id="hubDrawerTitle" data-i18n="hub_menu">${esc(tr("hub_menu"))}</b><button class="hub-soft-btn" type="button" data-hub-label="hub_close" aria-label="${esc(tr("hub_close"))}" onclick="closeHubDrawer()">×</button></div><div id="hubDrawerScroll" class="hub-drawer-scroll"><div class="muted">${esc(tr("hub_loading"))}</div></div>`;document.body.appendChild(drawer);
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&drawer.classList.contains("open"))closeHubDrawer();});
   const tip=document.createElement("div");tip.id="hubTooltip";tip.className="hub-tooltip hidden";document.body.appendChild(tip);
   state.hub.cardPanel=window.nrvNuclidePanel({
     request:api,language:()=>state.lang,changeLanguage:toggleLanguage,
     selectAction:(action,label)=>action==="alpha"?openAlphaFromNuclide(label):openBetaFromNuclide(label),
   });
-  bindHubEvents();restoreHubMessages();renderHubMessages();loadHubSections();showPage("hub");
+  bindHubEvents();restoreHubMessages();renderHubMessages();loadHubSections();showPage("hub");restoreHubResearch();
 }
 
 function hubShellHtml(){
@@ -2348,7 +3140,6 @@ function hubShellHtml(){
     <div class="hub-toolbar-actions">
       <div class="hub-toolbar-back">${backButton}</div>
       <button id="hubNewChat" class="hub-soft-btn" type="button"><span aria-hidden="true">＋</span> <span data-i18n="hub_new">${esc(tr("hub_new"))}</span></button>
-      <button class="hub-soft-btn" type="button" onclick="openHubDrawer()"><span aria-hidden="true">☰</span> <span data-i18n="hub_menu">${esc(tr("hub_menu"))}</span></button>
     </div>
   </header>
   <div id="hubHomeView" class="hub-home"><div class="hub-grid">
@@ -2367,7 +3158,6 @@ function hubShellHtml(){
         <button id="hubSend" class="hub-primary-btn" type="button" data-i18n="hub_send">${esc(tr("hub_send"))}</button>
       </div>
     </article>
-    <aside class="hub-card hub-side"><h3 data-i18n="hub_quick">${esc(tr("hub_quick"))}</h3><div class="hub-quick"><button onclick="openHubSection('nuclide_map')"><span data-i18n="hub_quick_map">${esc(tr("hub_quick_map"))}</span><i>→</i></button><button onclick="openHubSection('alpha_decay')"><span data-i18n="nav_alpha_decay">${esc(tr("nav_alpha_decay"))}</span><i>→</i></button><button onclick="openHubSection('beta_decay')"><span data-i18n="nav_beta_decay">${esc(tr("nav_beta_decay"))}</span><i>→</i></button><button onclick="openHubSection('elastic')"><span data-i18n="hub_quick_elastic">${esc(tr("hub_quick_elastic"))}</span><i>→</i></button><button onclick="openHubSection('experimental_data')"><span data-i18n="hub_quick_data">${esc(tr("hub_quick_data"))}</span><i>→</i></button><button onclick="openHubSection('knowledge')"><span data-i18n="hub_quick_kb">${esc(tr("hub_quick_kb"))}</span><i>→</i></button></div></aside>
   </div></div>
   <div id="hubStage" class="hub-stage"><div class="hub-stage-head hub-stage-navigation"><div class="hub-stage-back">${backButton}</div><div id="hubStageActions"></div></div><div id="hubStageBody" class="hub-stage-body"></div></div>
 </div>`;}
@@ -2386,6 +3176,10 @@ function bindHubEvents(){
     const height=view.scale===1&&view.height<window.innerHeight-80?Math.round(view.height)+"px":"";
     $("hub").style.setProperty("--hub-visible-height",height);
   });
+  feed.addEventListener("change",event=>{
+    const message=state.hub.messages[Number(event.target.closest("[data-hub-index]")?.dataset.hubIndex)];
+    if(message?.plan?.standard)changeHubResearchControl(message,event.target);
+  });
   $("hubMessages")?.addEventListener("click", event => {
     const button=event.target.closest("button[data-hub-action]");
     if(!button)return;
@@ -2399,13 +3193,29 @@ function bindHubEvents(){
       case "reaction": if(message.reaction)applyHubReaction(index); break;
       case "nuclide": if(typeof message.notation==="string")openHubNuclide(message.notation,{preview:message.data?.card_preview,origin:button}); break;
       case "dataset": useHubDataset(index,Number(button.dataset.hubDataset)); break;
-      case "confirm-plan": void confirmHubPlan(message); break;
+      case "confirm-plan": void (message.plan?.standard?confirmHubResearch(message):confirmHubPlan(message)); break;
+      case "research-mode": void updateHubResearchChoice(message,"mode",{mode:button.dataset.mode}); break;
+      case "research-omp-choice": void updateHubResearchChoice(message,"omp-choice",{candidate_id:button.dataset.candidateId}); break;
+      case "research-continue": void continueHubResearch(message); break;
+      case "research-channel": void sendHubMessage(button.textContent.trim()); break;
+      case "research-calculator": void openHubResearchCalculator(message,button); break;
+      case "research-cancel": {
+        const plan=message.plan;
+        button.disabled=true;
+        void api(`/hub/plans/${encodeURIComponent(plan.id)}/jobs/${encodeURIComponent(plan.job_id)}/cancel`,{
+          method:"POST",body:JSON.stringify({conversation_id:state.hub.conversationId,revision:plan.revision}),
+        }).catch(error=>toast(error.message)).finally(()=>{button.disabled=false;});
+        break;
+      }
       case "resume-plan": {
         const checkpoint=(message.checkpoints||[]).find(item=>item.id===button.dataset.workflowId);
         if(checkpoint)void resumeHubCheckpoint(message,checkpoint);
         break;
       }
-      case "plan-dataset": void openHubPlanDataset(message,button); break;
+      case "plan-dataset":
+        if(message.plan?.standard)void showHubResearchDataset(message,button.dataset.datasetKey).catch(error=>toast(error.message));
+        else void openHubPlanDataset(message,button);
+        break;
       case "plan-step":
         message.planOpenStep=button.getAttribute("aria-expanded")==="true"?"":button.dataset.planStep;
         saveHubMessages();
@@ -2431,6 +3241,12 @@ function bindHubEvents(){
       case "cancel-plan": void discardHubPlan(message); break;
     }
   });
+  $("hubMessages")?.addEventListener("change",event=>{
+    const choice=event.target.closest('input[data-hub-action="research-dataset-choice"]');
+    if(!choice?.checked)return;
+    const message=state.hub.messages[Number(choice.closest("[data-hub-index]")?.dataset.hubIndex)];
+    if(message)void chooseHubResearchDataset(message,choice);
+  });
   $("hubMessages")?.addEventListener("submit",event=>{
     const editor=event.target.closest(".hub-plan-editor");
     if(!editor)return;
@@ -2440,8 +3256,22 @@ function bindHubEvents(){
   });
   $("hubInput")?.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendHubMessage();}});
 }
-function openHubDrawer(){$("hubDrawer")?.classList.add("open");$("hubDrawerBackdrop")?.classList.add("open")}
-function closeHubDrawer(){$("hubDrawer")?.classList.remove("open");$("hubDrawerBackdrop")?.classList.remove("open")}
+function openHubDrawer(){
+  const drawer=$("hubDrawer");
+  if(!drawer)return;
+  drawer.inert=false;
+  drawer.classList.add("open");$("hubDrawerBackdrop").classList.add("open");
+  $("nrvSectionsNavButton").setAttribute("aria-expanded","true");
+  drawer.querySelector("button").focus();
+}
+function closeHubDrawer(){
+  const drawer=$("hubDrawer");
+  if(!drawer?.classList.contains("open"))return;
+  drawer.classList.remove("open");$("hubDrawerBackdrop").classList.remove("open");
+  drawer.inert=true;
+  const opener=$("nrvSectionsNavButton");
+  opener.setAttribute("aria-expanded","false");opener.focus();
+}
 function hubBackHome(){state.alphaDecay.controller?.abort();state.alphaDecay.sequence=(state.alphaDecay.sequence||0)+1;state.betaDecay.controller?.abort();state.betaDecay.sequence++;closeHubDrawer();closeHubNuclide();$("hub").dataset.view="home";$("hubStage")?.classList.remove("active");$("hubHomeView")?.classList.remove("hidden");state.hub.activeSection=null;state.hub.lastRoute=null;document.querySelectorAll("#tabs button").forEach(button=>button.classList.toggle("active",button.dataset.page==="hub"))}
 
 function hubRetainedMessages(messages){
@@ -2465,7 +3295,10 @@ function saveHubMessages(){
   }catch{}
   state.hub.conversationId||=crypto.randomUUID();
 }
-function hubDatasets(message){return message.data?.datasets||message.data?.exfor?.dataset_frames||[];}
+function hubDatasets(message){
+  if(message.plan?.standard){const frame=hubResearchState(message).frame;return frame?[frame]:[];}
+  return message.data?.datasets||message.data?.exfor?.dataset_frames||[];
+}
 const hubMessageNodes=new WeakMap();
 window.addEventListener("nrv-hub-renderer-fallback",()=>renderHubMessages());
 function renderHubMessages({scrollToEnd=false}={}){
@@ -2499,6 +3332,7 @@ function renderHubMessages({scrollToEnd=false}={}){
     entry.signature=signature;
     node.querySelectorAll("details:not([data-hub-frame])").forEach((card,j)=>{if(planDetails[j]!==undefined)card.open=planDetails[j];});
     node.querySelectorAll("details[data-hub-frame]").forEach(card=>{if(frameDetails.has(card.dataset.hubFrame))card.open=frameDetails.get(card.dataset.hubFrame);});
+    if(m.plan?.standard)void paintHubResearch(m,node,i);
     hubDatasets(m).forEach((frame,j)=>{
       const id="hubDataset"+i+"_"+j;
       const chart=$(id);
@@ -2522,8 +3356,14 @@ function hubElapsedLabel(ms){
 }
 function hubMessageHtml(m,index){
   const ru=state.lang==="ru";
-  if(m.pending)return '<span class="hub-thinking" role="status">'+(ru?"Думаю…":"Thinking…")+'</span>';
-  const text=m.kind==="greeting"?tr("hub_greeting"):(m.content||"");
+  if(m.pending){
+    const tasks={experiment:alphaText("Сверяю измерения","Checking measurements"),
+      omp:alphaText("Сравниваю ОМП","Comparing potentials"),fit:alphaText("Проверяю попытки подгонки","Checking fit attempts"),
+      physical:alphaText("Сверяю физические пробы","Checking physical probes")};
+    const progress=m.researchProgress?.map(key=>tasks[key]).filter(Boolean).join(". ");
+    return '<span class="hub-thinking" role="status">'+esc(progress||(ru?"Думаю…":"Thinking…"))+'</span>';
+  }
+  const text=m.plan?.standard?"":m.kind==="greeting"?tr("hub_greeting"):(m.content||"");
   const rich=m.role==="assistant"&&!m.error&&m.kind!=="greeting"&&typeof window.nrvRenderHubAnswer==="function";
   const duration=m.modelElapsedMs;
   const timing=m.role==="assistant"&&Number.isFinite(duration)&&duration>=0
@@ -2536,10 +3376,26 @@ function hubMessageHtml(m,index){
   }
   if(m.notation)actions+='<div class="hub-msg-actions"><button type="button" data-hub-action="nuclide">'+
     (ru?"Открыть карточку":"Open nuclide card")+'</button></div>';
-  const tables=hubDatasets(m).map((f,j)=>`<details open data-hub-frame="${esc(f.id||j)}"><summary>${esc(f.source_id||f.id)} · ${esc(f.energy_mev)} MeV · ${esc(f.angle_frame)} · ${esc(f.y_unit)}</summary><div class="chart" id="hubDataset${index}_${j}"></div><div style="max-height:260px;overflow:auto"><table><thead><tr><th>θ, °</th><th>${esc(f.y_unit)}</th><th>Δ</th></tr></thead><tbody>${(f.points||[]).map(p=>`<tr><td>${esc(p.angle_deg)}</td><td>${esc(p.value)}</td><td>${esc(fmt(pointUncertainty(p)))}</td></tr>`).join('')}</tbody></table></div><button type="button" class="hub-soft-btn" data-hub-action="dataset" data-hub-dataset="${j}">${ru?'Использовать в расчёте':'Use in calculation'}</button></details>`).join('');
+  const tables=hubDatasets(m).map((f,j)=>`<details open data-hub-frame="${esc(f.id||j)}">
+    <summary>${esc([f.source_id||f.id,hubResultEnergy(f.energy_mev,f.energy_frame)].filter(Boolean).join(", "))}</summary>
+    <div class="hub-data-view">
+      <div class="chart" id="hubDataset${index}_${j}"></div>
+      <div class="hub-data-table" tabindex="0" aria-label="${esc(alphaText("Точки и погрешности","Points and uncertainties"))}">
+        <table><thead><tr><th scope="col">θ, °</th><th scope="col">${esc(f.y_unit)}</th><th scope="col">±</th></tr></thead>
+          <tbody>${(f.points||[]).map(p=>`<tr><td>${esc(fmt(p.angle_deg))}</td><td>${esc(fmt(p.value))}</td><td>${esc(fmt(pointUncertainty(p)))}</td></tr>`).join("")}</tbody></table>
+      </div>
+    </div>
+    ${m.plan?.standard?'':`<button type="button" class="hub-soft-btn" data-hub-action="dataset" data-hub-dataset="${j}">${ru?'Использовать в расчёте':'Use in calculation'}</button>`}
+  </details>`).join("");
   const error=m.jobError?'<div class="notice">'+esc(m.jobError)+'</div>':"";
+  const table=m.researchTable;
+  const researchTable=table?.rows?.length?'<div class="hub-research-table"><table><thead><tr>'+
+    table.columns.map(cell=>'<th scope="col">'+esc(cell)+'</th>').join("")+'</tr></thead><tbody>'+
+    table.rows.map(row=>'<tr>'+row.map(cell=>'<td>'+esc(cell)+'</td>').join("")+'</tr>').join("")+
+    '</tbody></table></div>':"";
   return timing+'<div class="hub-answer'+(rich?' hub-answer--rich':'')+'">'+
-    (rich?window.nrvRenderHubAnswer(text):esc(text))+'</div>'+error+tables+actions+hubPlanHtml(m,index);
+    (rich?window.nrvRenderHubAnswer(text):esc(text))+'</div>'+researchTable+error+
+    (m.plan?.standard?actions+hubPlanHtml(m,index)+tables:tables+actions+hubPlanHtml(m,index));
 }
 const hubPlanNames={
   data:["Поиск эксперимента","Find experiment"],potential:["Подбор потенциала","Select potential"],
@@ -2551,6 +3407,9 @@ const hubPlanNames={
   beta:["β-распад","β decay"],ec:["Электронный захват","Electron capture"],
 };
 const hubPlanMessages={
+  "Choose a reaction channel.":"Выберите канал реакции.",
+  "This reaction channel has no registered calculation adapter.":"Расчёт для этого канала пока недоступен.",
+  "EXFOR search incomplete; available records retained.":"Поиск в EXFOR не завершён. Показаны доступные записи.",
   "Automatic OMP selection is proposed as a prerequisite for the requested calculation.":"Для запрошенного расчёта предложен автоматический подбор ОМП.",
   "Specify the stage to pause after.":"Укажите этап, после которого нужно поставить расчёт на паузу.",
   "Specify a solver and integration settings for the requested accuracy.":"Уточните решатель и параметры интегрирования для нужной точности.",
@@ -2577,16 +3436,41 @@ function hubExforLink(value){
   }catch{}
   return "";
 }
-function hubPlanDataHtml(out){
+function hubPlanDataHtml(out,standard=false,group=""){
   const external="https://www-nds.iaea.org/exfor/";
-  const label=alphaText("Открыть набор данных","Open dataset");
-  const rows=(out.candidates||[]).map((item,index)=>`<li>
-    ${index===0?`<b>${esc(alphaText("Выбран","Selected"))}</b> · `:""}
-    ${esc(item.source==="exfor_api"?"EXFOR":alphaText("Набор измерений","Measurement dataset"))}
-    ${item.energy_mev==null?"":` · ${esc(hubResultEnergy(item.energy_mev,item.energy_frame))}`}
-    <div class="hub-msg-actions"><button type="button" data-hub-action="plan-dataset" data-dataset-key="${esc(item.dataset_key)}">${esc(label)}</button>
-    ${hubExforLink(item.source_url)?`<a href="${esc(hubExforLink(item.source_url))}" target="_blank" rel="noopener noreferrer">EXFOR</a>`:""}</div></li>`).join("");
-  return `${rows?`<ol>${rows}</ol>`:""}<a href="${external}" target="_blank" rel="noopener noreferrer">${esc(alphaText("Открыть базу EXFOR","Open EXFOR database"))}</a>`;
+  const renderRow=item=>{
+    const selected=item.dataset_key===out.selected?.dataset_key;
+    const source=item.source==="exfor_api"?"EXFOR":alphaText("Набор измерений","Measurement dataset");
+    const title=[group?[source,item.source_id||item.id].filter(Boolean).join(" "):source,
+      item.energy_mev==null?"":hubResultEnergy(item.energy_mev,item.energy_frame)].filter(Boolean).join(", ");
+    const limitation={
+      energy_tolerance:alphaText("За пределами допуска по энергии","Outside the energy tolerance"),
+      observable_incompatible:alphaText("Несовместимая наблюдаемая","Incompatible observable"),
+      units_incompatible:alphaText("Несовместимые единицы","Incompatible units"),
+      frame_incompatible:alphaText("Несовместимая система отсчёта","Incompatible reference frame"),
+      unusable_points:alphaText("Набор точек не подходит для подгонки","Point set is unsuitable for fitting"),
+    }[item.selection_issue];
+    const description=group?`<label class="hub-dataset-choice"><input type="radio" name="${esc(group)}"
+      data-hub-action="research-dataset-choice" data-dataset-key="${esc(item.dataset_key)}"${selected&&item.can_select?" checked":""}
+      ${item.can_select?"":" disabled"}><span>${esc(title)}${limitation?`<small>${esc(limitation)}</small>`:""}</span></label>`:
+      (selected?`<b>${esc(alphaText("Выбран","Selected"))}</b>, `:"")+esc(title);
+    return `<li>${description}
+      <div class="hub-msg-actions"><button type="button" data-hub-action="plan-dataset" data-dataset-key="${esc(item.dataset_key)}">
+      ${esc(group?alphaText("Просмотр","Preview"):alphaText("Открыть набор данных","Open dataset"))}</button>
+      ${hubExforLink(item.source_url)?`<a href="${esc(hubExforLink(item.source_url))}" target="_blank" rel="noopener noreferrer">EXFOR</a>`:""}</div></li>`;
+  };
+  const candidates=out.candidates||[];
+  if(group){
+    const options=out.selected&&!candidates.some(row=>row.dataset_key===out.selected.dataset_key)?[out.selected,...candidates]:candidates;
+    return `<fieldset class="hub-dataset-picker"><legend>${esc(alphaText("Набор для подгонки","Dataset for fitting"))}</legend>
+      <ul class="hub-research-dataset hub-dataset-options">${options.map(renderRow).join("")}</ul></fieldset>`;
+  }
+  const openExfor=`<a href="${external}" target="_blank" rel="noopener noreferrer">${esc(alphaText("Открыть базу EXFOR","Open EXFOR database"))}</a>`;
+  if(standard&&out.selected){
+    const other=candidates.filter(row=>row.dataset_key!==out.selected.dataset_key);
+    return `<ul class="hub-research-dataset">${renderRow(out.selected)}</ul>${other.length?`<details><summary>${esc(alphaText("Другие наборы","Other datasets"))}</summary><ul>${other.map(renderRow).join("")}</ul></details>`:""}`;
+  }
+  return `${candidates.length?`<ol>${candidates.map(renderRow).join("")}</ol>`:""}${openExfor}`;
 }
 function hubScientificOutput(action,out){
   if(!out)return "";
@@ -2603,7 +3487,7 @@ function hubScientificOutput(action,out){
   ].filter(([,value])=>Number.isFinite(value));
   const channels=Array.isArray(out.channels)?out.channels.slice(0,12):[];
   return `${rows.length?`<dl class="hub-plan-values">${rows.map(([label,value,suffix])=>`<div><dt>${esc(label)}</dt><dd>${esc(fmt(value))} ${esc(suffix)}</dd></div>`).join("")}</dl>`:""}
-    ${action==="channels"?`<p>${esc(alphaText("Найдено каналов","Channels found"))} · ${out.channels?.length||0}</p>`:""}
+    ${action==="channels"?`<p>${esc(alphaText("Найдено каналов","Channels found"))}, ${out.channels?.length||0}</p>`:""}
     ${channels.length?`<ul>${channels.map(row=>`<li>${esc(row.label||row.channel||row.reaction||row.id||"")} ${Number.isFinite(row.q_value_mev)?`· Q = ${esc(fmt(row.q_value_mev))} ${esc(unit)}`:""}</li>`).join("")}</ul>`:""}`;
 }
 function hubPlanStatusLabel(status){
@@ -2611,6 +3495,7 @@ function hubPlanStatusLabel(status){
     queued:["Ожидает","Queued"],pending:["Ожидает","Pending"],running:["Выполняется","Running"],
     completed:["Готово","Done"],paused:["На паузе","Paused"],skipped:["Пропущено","Skipped"],
     failed:["Ошибка","Failed"],cancelled:["Отменено","Cancelled"],partial:["Частично выполнен","Partially completed"],
+    review_baseline:["Расчёт готов к проверке","Baseline ready for review"],
   };
   return labels[status]?alphaText(...labels[status]):status||"";
 }
@@ -2621,13 +3506,53 @@ function hubPlanEnergy(energies,frame){
 function hubPlanStepIdentity(step){return JSON.stringify([step.branch??1,step.energy??null,step.action]);}
 function hubResultEnergy(energy,frame){
   if(!Number.isFinite(energy))return "";
-  const value=new Intl.NumberFormat(state.lang==="ru"?"ru-RU":"en",{maximumFractionDigits:6}).format(energy);
+  const value=new Intl.NumberFormat(state.lang==="ru"?"ru-RU":"en",{maximumFractionDigits:2}).format(energy);
   const conditions=frame==="lab"?alphaText(" в лабораторной системе"," in the lab frame")
     :frame==="cm"?alphaText(" в системе центра масс"," in the center-of-mass frame"):"";
   return hubPlanEnergy([value],frame)+conditions;
 }
+function describeOpticalExperiment(result,frame){
+  const input=result?.input, card=result?.data_card;
+  if(!input||!card?.experimental_points_used)return null;
+  const source=result.physical_fit_decision?.experiment_source;
+  const id=card.dataset_frame_id||input.dataset_frame_id||source?.id;
+  const dataset=(frame&&id===frame.id?frame:datasetById(id))||source;
+  return {id:dataset?.source_id||id,title:dataset?.title,
+    energy:dataset?.energy_mev??input.energy_mev, frame:dataset?.energy_frame||input.energy_frame,
+    points:card.comparison_points?.length||result.series?.experimental?.length,
+    angles:card.experimental_angle_range_deg,url:hubExforLink(dataset?.source_url||datasetSourceUrl(dataset))};
+}
+function experimentDescriptionHtml(experiment){
+  if(!experiment)return "";
+  const {id,title,energy,frame,points,angles,url}=experiment;
+  const dataset=title||id;
+  const conditions=[hubResultEnergy(energy,frame),
+    Number.isInteger(points)?alphaText(`Число измеренных точек: ${points}`,`Measured points: ${points}`):"",
+    angles?.length===2?`θ (CM) ${opticalNumber(angles[0])}–${opticalNumber(angles[1])}°`:""].filter(Boolean);
+  return `${dataset?`<p>${url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(dataset)}</a>`:esc(dataset)}</p>`:""}
+    ${conditions.length?`<p>${esc(conditions.join(", "))}</p>`:""}`;
+}
+function fitParameterRows(result){
+  const fit=result?.fit;
+  return Object.entries(fit?.parameters||{}).flatMap(([key,after])=>{
+    const parameter=FIT_PARAMS.find(row=>row[0]===key);
+    return parameter&&Number.isFinite(after)?[{key,before:fit.starting_parameters?.[key]??result.input?.[key],after}]:[];
+  });
+}
+function fitParameterDescription(rows=[]){
+  if(!rows.length)return "";
+  return `<dl class="fit-parameter-description">${rows.map(({key,before,after})=>{
+    const parameter=FIT_PARAMS.find(row=>row[0]===key);
+    if(!parameter)return "";
+    const [,symbol]=parameter;
+    const digits=key.includes("r0")?3:2;
+    const unit=key.includes("r0")||["a","imag_a","surface_real_a","surface_imag_a","spin_orbit_real_a"].includes(key)
+      ?alphaText("фм","fm"):alphaText("МэВ","MeV");
+    return `<div><dt>${esc(tr(symbol))}</dt><dd>${Number.isFinite(before)?esc(opticalNumber(before,digits))+" → ":""}${esc(opticalNumber(after,digits))} ${esc(unit)}</dd></div>`;
+  }).join("")}</dl>`;
+}
 function hubPlanFitSentence(fit){
-  const energy=hubResultEnergy(fit.energy,fit.frame);
+  const energy=fit.experiment?"":hubResultEnergy(fit.energy,fit.frame);
   const fitted=energy?alphaText(`Подгонка к данным при ${energy}`,`The fit to measurements at ${energy}`)
     :alphaText("Подгонка к эксперименту","The fit to measurements");
   if(fit.decision?.status==="review")return alphaText(
@@ -2663,6 +3588,78 @@ const hubFitParameterNames={
   w0:["глубина объёмного поглощения","the strength of volume absorption"],
   surface_w0:["сила поверхностного поглощения","the strength of surface absorption"],
 };
+const ompSelectionReasons={
+  best_baseline_score:["ОМП занял первое место в сравнении исходных расчётов с учётом применимости и численной валидации.","This OMP ranked first among the baseline calculations after accounting for applicability and numerical validation."],
+  scope_and_record_order:["При близких кривых учтены область применимости ОМП и порядок записей в каталоге.","For similar curves, the OMP scope and catalogue order were taken into account."],
+  researcher_choice:["ОМП задан исследователем.","The OMP was specified by the researcher."],
+  starting_scope:["Стартовый ОМП выбран по области применимости и происхождению.","The starting OMP was selected by applicability and provenance."],
+};
+function ompSelectionReason(reason,usable,measured){
+  if(!Object.hasOwn(ompSelectionReasons,reason))return "";
+  const text=reason==="best_baseline_score"&&measured?alphaText(
+    "ОМП занял первое место по робастной оценке согласия с данными с учётом применимости и численной валидации.",
+    "This OMP ranked first on robust agreement with the data, accounting for applicability and numerical validation."):
+    alphaText(...ompSelectionReasons[reason]);
+  return usable===false?text+" "+alphaText("Валидация исходного расчёта требует проверки.","The baseline calculation requires validation."):text;
+}
+const fitOutcomeStatuses={
+  fit_accepted:["Подгонка принята","Fit accepted"],
+  baseline_retained:["Подгонка отклонена","Fit rejected"],
+  review:["Подгонка требует проверки","Fit requires review"],
+  fit_skipped:["Подгонка пропущена","Fit skipped"],
+  failed:["Подгонка завершилась ошибкой","Fit failed"],
+};
+function fitOutcomeStatus({decision}){
+  const label=fitOutcomeStatuses[decision?.status];
+  return label?alphaText(...label):"";
+}
+function opticalOutcome(result,stepStatus){
+  const fit=result?.fit;
+  const physical=hubFitDecisionSummary(result);
+  const status=physical?.status||(stepStatus==="skipped"?"fit_skipped":stepStatus==="failed"?"failed":
+    fit?.accepted===true?"fit_accepted":fit?.success?"baseline_retained":fit?"failed":null);
+  const omp=result?.physical_omp_decision;
+  const potential=result?.omp_selection;
+  const workflow=state.ompComparisonRun?.result===result?state.ompComparisonRun:null;
+  const legacyBaseline=result?.adaptive_trace?.find(node=>node.id==="baseline")||workflow?.baseline;
+  const selectedId=legacyBaseline?.output_summary?.selected_candidate_id;
+  const initial=(result?.omp_trials||workflow?.trials||[]).find(trial=>trial.candidate_id===selectedId)?.omp_selection;
+  const initialPotential=omp?.source?.name||omp?.candidate_id||initial?.name||selectedId;
+  return {
+    decision:status?{...physical,status}:null,
+    accepted:status==="fit_accepted",
+    initialPotential,
+    potential:potential?.name||potential?.candidate_id,
+    ompReason:omp?.reason||(selectedId==="manual"?"researcher_choice":selectedId?"best_baseline_score":null),
+    ompUsable:omp?.usable,
+    ompMeasured:result?.physical_fit_decision?.baseline_quality?.available??legacyBaseline?.output_summary?.quality?.available,
+    ompDetail:potential?.reason,
+    fitDetail:fit?.quality_decision?.reason||fit?.message,
+    parameters:fitParameterRows(result),
+    hasCurve:Boolean(result?.series?.calculated_before?.length),
+  };
+}
+function opticalOutcomeHtml(outcome){
+  const status=fitOutcomeStatus(outcome);
+  const initial=hubPotentialDisplayName(outcome.initialPotential);
+  const potential=hubPotentialDisplayName(outcome.potential);
+  const selection=ompSelectionReason(outcome.ompReason,outcome.ompUsable,outcome.ompMeasured)||localizedText(outcome.ompDetail||"");
+  const reason=hubPlanFitComment(outcome)||localizedText(outcome.fitDetail||"");
+  const baseline=initial||potential;
+  const chosen=baseline?alphaText(`Исходный ОМП — ${baseline}.`,`Baseline OMP — ${baseline}.`):"";
+  const retained=outcome.hasCurve&&status?(outcome.accepted
+    ?(potential&&potential!==baseline?alphaText(`Сохранена подогнанная кривая на основе ${potential}.`,`The fitted curve based on ${potential} was retained.`)
+      :alphaText("Сохранена подогнанная кривая.","The fitted curve was retained."))
+    :alphaText("Сохранена исходная кривая.","The baseline curve was retained.")):"";
+  const trialPotential=!outcome.accepted&&initial&&potential&&initial!==potential
+    ?alphaText(`Пробная подгонка выполнена с ОМП ${potential}.`,`The trial fit used ${potential}.`):"";
+  const parameters=outcome.parameters?.length?`<div class="fit-outcome-parameters"><p class="fit-parameter-label">${esc(outcome.accepted
+    ?alphaText("Параметры принятой подгонки","Accepted fit parameters")
+    :alphaText("Параметры пробной подгонки","Trial fit parameters"))}</p>${fitParameterDescription(outcome.parameters)}</div>`:"";
+  if(!status&&!chosen&&!selection&&!reason&&!parameters)return "";
+  return `<div class="fit-outcome"><div class="fit-outcome-report">${status?`<p><strong>${esc(status)}</strong></p>`:""}
+    ${[chosen,selection,reason,retained,trialPotential].filter(Boolean).map(line=>`<p>${esc(line)}</p>`).join("")}</div>${parameters}</div>`;
+}
 function hubFitDecisionSummary(result){
   const decision=result?.physical_fit_decision;
   if(!decision){
@@ -2678,6 +3675,14 @@ function hubFitDecisionSummary(result){
       .filter(key=>Object.hasOwn(hubFitParameterNames,key)),
   }:null};
 }
+function fitProbeEvidenceText(keys){
+  const parameters=[...new Set(keys||[])].filter(key=>Object.hasOwn(hubFitParameterNames,key));
+  if(!parameters.length)return "";
+  const named=new Intl.ListFormat(state.lang==="ru"?"ru":"en").format(parameters.map(key=>alphaText(...hubFitParameterNames[key])));
+  return alphaText(
+    `Расчёты с фиксированными остальными параметрами подтвердили вклад в описание дифракционного минимума. Вклад установлен для следующих параметров — ${named}.`,
+    `Tests with the other parameters held fixed confirmed that changes in ${named} helped reproduce the measured minimum.`);
+}
 function hubPlanFitComment(fit){
   const decision=fit.decision;
   if(!decision)return "";
@@ -2686,16 +3691,12 @@ function hubPlanFitComment(fit){
   const evidence=decision.explanation;
   let physics="";
   if(evidence?.status==="confirmed_probe"){
-    const parameters=[...new Set(evidence.confirmedParameters||[])].filter(key=>Object.hasOwn(hubFitParameterNames,key));
-    const named=new Intl.ListFormat(state.lang==="ru"?"ru":"en").format(parameters.map(key=>alphaText(...hubFitParameterNames[key])));
-    if(named)physics=alphaText(
-      `Пробные расчёты помогли выяснить, что улучшило описание минимума на экспериментальной кривой. Подтверждён вклад следующих параметров — ${named}.`,
-      `Tests with the other parameters held fixed confirmed that changes in ${named} helped reproduce the measured minimum.`);
+    physics=fitProbeEvidenceText(evidence.confirmedParameters);
   }else if(evidence?.status==="not_separable"){
-    physics=alphaText("Изменения нескольких параметров влияют на кривую сходным образом. По этим измерениям их вклады трудно разделить.",
+    physics=alphaText("Влияние варьируемых параметров на угловое распределение коррелирует. Эти данные не позволяют разделить их вклады.",
       "Several parameter changes affect the curve in similar ways, so their contributions are difficult to separate with these measurements.");
   }else if(evidence?.status==="possible"||evidence?.status==="insufficient_data"){
-    physics=alphaText("Проверка не выявила, какие именно параметры обеспечили улучшение.",
+    physics=alphaText("Вклад отдельных параметров в улучшение согласия с данными не установлен.",
       "The checks did not establish which parameters were responsible for the improvement.");
   }
   return [reason,physics].filter(Boolean).join(" ");
@@ -2707,36 +3708,52 @@ function hubPlanResultHtml(message){
   const results=message.planOutcomes||[];
   // Older chats kept the fit status and candidate checks in separate fields.
   const fitRows=results.length?results.filter(row=>row.action==="fit"):message.planFits||[];
-  const checks=results.length?results.flatMap(row=>row.candidates||[]):message.planScreen||[];
-  const hasRejected=checks.some(row=>row.status==="failed");
-  const fits=fitRows.map(fit=>({sentence:hubPlanFitSentence(fit),comment:hubPlanFitComment(fit)}))
+  const recorded=fitRows.filter(fit=>fit.outcome);
+  const fits=fitRows.filter(fit=>!fit.outcome).map(fit=>({sentence:hubPlanFitSentence(fit),comment:hubPlanFitComment(fit),parameters:fit.parameters,experiment:fit.experiment}))
     .filter(fit=>fit.sentence||fit.comment);
   const selected=results.filter(row=>row.status==="completed"&&row.potential&&
     (row.action!=="fit"||row.accepted===true));
-  const names=[...new Set(selected.map(row=>hubPotentialDisplayName(row.potential)))];
+  const separate=selected.filter(row=>!recorded.some(fit=>fit.branch===row.branch&&fit.energy===row.energy&&fit.frame===row.frame&&
+    fit.outcome.hasCurve&&[fit.outcome.initialPotential,fit.outcome.potential].includes(row.potential)));
+  const names=[...new Set(separate.map(row=>hubPotentialDisplayName(row.potential)))];
   const summary=[];
-  if(names.length===1)summary.push(alphaText(`В расчёте использован потенциал ${names[0]}.`,
+  const singleCalculation=separate.length===1&&separate[0].action==="calculate"?separate[0]:null;
+  if(singleCalculation){
+    const energy=hubResultEnergy(singleCalculation.energy,singleCalculation.frame);
+    summary.push(alphaText(`Исходный расчёт при ${energy} выполнен с ОМП ${names[0]}.`,
+      `The baseline calculation at ${energy} used the ${names[0]} OMP.`));
+  }else if(names.length===1)summary.push(alphaText(`В расчёте использован потенциал ${names[0]}.`,
     `The result uses the ${names[0]} potential.`));
-  else if(names.length>1)for(const row of selected){
+  else if(names.length>1)for(const row of separate){
     const lane=message.plan.branches?.[(row.branch??1)-1]||message.plan;
     const reaction=typeof scientificLabel==="function"?scientificLabel([lane.projectile,lane.target].filter(Boolean).join(" + "))
       :[lane.projectile,lane.target].filter(Boolean).join(" + ");
-    const conditions=[reaction,hubResultEnergy(row.energy,row.frame)].filter(Boolean).join(" · ");
+    const conditions=[reaction,hubResultEnergy(row.energy,row.frame)].filter(Boolean).join(", ");
     const potential=hubPotentialDisplayName(row.potential);
     summary.push(alphaText(`${conditions}. Использован потенциал ${potential}.`,
       `${conditions}. The ${potential} potential was used.`));
   }
   const baseline=results.filter(row=>row.action==="calculate"&&row.status==="completed");
-  if(baseline.length===1){
+  if(baseline.length===1&&!singleCalculation){
     const energy=hubResultEnergy(baseline[0].energy,baseline[0].frame);
     if(energy)summary.push(alphaText(`Расчёт выполнен при ${energy}.`,`The calculation was completed at ${energy}.`));
   }
-  if(hasRejected)summary.push(alphaText("В сравнение вошли только потенциалы, для которых удалось выполнить расчёт.",
-    "Potential variants that could not be calculated were left out of the comparison."));
-  return summary.length||fits.length?`<section class="hub-plan-result"><h4>${esc(alphaText("Итог исследования","Study outcome"))}</h4>
+  const standaloneExperiment=!fits.length&&!recorded.some(row=>row.experiment)?experimentDescriptionHtml(baseline.find(row=>row.experiment)?.experiment):"";
+  const heading=message.planStatus==="review_baseline"?alphaText("Базовый расчёт","Baseline calculation"):alphaText("Итог исследования","Research result");
+  return summary.length||fits.length||recorded.length?`<section class="hub-plan-result"><h4>${esc(heading)}</h4>
     ${[...new Set(summary)].map(line=>`<p>${esc(line)}</p>`).join("")}
-    ${fits.map(({sentence,comment})=>`<div class="hub-plan-fit-comment">
+    ${standaloneExperiment}
+    ${recorded.map(row=>{
+      const lane=message.plan.branches?.[(row.branch??1)-1]||message.plan;
+      const reaction=recorded.length>1?scientificLabel([lane.projectile,lane.target].filter(Boolean).join(" + ")):"";
+      const conditions=[reaction,row.experiment?"":hubResultEnergy(row.energy,row.frame)].filter(Boolean).join(", ");
+      return `<div class="hub-plan-fit-comment">
+        ${conditions?`<p>${esc(conditions)}</p>`:""}${experimentDescriptionHtml(row.experiment)}
+        ${opticalOutcomeHtml(row.outcome)}</div>`;
+    }).join("")}
+    ${fits.map(({sentence,comment,parameters,experiment})=>`<div class="hub-plan-fit-comment">
       ${sentence?`<p><strong>${esc(sentence)}</strong></p>`:""}
+      ${experimentDescriptionHtml(experiment)}${fitParameterDescription(parameters)}
       ${comment?`<p>${esc(comment)}</p>`:""}</div>`).join("")}</section>`:"";
 }
 function hubPlanMissingData(energy){
@@ -2746,15 +3763,24 @@ function hubPlanMissingData(energy){
 }
 function hubPlanDiagram(message,index,describeOptions){
   const plan=message.plan;
-  const entries=(plan.steps||[]).map((step,i)=>({step,key:String(i)}));
+  const stage=plan.review_stage;
+  const shown=stage==="data"?["data"]:stage==="potential"?["data","potential"]:stage==="baseline"?["data","potential","calculate"]:null;
+  const entries=(plan.steps||[]).map((step,i)=>({step,key:String(i)})).filter(({step})=>!shown||shown.includes(step.action));
   const available=entries.filter(({step})=>step.input||step.output);
+  const datasetEntry=available.find(({step})=>step.action==="data"&&
+    (step.output?.candidates?.some(row=>Object.hasOwn(row,"can_select"))||step.output?.selected?.can_select));
+  const datasetGroup=entry=>!message.planSuperseded&&!message.planDismissed&&!plan.branches&&entry===datasetEntry
+    ?`hub-datasets-${index}-${entry.key}`:"";
   const scientificActions=["q_value","kinematics","channels","fusion"];
-  const initial=available.find(({step})=>scientificActions.includes(step.action));
+  const defaultAction=(stage==="potential"?"potential":stage==="baseline"?"calculate":plan.standard&&!plan.job_id?"data":null);
+  const initial=available.find(({step})=>step.action==="potential"&&step.output?.failure_reason)
+    ||available.find(({step})=>step.action===defaultAction||scientificActions.includes(step.action))
+    ||(!plan.job_id&&!plan.branches?available.find(({step})=>step.action==="data"&&step.output?.candidates?.some(row=>row.can_select)):null);
   const active=available.find(({key})=>key===(message.planOpenStep??initial?.key));
   const panelId="hubPlanDetails"+index;
   const results=new Map((message.planStepResults||[]).map(row=>[hubPlanStepIdentity(row),row]));
   const name=action=>hubPlanNames[action]?alphaText(...hubPlanNames[action]):action;
-  const energyText=(energies,frame)=>[hubPlanEnergy(energies,frame),["lab","cm"].includes(frame)?frame.toUpperCase():""].filter(Boolean).join(" · ");
+  const energyText=(energies,frame)=>[hubPlanEnergy(energies,frame),["lab","cm"].includes(frame)?frame.toUpperCase():""].filter(Boolean).join(", ");
   const arrow=conditional=>'<span class="hub-plan-arrow'+(conditional?' conditional':'')+'" aria-hidden="true"></span>';
   const span=(text,className="hub-plan-meta")=>text?'<span class="'+className+'">'+esc(text)+'</span>':"";
   const card=({step,key})=>{
@@ -2766,10 +3792,10 @@ function hubPlanDiagram(message,index,describeOptions){
     const energy=input.energy_mev==null?"":energyText([input.energy_mev],input.energy_frame);
     const detail=step.reason==="no_fit_data"?alphaText("Нет подходящих данных","No compatible data")
       :dataset?[dataset.source==="exfor_api"?"EXFOR":alphaText("Экспериментальные данные","Experimental data"),
-        dataset.energy_mev==null?"":energyText([dataset.energy_mev],dataset.energy_frame)].filter(Boolean).join(" · ")
+        dataset.energy_mev==null?"":energyText([dataset.energy_mev],dataset.energy_frame)].filter(Boolean).join(", ")
       :step.action==="data"?alphaText("Набор не найден","No dataset selected")
-      :step.action==="fit"?[input.fit_engine?fittingEngineName(input.fit_engine):"",energy].filter(Boolean).join(" · ")
-      :[hubPotentialDisplayName(out.name)||(out.library_id?"RIPL‑4 #"+out.library_id:"")||solver,energy].filter(Boolean).join(" · ");
+      :step.action==="fit"?[input.fit_engine?fittingEngineName(input.fit_engine):"",energy].filter(Boolean).join(", ")
+      :[hubPotentialDisplayName(out.name)||(out.library_id?"RIPL‑4 #"+out.library_id:"")||solver,energy].filter(Boolean).join(", ");
     const label='<strong>'+esc(name(step.action))+'</strong>'+span(detail)
       +span(step.conditional?alphaText("Если есть данные","If data is available"):"","hub-plan-condition")
       +(status?'<span class="hub-plan-state" data-status="'+esc(status)+'">'+esc(hubPlanStatusLabel(status))+'</span>':"");
@@ -2786,7 +3812,7 @@ function hubPlanDiagram(message,index,describeOptions){
   const branches=plan.branches?.length?plan.branches:[plan];
   const diagrams=branches.map((branch,i)=>{
     const own=entries.filter(({step})=>(step.branch??1)===i+1);
-    const skipped=(plan.skipped_steps||[]).filter(step=>(step.branch??1)===i+1).map(step=>({step}));
+    const skipped=(plan.skipped_steps||[]).filter(step=>(step.branch??1)===i+1&&(!shown||shown.includes(step.action))).map(step=>({step}));
     const energies=branch.energies||[];
     const showEnergy=energies.length||["elastic","inelastic","transfer"].includes(branch.channel)
       ||own.some(({step})=>step.action==="kinematics");
@@ -2795,16 +3821,17 @@ function hubPlanDiagram(message,index,describeOptions){
     const notation=products?(reaction?reaction+" → ":"")+products:reaction;
     const reactionLabel=typeof scientificLabel==="function"?scientificLabel(notation):notation;
     const channelLabels={elastic:["Упругое рассеяние","Elastic scattering"],inelastic:["Неупругое рассеяние","Inelastic scattering"],transfer:["Передача","Transfer"]};
-    const channel=channelLabels[branch.channel]?alphaText(...channelLabels[branch.channel]):name(branch.channel);
+    const channel=stage==="mode"?"":channelLabels[branch.channel]?alphaText(...channelLabels[branch.channel]):name(branch.channel);
     const frame=energies.length?branch.frame:null;
-    const frameLabel=frame==="lab"?"LAB · "+alphaText("лабораторная","laboratory")
-      :frame==="cm"?"CM · "+alphaText("центр масс","center of mass"):alphaText("Уточнить систему отсчёта","Specify reference frame");
+    const frameLabel=frame==="lab"?alphaText("Лабораторная система (LAB)","Laboratory frame (LAB)")
+      :frame==="cm"?alphaText("Система центра масс (CM)","Center-of-mass frame (CM)")
+      :frame==="per_nucleon"?alphaText("Энергия на нуклон","Energy per nucleon"):alphaText("Уточнить систему отсчёта","Specify reference frame");
     const proposed=branch.frame_proposed??(plan.warnings||[]).includes("LAB is proposed for the entered energy.");
     const condition='<div class="hub-plan-card hub-plan-origin"><strong>'+esc(alphaText("Реакция и условия","Reaction and conditions"))+'</strong>'
       +span(reactionLabel||alphaText("Уточните объект запроса","Specify the subject"),"hub-plan-reaction")
       +span(products?"":channel)
       +(showEnergy?span((branch.approximate_energy?"≈ ":"")+(hubPlanEnergy(energies,branch.frame)||alphaText("Уточнить энергию","Specify energy")),"hub-plan-energy")
-        +span(frameLabel+(frame==="lab"&&proposed?" · "+alphaText("предложено","proposed"):"")):"")+'</div>';
+        +span(frameLabel+(frame==="lab"&&proposed?", "+alphaText("предложено","proposed"):"")):"")+'</div>';
     const options=describeOptions(branch.options);
     const list=[...own,...skipped];
     const draft=!list.length&&branch.options?.interpret_only?(branch.actions||[]).map(action=>({step:{action}})):[];
@@ -2820,36 +3847,62 @@ function hubPlanDiagram(message,index,describeOptions){
   if(active){
     const {step}=active;
     const outcome=results.get(hubPlanStepIdentity(step));
-    const data=step.action==="data"?hubPlanDataHtml(step.output||{})
+    const editable=!message.planSuperseded&&!message.planDismissed&&
+      (plan.execution_mode!=="semi_automatic"||!plan.job_id||message.planStatus==="review_baseline");
+    const data=step.action==="data"?hubPlanDataHtml(step.output||{},plan.standard,datasetGroup(active))
       :scientificActions.includes(step.action)&&!step.output?.error&&step.output?.ok!==false?hubScientificOutput(step.action,step.output):"";
+    const options=step.output?.options||step.output?.shortlist||[];
+    const ompOptions=step.action==="potential"&&options.length?
+      '<ul class="hub-research-dataset hub-omp-options">'+options.map(row=>'<li><span>'+
+        esc(hubPotentialDisplayName(row.name)||row.name)+'<small>'+esc([row.source,hubOmpScopeText(row)].filter(Boolean).join(". "))+'</small></span>'+
+        (row.id===step.output.id?' <b>'+esc(alphaText("Стартовый","Starting OMP"))+'</b>':
+          editable&&(stage==="potential"||stage==="baseline")?' <button type="button" data-hub-action="research-omp-choice" data-candidate-id="'+
+          esc(row.id)+'">'+esc(alphaText("Выбрать","Select"))+'</button>':'')+'</li>').join("")+'</ul>':'';
+    const exclusions=step.action==="potential"&&step.output?.exclusions?.length?
+      '<details><summary>'+esc(alphaText("Исключённые ОМП","Excluded OMPs"))+'</summary><ul>'+step.output.exclusions.map(row=>
+        '<li>'+esc([row.name||row.candidate_id,hubOmpReason(row.reason)].filter(Boolean).join(". "))+'</li>').join("")+'</ul></details>':'';
+    const ompParameters=step.action==="potential"&&step.output?.parameters?
+      '<dl class="hub-plan-values">'+Object.entries(step.output.parameters).map(([key,value])=>
+        '<div><dt>'+esc(key)+'</dt><dd>'+esc(opticalNumber(value))+' '+(key==="r0"||key==="a"?"fm":"MeV")+'</dd></div>').join("")+'</dl>':'';
     const energy=hubResultEnergy(step.input?.energy_mev,step.input?.energy_frame);
     const potential=hubPotentialDisplayName(step.output?.name||step.output?.preferred_omp);
     const detail=[energy&&alphaText(`Энергия этого шага — ${energy}.`,`This step uses ${energy}.`),
-      potential&&alphaText(`Предложен потенциал ${potential}.`,`The proposed potential is ${potential}.`)]
+      potential&&alphaText(`Стартовый ОМП — ${potential}.`,`Starting OMP — ${potential}.`),
+      step.action==="potential"&&hubOmpReason(step.output?.failure_reason)]
       .filter(Boolean).map(text=>'<p>'+esc(text)+'</p>').join("");
     const failed=outcome?.status==="failed"||step.output?.error||step.output?.ok===false;
     const stateText=failed?alphaText("Этот шаг не удалось завершить.","This step could not be completed.")
       :outcome?.status?hubPlanStatusLabel(outcome.status):"";
     panel='<div class="hub-plan-step-body" id="'+panelId+'"><strong>'+esc(name(step.action))+'</strong>'
-      +detail+data+(stateText?'<p>'+esc(stateText)+'</p>':'')+'</div>';
+      +detail+data+ompOptions+ompParameters+exclusions+(stateText?'<p>'+esc(stateText)+'</p>':'')+'</div>';
   }
-  return '<div class="hub-plan-diagram">'+diagrams+panel+'</div>';
+  const datasets=datasetEntry&&datasetGroup(datasetEntry)&&active?.step.action!=="data"?
+    `<details class="hub-plan-step-body hub-dataset-review"><summary>${esc(alphaText("Выбрать датасет","Select dataset"))}</summary>
+    ${hubPlanDataHtml(datasetEntry.step.output,plan.standard,datasetGroup(datasetEntry))}</details>`:"";
+  return '<div class="hub-plan-diagram">'+diagrams+panel+datasets+'</div>';
 }
 function hubPlanEditor(plan,index){
   const label=(ru,en)=>esc(alphaText(ru,en));
-  const field=(name,title,value)=>`<label>${title}<input name="${name}" maxlength="32" required value="${esc(value||"")}"></label>`;
+  const field=(name,title,value)=>{
+    const choices=plan.participant_suggestions?.[name]?.choices||[];
+    const list="researchIsotopes"+index+name;
+    return `<label>${title}<input name="${name}" maxlength="32" ${plan.standard?'':'required'}
+      ${choices.length?`list="${list}"`:''} value="${esc(value||"")}"></label>
+      ${choices.length?`<datalist id="${list}">${choices.map(choice=>`<option value="${esc(choice)}"></option>`).join("")}</datalist>`:''}`;
+  };
   const choice=(name,title,value,options)=>`<label>${title}<select name="${name}">${options.map(([key,text])=>
     `<option value="${key}"${key===value?" selected":""}>${text}</option>`).join("")}</select></label>`;
   return `<form class="hub-plan-editor" id="hubReactionEdit${index}" hidden>
     <fieldset>
-      ${field("projectile",label("Снаряд","Projectile"),plan.projectile)}
-      ${field("target",label("Мишень","Target"),plan.target)}
-      ${choice("channel",label("Тип реакции","Reaction type"),plan.channel,[
+      ${field("projectile",label("Снаряд","Projectile"),plan.projectile||plan.participant_suggestions?.projectile?.raw)}
+      ${field("target",label("Мишень","Target"),plan.target||plan.participant_suggestions?.target?.raw)}
+      ${plan.review_stage==="mode"?"":choice("channel",label("Тип реакции","Reaction type"),plan.channel||"",[
+        ...(plan.standard&&!plan.channel?[["",label("Выберите канал","Choose channel")]]:[]),
         ["elastic",label("Упругое рассеяние","Elastic scattering")],
         ["inelastic",label("Неупругое рассеяние","Inelastic scattering")],
         ["transfer",label("Передача","Transfer")],
       ])}
-      <label>${label("Энергия, МэВ","Energy, MeV")}<input name="energies" required maxlength="100"
+      <label>${label("Энергия, МэВ","Energy, MeV")}<input name="energies" ${plan.standard?"":"required"} maxlength="100"
         value="${esc((plan.energies||[]).join("; "))}" placeholder="30.3"></label>
       ${choice("frame",label("Система отсчёта","Energy frame"),plan.frame,[
         ["lab","LAB"],["cm","CM"],["per_nucleon",label("На нуклон","Per nucleon")],
@@ -2866,11 +3919,12 @@ function hubPlanHtml(message,index){
   const p=message.plan;
   if(!p)return "";
   const activeDraft=!p.job_id&&!message.planDismissed&&!message.planSuperseded;
-  const canEdit=activeDraft&&(p.can_edit_reaction??(!p.branches&&["elastic","inelastic","transfer"].includes(p.channel)));
+  const canEdit=(activeDraft||(p.standard&&p.job_id&&!message.planSuperseded))&&(p.can_edit_reaction??(!p.branches&&["elastic","inelastic","transfer"].includes(p.channel)));
   const canRun=p.ready&&activeDraft;
   const lines=[];
   for(const line of [...(p.issues||[]),...(p.warnings||[])]){
-    if(line==="LAB is proposed for the entered energy."||line.startsWith("Search scope:"))continue;
+    if(line==="Choose an execution mode."||line==="LAB is proposed for the entered energy."||line.startsWith("Search scope:")||(p.standard&&!p.channel&&line==="Choose a reaction channel."))continue;
+    if(p.review_stage==="data"&&line.startsWith("Fit uses experiment energy"))continue;
     const unavailable=line.match(/^No compatible fit dataset within 2% of ([\d.]+) MeV LAB/);
     if(unavailable){lines.push(hubPlanMissingData(Number(unavailable[1])));continue;}
     if(Object.hasOwn(hubPlanMessages,line)){lines.push(alphaText(hubPlanMessages[line],line));continue;}
@@ -2878,14 +3932,17 @@ function hubPlanHtml(message,index){
       lines.push(alphaText("Подгонка использует измерения при другой энергии. Энергии расчёта и подгонки указаны в схеме.",
         "The fit uses measurements at a different energy. Both energies are shown in the plan."));
     }else if(line.startsWith("No compatible in-scope OMP")){
-      lines.push(alphaText("Для этих условий не найден подходящий потенциал.","No suitable potential was found for these conditions."));
+      lines.push(alphaText("Для этих условий не удалось подготовить ОМП.","No OMP could be prepared for these conditions."));
     }else if(line.startsWith("No confirmed experiment")){
       lines.push(alphaText("Подтверждённые измерения для этой реакции не найдены.","No confirmed measurements were found for this reaction."));
     }else if(p.issues?.includes(line)){
       lines.push(alphaText("Уточните условия плана перед запуском.","Refine the plan before running it."));
     }
   }
-  const controls=canRun?`<button type="button" data-hub-action="confirm-plan">${esc(alphaText("Подтвердить и запустить","Confirm and run"))}</button>`:"";
+  const runLabel=p.review_stage==="data"?(hubPlanDataset(p)?alphaText("Подтвердить данные","Confirm dataset"):
+    alphaText("Продолжить без данных","Continue without data")):
+    p.review_stage==="potential"?alphaText("Запустить расчёт","Run baseline"):alphaText("Подтвердить и запустить","Confirm and run");
+  const controls=canRun?`<button type="button" data-hub-action="confirm-plan">${esc(runLabel)}</button>`:"";
   const describeOptions=(options={})=>[
     options.interpret_only&&tr("interpret_only"),
     options.data_source&&options.data_source!=="auto"&&tr("plan_data_"+options.data_source),
@@ -2893,16 +3950,28 @@ function hubPlanHtml(message,index){
     options.observable&&tr("plan_observable_"+options.observable),
     options.solver==="compare"?tr("solver_agent_compare"):options.solver,
     options.pause_after&&tr("checkpoint_"+options.pause_after),
-    options.radius&&`${options.radius} · Δ ${options.radius_delta} fm`,
-  ].filter(Boolean).join(" · ");
+    options.radius&&`${options.radius}, Δ ${options.radius_delta} fm`,
+  ].filter(Boolean).join(", ");
+  const draftOptions=p.standard?`${Object.entries(p.participant_suggestions||{}).map(([role,item])=>{
+    const name=role==="projectile"?alphaText("Снаряд","Projectile"):alphaText("Мишень","Target");
+    if(item.proposed)return `<p>${esc(name)}, ${esc(alphaText("предложен","suggested"))} ${esc(item.proposed)} (${esc(opticalNumber(item.abundance))}%, <a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.source)}</a>)</p>`;
+    return `<p>${esc(name)}, ${esc(item.raw)} ${esc(item.choices?.join(", ")||alphaText("требует уточнения","needs clarification"))}</p>`;
+  }).join("")}
+  ${activeDraft&&p.review_stage==="mode"?`<div class="hub-msg-actions" role="group" aria-label="${esc(alphaText("Режим выполнения","Execution mode"))}">
+    <button type="button" data-hub-action="research-mode" data-mode="automatic">${esc(alphaText("Автоматический","Automatic"))}</button>
+    <button type="button" data-hub-action="research-mode" data-mode="semi_automatic">${esc(alphaText("Полуавтоматический","Semi-automatic"))}</button></div>`:
+    activeDraft&&!p.channel?`<div class="hub-msg-actions">${[alphaText("Упругое рассеяние","Elastic scattering"),alphaText("Неупругое рассеяние","Inelastic scattering"),alphaText("Реакция передачи","Transfer reaction")].map(label=>`<button type="button" data-hub-action="research-channel">${esc(label)}</button>`).join("")}</div>`:""}`:"";
   const planStatus=message.planStatus||(canRun?"pending":"");
   return `<section class="hub-plan">
-    <div class="hub-plan-header"><span>${esc(alphaText("План","Plan"))} · v${esc(p.revision)}</span>
+    <div class="hub-plan-header"><span>${esc(alphaText("План","Plan"))} v${esc(p.revision)}</span>
+      ${p.execution_mode?`<span>${esc(p.execution_mode==="semi_automatic"?alphaText("Полуавтоматический","Semi-automatic"):alphaText("Автоматический","Automatic"))}</span>`:""}
       <span class="hub-plan-state" role="status" data-status="${esc(planStatus)}">${esc(hubPlanStatusLabel(planStatus))}</span></div>
     ${message.planReactionChange?`<p class="hub-plan-reaction-change">${esc(message.planReactionChange)}</p>`:""}
-    ${message.planEnergyChange?`<p class="hub-plan-revision">${esc(alphaText("Энергия","Energy"))} · ${esc(message.planEnergyChange)}</p>`:""}
+    ${message.planEnergyChange?`<p class="hub-plan-revision">${esc(alphaText("Энергия","Energy"))}, ${esc(message.planEnergyChange)}</p>`:""}
     ${hubPlanDiagram(message,index,describeOptions)}
+    ${draftOptions}
     ${hubPlanResultHtml(message)}
+    ${hubResearchHtml(message,index)}
     ${lines.length?`<div class="hub-plan-notes">${[...new Set(lines)].map(line=>`<p>${esc(line)}</p>`).join("")}</div>`:""}
     ${(message.checkpoints||[]).map(checkpoint=>`<p class="hub-msg-actions"><span>${esc(checkpointLabel(checkpoint))}</span>
       ${checkpoint.resumedJob?"":`<button type="button" data-hub-action="resume-plan" data-workflow-id="${esc(checkpoint.id)}">${esc(tr("resume_workflow"))}</button>`}</p>`).join("")}
@@ -2911,49 +3980,53 @@ function hubPlanHtml(message,index){
       :alphaText("Действие не выполнено. Можно уточнить план и попробовать снова.","The action could not be completed. Refine the plan and try again."))}</p>`:""}
     ${activeDraft?`<div class="hub-msg-actions">${controls}<button type="button" data-hub-action="edit-plan"${canEdit?` aria-expanded="false" aria-controls="hubReactionEdit${index}"`:""}>${esc(canEdit?alphaText("Изменить реакцию","Edit reaction"):alphaText("Уточнить","Revise"))}</button>
       <button type="button" data-hub-action="cancel-plan">${esc(alphaText("Отмена","Discard"))}</button></div>`:""}
+    ${p.standard&&p.job_id?`<div class="hub-msg-actions">
+      ${message.planStatus==="review_baseline"&&!message.planSuperseded?`<button type="button" data-hub-action="research-continue">${esc(alphaText("Перейти к подгонке","Continue to fit"))}</button>`:""}
+      ${canEdit?`<button type="button" data-hub-action="edit-plan" aria-expanded="false" aria-controls="hubReactionEdit${index}">${esc(alphaText("Изменить условия","Edit conditions"))}</button>`:""}
+      ${hubResearchSelected(message)?`<button type="button" data-hub-action="research-calculator">${esc(alphaText("Открыть в калькуляторе","Open in calculator"))}</button>`:""}
+    </div>`:""}
     ${canEdit?hubPlanEditor(p,index):""}</section>`;
 }
 const hubPlanFrames=new WeakMap();
 function getHubPlanFrame(message,key){
   let frames=hubPlanFrames.get(message);
   if(!frames){frames=new Map();hubPlanFrames.set(message,frames);}
-  if(!frames.has(key)){
+  const cacheKey=message.plan.id+"/"+key;
+  if(!frames.has(cacheKey)){
     const query=new URLSearchParams({conversation_id:state.hub.conversationId,key});
-    frames.set(key,api(`/hub/plans/${encodeURIComponent(message.plan.id)}/dataset?${query}`)
-      .catch(error=>{frames.delete(key);throw error;}));
+    if(message.plan.job_id){query.set("job_id",message.plan.job_id);query.set("revision",message.plan.revision);}
+    frames.set(cacheKey,api(`/hub/plans/${encodeURIComponent(message.plan.id)}/dataset?${query}`)
+      .catch(error=>{frames.delete(cacheKey);throw error;}));
   }
-  return frames.get(key);
+  return frames.get(cacheKey);
 }
 function hubPlanDataset(plan){
   const first=plan.steps.find(step=>step.input);
   const steps=first?plan.steps.filter(step=>step.branch===first.branch&&step.energy===first.energy):plan.steps;
-  const candidates=steps.find(step=>step.action==="data")?.output?.candidates||[];
+  const data=steps.find(step=>step.action==="data")?.output;
+  const candidates=data?.candidates||[];
   const fit=steps.find(step=>step.action==="fit");
   if(fit?.dataset_key)return {dataset_key:fit.dataset_key};
   const id=fit?.input.dataset_frame_id||first?.input.dataset_frame_id;
-  return candidates.find(item=>item.id===id)||(id?null:candidates[0]);
+  return candidates.find(item=>item.id===id)||(id?null:data?.selected||null);
 }
 function renderHubOpticalTabs(result){
+  $("opticalResultView")?.remove();
   const run=state.hub.opticalRun;
   if(!run?.results.includes(result))return;
   const controls=document.createElement("div");
-  controls.className="toolbar tight";
-  run.results.forEach((calculation,index)=>{
-    const button=document.createElement("button");
-    button.type="button";
-    button.dataset.hubOpticalResult=String(index);
-    button.setAttribute("aria-pressed",String(calculation===result));
-    const label=calculation.fit?alphaText("Фит","Fit"):alphaText("Базовый расчёт","Baseline");
-    button.textContent=`${label} · ${calculation.input.energy_mev} ${alphaText("МэВ","MeV")} ${calculation.input.energy_frame.toUpperCase()}`;
-    button.addEventListener("click",()=>presentHubOpticalResult(calculation));
-    controls.append(button);
-  });
-  const comparison=document.createElement("button");
-  if(state.autofitTrials.length){
-    comparison.type="button";
-    comparison.textContent=tr("compare_omp");
-    comparison.addEventListener("click",()=>openOmpComparison(Boolean(result.fit)));
-    controls.append(comparison);
+  controls.className="es-result-switch";
+  controls.id="opticalResultView";
+  if(run.results.length>1){
+    const select=document.createElement("select");
+    select.setAttribute("aria-label",alphaText("Кривая","Curve"));
+    run.results.forEach((calculation,index)=>{
+      const label=calculation.fit?alphaText("Подгонка","Fitted calculation"):alphaText("Исходный расчёт","Initial calculation");
+      const energy=hubResultEnergy(calculation.input.energy_mev,calculation.input.energy_frame);
+      select.add(new Option(label+(energy?", "+energy:""),String(index),false,calculation===result));
+    });
+    select.addEventListener("change",()=>presentHubOpticalResult(run.results[Number(select.value)]));
+    controls.append(select);
   }
   if(result.solver_comparison?.compared){
     const solvers=document.createElement("button");
@@ -2965,19 +4038,18 @@ function renderHubOpticalTabs(result){
     });
     controls.append(solvers);
   }
-  const summary=$("opticalSummary");
-  summary.prepend(controls);
-  const notes=[];
-  if(run.dataset&&!result.input.dataset_frame_id)notes.push(alphaText(
-    "Набор загружен. Точки относятся к другой энергии и показаны отдельно от этой кривой.",
-    "The dataset is loaded. Its points are at a different energy and are shown separately from this curve."));
-  if(run.fitIssue)notes.push(run.fitIssue);
-  for(const text of notes){
-    const notice=document.createElement("p");notice.className="notice";notice.textContent=text;controls.after(notice);
+  if(controls.childElementCount)$("opticalCrossChart").before(controls);
+  if(run.fitIssue){
+    const notice=document.createElement("p");
+    notice.className="notice";
+    notice.textContent=localizedText(run.fitIssue);
+    $("opticalSummary").append(notice);
   }
 }
 function presentHubOpticalResult(result){
   const values=result.input;
+  $("wsProjectile").value=values.projectile;
+  $("wsTarget").value=values.target;
   $("wsEnergy").value=values.energy_mev;
   $("wsEnergyFrame").value=values.energy_frame;
   const parameters=result.adaptive_final_parameters||(result.fit?.accepted?result.fit.parameters:{});
@@ -2987,12 +4059,14 @@ function presentHubOpticalResult(result){
 }
 async function openHubPlanDataset(message,button){
   const hub=state.hub,generation=hub.generation;
+  const cache=hubResearchState(message), planId=message.plan.id, preview=Symbol();
+  cache.preview=preview;
   const label=button.textContent;
   button.disabled=true;
   button.textContent=alphaText("Открываем…","Opening…");
   try{
     const frame=await getHubPlanFrame(message,button.dataset.datasetKey);
-    if(generation!==hub.generation)return;
+    if(generation!==hub.generation||message.plan.id!==planId||cache.preview!==preview)return;
     const previous=hubMessageNodes.get(message)?.node.querySelector("details[data-hub-frame]");
     if(previous)previous.open=true;
     message.data={...message.data,datasets:[frame]};
@@ -3028,8 +4102,8 @@ async function editHubReaction(message,editor){
     return;
   }
   const values=Object.fromEntries(new FormData(editor));
-  const energies=values.energies.trim().split(/[;\s]+/).map(value=>Number(value.replace(",",".")));
-  if(!energies.length||energies.length>5||energies.some(value=>!Number.isFinite(value)||value<=0)){
+  const energies=values.energies.trim()?values.energies.trim().split(/[;\s]+/).map(value=>Number(value.replace(",","."))):[];
+  if((!message.plan.standard&&!energies.length)||energies.length>5||energies.some(value=>!Number.isFinite(value)||value<=0)){
     alert.textContent=alphaText("Введите от одной до пяти положительных энергий через точку с запятой.",
       "Enter one to five positive energies separated by semicolons.");
     return;
@@ -3042,16 +4116,24 @@ async function editHubReaction(message,editor){
   alert.textContent=alphaText("Обновляем план…","Updating the plan…");
   try{
     const {plan:next}=await hubPlanRequest(plan,"reaction",{
-      projectile:values.projectile.trim(),target:values.target.trim(),channel:values.channel,energies,frame:values.frame,
+      projectile:values.projectile.trim(),target:values.target.trim(),channel:values.channel||plan.channel||null,energies,frame:values.frame,
     },request.controller.signal);
     if(hub.activeRequest!==request)return;
-    delete message.planReactionChange;
-    delete message.planEnergyChange;
-    describeHubPlanRevision(message,plan,next);
-    Object.assign(message,{plan:next,planOpenStep:"",planError:null,planSnapshot:next.uses_workspace?message.planSnapshot:undefined});
+    let updated=message;
+    if(plan.standard&&plan.job_id){
+      message.planSuperseded=true;
+      updated={role:"assistant",content:message.content};
+      hub.messages.push(updated);
+    }
+    delete updated.planReactionChange;
+    delete updated.planEnergyChange;
+    describeHubPlanRevision(updated,plan,next);
+    Object.assign(updated,{plan:next,planOpenStep:next.standard?undefined:"",planError:null,planSnapshot:next.uses_workspace?message.planSnapshot:undefined});
+    delete updated.standardDatasetKey;
+    delete hubResearchState(updated).frame;
     saveHubMessages();
-    renderHubMessages();
-    const card=$("hubMessages").querySelector(`[data-hub-index="${hub.messages.indexOf(message)}"]`);
+    renderHubMessages({scrollToEnd:updated!==message});
+    const card=$("hubMessages").querySelector(`[data-hub-index="${hub.messages.indexOf(updated)}"]`);
     card?.querySelector('[data-hub-action="confirm-plan"],[data-hub-action="edit-plan"]')?.focus({preventScroll:true});
   }catch(error){
     if(hub.activeRequest===request){
@@ -3182,8 +4264,9 @@ async function confirmHubPlan(message,continuation=null){
         });
         message.planOutcomes=steps.filter(step=>["calculate","fit","omp_screen"].includes(step.action)).map(({action,branch,result,status,energy})=>({
           action,branch,status,energy:result?.input?.energy_mev??energy,frame:result?.input?.energy_frame||"",
-          accepted:result?.fit?.accepted,potential:result?.omp_selection?.name,
-          decision:action==="fit"?hubFitDecisionSummary(result):null,
+          potential:result?.omp_selection?.name,
+          outcome:action==="fit"&&["completed","failed","skipped"].includes(status)?opticalOutcome(result,status):undefined,
+          experiment:describeOpticalExperiment(result,frame),
           candidates:result?.omp_screen?.map(({status})=>({status})),
         }));
         if(result.partial)message.planStatus="partial";
@@ -3276,20 +4359,44 @@ function resetHubChat(){
   renderHubMessages({scrollToEnd:true});
   input.focus({preventScroll:true});
 }
-async function sendHubMessage(){
+async function sendHubMessage(override){
   if(state.hub.activeRequest)return;
-  const input=$("hubInput"),query=input?.value.trim();if(!query)return;
+  const input=$("hubInput"),query=typeof override==="string"?override:input?.value.trim();if(!query)return;
   const message={role:"assistant",pending:true};
-  const request={controller:new AbortController(),generation:state.hub.generation};
-  const history=state.hub.messages.filter(m=>!m.pending&&!m.error&&m.kind!=="greeting").slice(-8).map(({role,content})=>({role,content}));
+  const request={id:crypto.randomUUID(),controller:new AbortController(),generation:state.hub.generation};
+  const history=state.hub.messages.filter(m=>!m.pending&&!m.error&&!m.plan&&m.kind!=="greeting").slice(-8).map(({role,content})=>({role,content}));
   state.hub.activeRequest=request;
   input.value="";
   state.hub.messages.push({role:"user",content:query},message);
   $("hubSend").disabled=true;
   renderHubMessages({scrollToEnd:true});
   saveHubMessages();
+  let progressTimer;
   try{
     const context={...state.hub.explicitContext};
+    const current=[...state.hub.messages].reverse().find(item=>item.plan&&!item.planDismissed&&!item.planSuperseded);
+    if(current?.plan.standard&&!current.plan.job_id)context.standard_draft=true;
+    if(current?.plan.standard&&current.plan.job_id)context.standard_run={
+      plan_id:current.plan.id,revision:current.plan.revision,job_id:current.plan.job_id,variant_id:current.standardSelection,
+    };
+    const memory=state.hub.messages.findLast(item=>item.researchMemory)?.researchMemory;
+    if(memory)context.research_memory=memory;
+    if(context.standard_run||context.standard_draft||memory){
+      const progressUrl="/hub/research/progress/"+request.id+"?"+new URLSearchParams({conversation_id:state.hub.conversationId});
+      const poll=async()=>{
+        if(state.hub.activeRequest!==request||!message.pending)return;
+        try{
+          const progress=await api(progressUrl,{signal:request.controller.signal});
+          if(state.hub.activeRequest!==request||!message.pending)return;
+          if(progress.skills?.length&&String(progress.skills)!==String(message.researchProgress)){
+            message.researchProgress=progress.skills;
+            renderHubMessages();
+          }
+        }catch{}
+        if(state.hub.activeRequest===request&&message.pending)progressTimer=setTimeout(poll,700);
+      };
+      progressTimer=setTimeout(poll,450);
+    }
     const usePotential=/(?:текущ[\p{L}]*|выбранн[\p{L}]*)\s+(?:потенциал|омп)|(?:current|selected) (?:potential|omp)/iu.test(query);
     if(usePotential){
       const workspace=hubWorkspaceContext();
@@ -3297,40 +4404,48 @@ async function sendHubMessage(){
     }
     if(state.hub.lastRoute?.id)context.last_section=state.hub.lastRoute.id;
     const data=await api("/hub/ask",{method:"POST",signal:request.controller.signal,body:JSON.stringify({
-      query,history,context,use_llm:true,locale:state.lang,conversation_id:state.hub.conversationId,
+      query,history,context,use_llm:true,locale:state.lang,conversation_id:state.hub.conversationId,request_id:request.id,
       optical_fit_preferences:fittingPreferences(),
       ...(usePotential?{workspace_potential:hubPotentialSnapshot()}:{}),
     })});
     if(state.hub.activeRequest!==request)return;
+    if(data.variant_reference?.variant_id&&current?.plan.job_id===data.variant_reference.job_id){
+      selectHubResearchVariant(current,data.variant_reference.variant_id,true);
+      requestAnimationFrame(()=>hubMessageNodes.get(current)?.node.querySelector(".hub-research")?.scrollIntoView({block:"nearest"}));
+    }
     if(data.plan){
       const previous=[...state.hub.messages].reverse().find(item=>item.plan)?.plan;
       const next=data.plan;
       describeHubPlanRevision(message,previous,next);
       for(const earlier of state.hub.messages){
-        if(earlier.plan&&!earlier.plan.job_id)earlier.planSuperseded=true;
+        if(earlier.plan&&(!earlier.plan.job_id||earlier.plan.standard))earlier.planSuperseded=true;
       }
     }
     const route=data.section||{};
     state.hub.lastRoute=route;
+    delete message.researchProgress;
     Object.assign(message,{
       pending:false,content:data.answer||data.message||route.description||tr("hub_open_section"),
       route,reaction:data.reaction||null,confidence:data.confidence,reason:data.reason,
       notation:data.notation,data:data.data,
       plan:data.plan,planSnapshot:data.plan?.uses_workspace?JSON.stringify(hubPotentialSnapshot()):undefined,
+      researchMemory:data.research_memory,researchTable:data.research_table,
       modelElapsedMs:data.model_answer===true?data.response_meta?.model_elapsed_ms:undefined,
     });
     const candidate=data.plan&&hubPlanDataset(data.plan);
-    if(candidate)void getHubPlanFrame(message,candidate.dataset_key).catch(()=>{});
+    if(candidate&&!data.plan.standard)void getHubPlanFrame(message,candidate.dataset_key).catch(()=>{});
     saveHubMessages();renderHubMessages();
     if(data.job_id)await watchHubCalculation(data.job_id,message,request);
   }catch(e){
     if(state.hub.activeRequest!==request)return;
+    delete message.researchProgress;
     const ru=state.lang==="ru";
     const detail=e.name==="AbortError"?(ru?"Запрос прерван или истекло время ожидания.":"Request cancelled or timed out."):e.message;
     if(message.pending)Object.assign(message,{pending:false,error:true,content:detail});
     else message.jobError=detail;
     saveHubMessages();renderHubMessages();
   }finally{
+    clearTimeout(progressTimer);
     if(state.hub.activeRequest===request){
       state.hub.activeRequest=null;
       if($("hubSend"))$("hubSend").disabled=false;
@@ -3409,7 +4524,24 @@ function hubFirst(obj,paths){for(const path of paths){let cur=obj,ok=true;for(co
 function applyHubReaction(index){const r=state.hub.messages[index]?.reaction;if(!r)return;const p=hubFirst(r,["projectile.normalized","projectile","reaction.projectile","entities.projectile.normalized"]),t=hubFirst(r,["target.normalized","target","reaction.target","entities.target.normalized"]),e=Number(hubFirst(r,["energy_mev","beam_energy_mev","reaction.energy_mev","energy.value"]));if(p&&$("wsProjectile"))$("wsProjectile").value=particleText(p);if(t&&$("wsTarget"))$("wsTarget").value=particleText(t);if(Number.isFinite(e)&&$("wsEnergy"))$("wsEnergy").value=e;syncWorkspaceFields();renderCurrentDatasetState();state.hub.explicitContext=hubWorkspaceContext();toast(tr("workspace_updated"));}
 
 async function loadHubSections(){try{state.hub.sections=await api("/hub/sections");renderHubDrawer()}catch(e){$("hubDrawerScroll").innerHTML=`<div class="notice">${esc(e.message)}</div>`}}
-function renderHubDrawer(){const root=$("hubDrawerScroll");if(!root)return;const groups=state.hub.sections?.groups||[];root.innerHTML=groups.map((g,i)=>`<details class="hub-group" ${i===0||g.id==="nuclear_reactions"?"open":""}><summary>${esc(state.lang==="ru"?g.title_ru:g.title_en)}</summary><div class="hub-group-items">${(g.sections||[]).map(s=>`<button type="button" onclick="openHubSection('${esc(s.id)}')"><b>${esc(s.id==="agent_trace"?tr("nav_trace"):(state.lang==="ru"?s.title_ru:s.title_en))}</b></button>`).join("")}</div></details>`).join("");}
+function renderHubDrawer(){
+  const root=$("hubDrawerScroll");
+  if(!root)return;
+  const groups=state.hub.sections?.groups||[];
+  const allowedPlaceholders=["inelastic","transfer"];
+  const reactionOrder=["elastic",...allowedPlaceholders,"experimental_data"];
+  root.innerHTML=groups.map(group=>{
+    const sections=group.sections.filter(section=>section.id!=="optical_model"&&
+      (section.kind!=="placeholder"||allowedPlaceholders.includes(section.id)));
+    if(!sections.length)return "";
+    if(group.id==="nuclear_reactions")sections.sort((a,b)=>reactionOrder.indexOf(a.id)-reactionOrder.indexOf(b.id));
+    return `<details class="hub-group" open><summary>${esc(state.lang==="ru"?group.title_ru:group.title_en)}</summary>
+      <div class="hub-group-items">${sections.map(section=>{
+        const title=section.id==="agent_trace"?tr("nav_trace"):state.lang==="ru"?section.title_ru:section.title_en;
+        return `<button type="button" onclick="openHubSection('${esc(section.id)}')"><b>${esc(title)}</b></button>`;
+      }).join("")}</div></details>`;
+  }).join("");
+}
 function hubSection(id){for(const g of state.hub.sections?.groups||[])for(const s of g.sections||[])if(s.id===id)return s;return null;}
 function openHubSection(id,options={}){
   closeHubNuclide(false);
@@ -3418,10 +4550,10 @@ function openHubSection(id,options={}){
   if(section.kind==="existing"&&section.target_page){showPage(section.target_page);return;}
   showPage("hub");$("hub").dataset.view=id;$("hubHomeView")?.classList.add("hidden");$("hubStage")?.classList.add("active");
   if(id==="nuclide_map")renderHubNuclideMapSection();else if(id==="alpha_decay")renderAlphaDecaySection(options.notation||"U-238");else if(id==="beta_decay")renderBetaDecaySection(options.notation||"Ti-51");else renderHubPlaceholder(section);
-  const decayNav=id==="alpha_decay"?$("nrvAlphaNavButton"):id==="beta_decay"?$("nrvBetaNavButton"):null;
-  if(decayNav){
+  const sectionNav={nuclide_map:"nrvMapNavButton",alpha_decay:"nrvAlphaNavButton",beta_decay:"nrvBetaNavButton"}[id];
+  if(sectionNav){
     document.querySelector('#tabs button[data-page="hub"]')?.classList.remove("active");
-    decayNav.classList.add("active");
+    $(sectionNav).classList.add("active");
   }
 }
 function renderHubPlaceholder(section){const title=state.lang==="ru"?section.title_ru:section.title_en;$("hubStageActions").innerHTML="";$("hubStageBody").innerHTML=`<div class="hub-card" style="padding:24px"><h2>${esc(title)}</h2><p>${esc(alphaText("Раздел пока недоступен.","This section is not yet available."))}</p></div>`;}
@@ -3467,6 +4599,7 @@ async function loadHubMapData(){
         return;
       }
       if(data.error&&$('hubMapStatus'))$('hubMapStatus').textContent=String(data.error).slice(0,180);
+      if(data.building===false)return;
       else if($('hubMapStatus'))$('hubMapStatus').textContent=alphaText('Загрузка данных…','Loading data…');
     }catch(e){
       if(state.hub.nuclides.length)return;

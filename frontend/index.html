@@ -76,11 +76,17 @@
 </div>
 <div class="dataset-field">
 <label><span data-i18n="dataset">Dataset</span><select id="wsDataset"><option data-i18n="none" value="">None</option></select></label>
-<button class="small" type="button" onclick="clearWorkspaceDataset()" data-i18n="clear">Clear</button>
+<button class="small" type="button" onclick="clearWorkspaceDataset()" data-i18n="clear_calculation_dataset">Clear</button>
 </div>
 <label><span data-i18n="solver">Solver</span><select id="solverMode"><option value="nrv_original">NRV1 (OpticMod)</option><option data-i18n="numerov" value="numerov">Numerov</option></select></label>
-<button type="button" disabled id="yourSolver" aria-describedby="yourSolverStatus" data-i18n="your_solver">Your Solver</button>
-<small id="yourSolverStatus" data-i18n="your_solver_status">Coming soon</small>
+<div class="es-calculator-import" id="calculatorImport">
+<button type="button" class="small" id="addCalculator" data-i18n="calculator_add" aria-describedby="calculatorImportStatus">Add calculator</button>
+<a class="source-link compact" href="/static/calculator-profile-template.zip" download data-i18n="calculator_template">ZIP template</a>
+<input type="file" id="calculatorZip" accept=".zip,application/zip" hidden>
+<div id="calculatorImportStatus" role="status" aria-live="polite" aria-atomic="true"></div>
+<details id="calculatorImportDetails" hidden><summary data-i18n="calculator_details">Details</summary><ul id="calculatorImportReport"></ul></details>
+</div>
+<div class="panel calculator-fields" id="calculatorFields" hidden></div>
 <div class="toolbar tight workspace-file-actions"><button type="button" onclick="loadSample()" data-i18n="sample">Sample</button><button type="button" onclick="openWorkspaceFile()" data-i18n="open">Open</button><button type="button" onclick="saveWorkspaceFile()" data-i18n="save">Save</button><button type="button" onclick="applyWorkspace()" data-i18n="apply">Apply</button></div><span class="visually-hidden" id="workspaceHint"></span>
 <input accept="application/json,.json" hidden id="workspaceFile" onchange="loadWorkspaceFile(event)" type="file"/>
 </div>
@@ -94,7 +100,7 @@
 </div>
 <div class="elastic-channel-head">
 <div><span class="eyebrow" data-i18n="elastic_channel">Elastic scattering channel</span><h1 data-i18n="elastic_title">Elastic scattering</h1><p class="muted" data-i18n="elastic_subtitle">Set the reaction, inspect the potential and compare measured and calculated angular distributions.</p></div>
-<div class="elastic-context"><b id="elasticReactionLabel">He-3 + C-14</b><span id="elasticEnergyLabel">72 MeV · lab</span></div>
+<div class="elastic-context"><b id="elasticReactionLabel">He-3 + C-14</b><span id="elasticEnergyLabel">72 MeV (LAB)</span></div>
 </div>
 <div class="agent-progress" id="agentProgress" aria-label="Agent progress">
 <div class="agent-progress-track"><span id="agentProgressFill"></span></div>
@@ -171,8 +177,11 @@
 </article>
 </div>
 <div class="optical-top">
-<article class="panel"><div class="panel-head"><h2 data-i18n="elastic_graph">Graph</h2><div class="toolbar tight"><button class="small data-download-button" data-i18n="download_data" onclick="downloadCrossSectionData('opticalCrossChart')">Download data</button><span class="pill" id="chiBadge">χ² —</span></div></div><div class="chart" id="opticalCrossChart"></div></article>
-<article class="panel"><div class="panel-head"><h2 data-i18n="elastic_potential_graph">Potential graph</h2><span class="pill hidden" data-i18n="no_fit" id="fitBadge">no fit</span></div><div class="chart potential-chart" id="opticalPotentialChart"></div></article>
+<article class="panel"><div class="panel-head"><h2 data-i18n="elastic_graph">Graph</h2><div class="toolbar tight"><button class="small data-download-button" data-i18n="download_data" onclick="downloadCrossSectionData('opticalCrossChart')">Download data</button><button class="small" id="ompCurvesButton" type="button" onclick="openOmpComparison()" hidden>OMP curves</button><span class="pill" id="chiBadge">χ² —</span></div></div><div class="chart" id="opticalCrossChart"></div></article>
+<article class="panel"><div class="panel-head"><h2 data-i18n="elastic_potential_graph">Potential graph</h2><div class="toolbar tight optical-diagnostic-actions">
+<button type="button" class="small" id="partialWaveButton" aria-haspopup="dialog" data-i18n="partial_waves">Partial Waves</button>
+<button type="button" class="small" id="polarizationButton" aria-haspopup="dialog" data-i18n="elastic_polarization">Polarization</button>
+<span class="pill hidden" data-i18n="no_fit" id="fitBadge">no fit</span></div></div><div class="chart potential-chart" id="opticalPotentialChart"></div></article>
 </div>
 <details class="panel full-width hidden" id="solverComparisonPanel"><summary data-i18n="solver_agent_compare">Compare solvers</summary><span class="pill" id="solverSelectedBadge"></span><p id="solverDecisionText"></p><div class="grid two"><div><h3>Fast screening</h3><div class="chart" id="solverFastChart"></div><div id="solverFastAudit"></div></div><div><h3>Numerov</h3><div class="chart" id="solverNumerovChart"></div><div id="solverNumerovAudit"></div></div></div></details>
 </section>
@@ -196,9 +205,8 @@
 <section class="page" id="modules">
 <div class="grid two">
 <article class="panel">
-<div class="panel-head"><h2 data-i18n="external_modules">External executable modules</h2><div class="toolbar tight"><button data-i18n="create_example" onclick="createExampleModule()">Create example</button><button data-i18n="refresh" onclick="loadModules()">Refresh</button></div></div>
-<div class="module-upload"><input accept=".zip,application/zip" id="moduleBundle" type="file"/><label class="check"><input id="replaceModule" type="checkbox"/><span data-i18n="replace_module">Replace existing</span></label><button class="accent" data-i18n="install_module" onclick="uploadModuleBundle()">Install ZIP module</button></div>
-<details><summary>Module requirements</summary><div class="notice"><span data-i18n="module_notice_before">Trusted scientific executables are discovered from </span><code>app/storage/modules/&lt;module&gt;/module.json</code><span data-i18n="module_notice_after">. Each run receives a separate input/output directory, no shell invocation, a time limit, and captured stdout/stderr. This is a bounded process contract, not a malware sandbox.</span></div></details>
+<div class="panel-head"><h2 data-i18n="external_modules">External executable modules</h2><div class="toolbar tight"><button data-i18n="create_example" onclick="createExampleModule()">Select example</button><button data-i18n="refresh" onclick="loadModules()">Refresh</button></div></div>
+<div class="notice" data-i18n="module_policy">Local trusted modules only. To import a calculator, use Add calculator in Elastic scattering.</div>
 <div class="selection-list" id="moduleList"></div>
 </article>
 <article class="panel">
@@ -256,6 +264,31 @@
 </div>
 <div class="modal hidden" id="autofitModal"><div class="modal-card wide autofit-modal-card"><div class="panel-head"><h2 id="autofitModalTitle">OMP and fitting trials</h2><div class="toolbar tight"><label class="autofit-sort-label"><span data-i18n="sort_by">Sort by</span><select id="autofitSort" onchange="setAutofitSort(this.value)"><option value="chi2_asc" data-i18n="chi2_best_first">χ²/N: best first</option><option value="arrival" data-i18n="calculation_order">Calculation order</option></select></label><button class="icon" onclick="closeModal('autofitModal')">×</button></div></div><div class="autofit-layout"><div class="selection-list autofit-trial-list" id="autofitTrialList"></div><div><div class="result compact" id="autofitTrialDetail"></div><div class="autofit-chart-grid"><div class="chart square-chart" id="autofitCrossChart"></div><div class="chart square-chart" id="autofitPotentialChart"></div></div></div></div></div></div>
 <div class="modal hidden chart-modal" id="chartModal"><div class="modal-card chart-modal-card"><div class="panel-head"><h2 id="chartModalTitle">Chart</h2><button class="icon" onclick="closeModal('chartModal')">×</button></div><div class="chart enlarged" id="chartModalContent"></div></div></div>
+<dialog id="opticalDiagnosticDialog" class="panel optical-diagnostic-dialog" aria-labelledby="opticalDiagnosticTitle">
+  <div class="panel-head"><h2 id="opticalDiagnosticTitle"></h2><form method="dialog"><button type="submit" class="small" data-i18n="optical_diagnostic_close">Close</button></form></div>
+  <div class="optical-diagnostic-controls" id="opticalWaveControls" hidden>
+    <label id="opticalWaveStageLabel"><span data-i18n="optical_diagnostic_stage">Potential</span>
+      <select id="opticalWaveStage"><option value="before" data-i18n="optical_diagnostic_before">Before fit</option><option value="after" data-i18n="optical_diagnostic_after">After fit</option></select></label>
+    <label>L <select id="opticalWaveL" aria-label="L"></select></label>
+    <button type="button" class="small" id="opticalWaveReplace" data-i18n="optical_diagnostic_show">Show wave</button>
+    <button type="button" class="small" id="opticalWaveAdd" data-i18n="optical_diagnostic_add">Add curve</button>
+    <label><input id="opticalWaveReal" type="checkbox" checked> Re</label>
+    <label><input id="opticalWaveImag" type="checkbox" checked> Im</label>
+  </div>
+  <div class="optical-diagnostic-controls" id="opticalPolarizationControls" hidden>
+    <label><input id="opticalPolarizationBefore" type="checkbox" checked> <span data-i18n="optical_diagnostic_before">Before fit</span></label>
+    <label><input id="opticalPolarizationAfter" type="checkbox"> <span data-i18n="optical_diagnostic_after">After fit</span></label>
+  </div>
+  <p class="muted" id="opticalDiagnosticStatus" role="status" hidden></p>
+  <div class="chart" id="opticalDiagnosticChart" hidden></div>
+  <div class="toolbar tight optical-diagnostic-downloads" id="opticalDiagnosticDownloads" role="group" aria-labelledby="opticalDiagnosticDownloadLabel" hidden>
+    <span class="muted" id="opticalDiagnosticDownloadLabel" data-i18n="optical_diagnostic_download">Download</span>
+    <button type="button" class="small" data-format="png">PNG</button>
+    <button type="button" class="small" data-format="svg">SVG</button>
+    <button type="button" class="small" data-format="csv">CSV</button>
+    <button type="button" class="small" data-format="tsv">TSV</button>
+  </div>
+</dialog>
 <div class="modal hidden" id="resultModal"><div class="modal-card wide detailed-results-modal-card"><div class="panel-head"><h2 data-i18n="detailed_results">Detailed results</h2><button class="icon" onclick="closeModal('resultModal')">×</button></div><div class="result-detail-grid" id="resultModalContent"></div></div></div>
 <div class="chart-context-menu hidden" id="chartContextMenu" role="menu">
 <button onclick="exportActiveChartSvg()">SVG</button>
@@ -268,9 +301,11 @@
 <script src="/static/vendor/katex-0.19.1/katex.min.js"></script>
 <script src="/static/hub-chat-renderer.js"></script>
 <script src="/static/nuclide-panel.js"></script>
+<script src="/static/hub-research.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/chart-navigation.js"></script>
 <script src="/static/scientific-ui.js"></script>
 <script src="/static/elastic-template.js"></script>
+<script src="/static/optical-diagnostics.js"></script>
 </body>
 </html>

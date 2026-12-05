@@ -23,7 +23,8 @@ let scientificRefreshPending=false;
 const scientificResize=new ResizeObserver(entries=>{
   for(const {target,contentRect} of entries){
     const size=`${Math.round(contentRect.width)}:${Math.round(contentRect.height)}`;
-    if(target.dataset.renderSize===size||contentRect.width<20||contentRect.height<20)continue;
+    if(contentRect.width<20||contentRect.height<20){delete target.dataset.renderSize;continue;}
+    if(target.dataset.renderSize===size)continue;
     target.dataset.renderSize=size;
     const render=chartRenderers.get(target.id);
     if(render)requestAnimationFrame(()=>{if(target.isConnected&&target.clientWidth>0)render(target.id)});
@@ -156,15 +157,17 @@ drawLinearSeries=function(id,series,xLabel,yLabel,options={}){
     return [Number(y),Number(y)+error,...(!options.logY||Number(y)-error>0?[Number(y)-error]:[])];
   }));
   let lo=Math.min(...xs),hi=Math.max(...xs);if(lo===hi){lo-=.5;hi+=.5}
-  const ticks=axisTicks(lo,hi,{target:6,angle:Boolean(options.angleX)}),xmin=Math.min(lo,ticks[0]),xmax=Math.max(hi,ticks.at(-1));
+  const xFormat=options.optical?(v=>opticalNumber(v,options.radiusX?3:2)):tickLabel;
+  const yFormat=options.optical?opticalNumber:tickLabel;
+  const ticks=options.xTicks||axisTicks(lo,hi,{target:6,angle:Boolean(options.angleX)}),xmin=Math.min(lo,ticks[0]),xmax=Math.max(hi,ticks.at(-1));
   const ordinate=y=>options.logY?Math.log10(Number(y)):Number(y);
   const ymin0=Math.min(...ys.map(ordinate)),ymax0=Math.max(...ys.map(ordinate)),step=niceTickStep(ymax0-ymin0,5);
   const ymin=Math.floor(ymin0/step)*step,ymax=Math.max(ymin+step,Math.ceil(ymax0/step)*step);
   const cols=Math.max(1,Math.floor((w-m.l-m.r)/150)),legendRows=Math.ceil(visible.length/cols),top=m.t+legendRows*20,bottom=h-m.b;
   const X=x=>m.l+(Number(x)-xmin)/(xmax-xmin)*(w-m.l-m.r),Y=y=>top+(ymax-ordinate(y))/(ymax-ymin)*(bottom-top),YT=y=>top+(ymax-y)/(ymax-ymin)*(bottom-top);
   let svg=`<svg viewBox="0 0 ${w} ${h}" role="img"><title>${esc(scientificLabel(chartTitle(id)))}</title><rect width="100%" height="100%" fill="white"/>`;
-  ticks.forEach(x=>svg+=`<line x1="${X(x)}" y1="${top}" x2="${X(x)}" y2="${bottom}" stroke="#e3e8e5"/><text x="${X(x)}" y="${h-20}" text-anchor="middle" font-size="${font.tick}">${tickLabel(x)}</text>`);
-  for(let y=ymin;y<=ymax+step*.001;y+=step)svg+=`<line x1="${m.l}" y1="${YT(y)}" x2="${w-m.r}" y2="${YT(y)}" stroke="#e3e8e5"/><text x="${m.l-8}" y="${YT(y)+4}" text-anchor="end" font-size="${font.tick}">${options.logY?tickLabel(10**y):tickLabel(y)}</text>`;
+  ticks.forEach(x=>svg+=`<line x1="${X(x)}" y1="${top}" x2="${X(x)}" y2="${bottom}" stroke="#e3e8e5"/><text x="${X(x)}" y="${h-20}" text-anchor="middle" font-size="${font.tick}">${xFormat(x)}</text>`);
+  for(let y=ymin;y<=ymax+step*.001;y+=step)svg+=`<line x1="${m.l}" y1="${YT(y)}" x2="${w-m.r}" y2="${YT(y)}" stroke="#e3e8e5"/><text x="${m.l-8}" y="${YT(y)+4}" text-anchor="end" font-size="${font.tick}">${options.logY?yFormat(10**y):yFormat(y)}</text>`;
   visible.forEach((s,index)=>{
     let path='',pen=false;for(const [x,y] of s.points){if(x===null||y===null||!Number.isFinite(Number(x))||!Number.isFinite(Number(y))||(options.logY&&Number(y)<=0)){pen=false;continue}path+=`${pen?'L':'M'}${X(x)} ${Y(y)} `;pen=true}
     if(!s.pointsOnly)svg+=`<path d="${path}" fill="none" stroke="${s.color}" stroke-width="2" ${s.dash?`stroke-dasharray="${s.dash}"`:''}><title>${esc(s.label)}</title></path>`;
@@ -172,10 +175,12 @@ drawLinearSeries=function(id,series,xLabel,yLabel,options={}){
       const error=reportedUncertainty(s.errors?.[index]);
       svg+=uncertaintyBarSvg(X(x),Number(y),error,Y,options.logY?10**ymin:-Infinity,s.color);
       const caption=s.pointsOnly||s.errors?uncertaintyCaption(error):"";
-      svg+=`<circle cx="${X(x)}" cy="${Y(y)}" r="3" fill="${s.pointsOnly?s.color:'transparent'}"><title>${esc(s.label)}: ${esc(xLabel)} = ${x}; ${esc(yLabel)} = ${fmt(y)}${esc(caption)}</title></circle>`;
+      svg+=`<circle cx="${X(x)}" cy="${Y(y)}" r="3" fill="${s.pointsOnly?s.color:'transparent'}"><title>${esc(s.label)}: ${esc(xLabel)} = ${options.optical?xFormat(x):x}; ${esc(yLabel)} = ${options.optical?yFormat(y):fmt(y)}${esc(caption)}</title></circle>`;
     });
     const lx=m.l+(index%cols)*150,ly=m.t+Math.floor(index/cols)*20;
-    svg+=`<line x1="${lx}" y1="${ly}" x2="${lx+20}" y2="${ly}" stroke="${s.color}"/><text x="${lx+25}" y="${ly+4}" font-size="${font.legend}">${esc(scientificLabel(s.label))}</text>`;
+    const symbol=s.pointsOnly?`<circle cx="${lx+10}" cy="${ly}" r="3" fill="${s.color}"/>`:
+      `<line x1="${lx}" x2="${lx+20}" y1="${ly}" y2="${ly}" stroke="${s.color}" ${s.dash?`stroke-dasharray="${s.dash}"`:''}/>`;
+    svg+=symbol+`<text x="${lx+25}" y="${ly+4}" font-size="${font.legend}">${esc(scientificLabel(s.label))}</text>`;
   });
   svg+=`<text x="${(m.l+w-m.r)/2}" y="${h-4}" text-anchor="middle" font-size="${font.axis}">${esc(xLabel)}</text><text transform="translate(16 ${(top+bottom)/2}) rotate(-90)" text-anchor="middle" font-size="${font.axis}">${esc(yLabel)}</text></svg>`;
   root.innerHTML=svg+(invalid?`<span class="chart-warning">${invalid} invalid/mismatched entries excluded from display; original result retained.</span>`:'');
@@ -259,8 +264,10 @@ renderOpticalResult=function(result){
   const input=result.input||{},context=JSON.stringify([input.projectile,input.target,input.energy_mev,input.energy_frame,input.dataset_frame_id]);
   const hubRun=state.hub.opticalRun;
   if(hubRun?.results.includes(result))state.autofitTrials=hubRun.trials;
+  else if(state.ompComparisonRun?.result===result)state.autofitTrials=state.ompComparisonRun.trials;
   else if(state.comparisonContext!==context)state.autofitTrials=[];
   state.comparisonContext=context;
+  state.ompComparisonResult=result;
   scientificOpticalRender(result);
   if(state.staleOpticalResult!==result)$('opticalStale')?.remove();
   else{
@@ -270,37 +277,87 @@ renderOpticalResult=function(result){
   if(!state.autofitTrials.some(t=>t.calculation===result))state.autofitTrials=[...state.autofitTrials,opticalFitTrial(result)].slice(-24);
   document.querySelectorAll('[onclick="openAutofitDetails()"]').forEach(b=>b.disabled=!state.autofitTrials.length);
   renderHubOpticalTabs(result);
+  refreshOmpCurvesButton();
   scheduleScientificRefresh();
 };
-function openOmpComparison(includeFit=false){
-  const active=state.opticalResult?.input;
-  const hubRun=state.hub.opticalRun?.results.includes(state.opticalResult);
-  const trials=state.autofitTrials.filter(({calculation:calc})=>calc?.series?.calculated_before?.length
-    &&(!hubRun||(calc.input.energy_mev===active.energy_mev&&calc.input.energy_frame===active.energy_frame)));
-  if(!trials.length)return toast(tr('no_trials'));
+function ompComparisonTrials(result){
+  const active=result?.input;
+  if(!active)return [];
+  const hubRun=state.hub.opticalRun;
+  const source=hubRun?.results.includes(result)?hubRun.trials:
+    state.ompComparisonRun?.result===result?state.ompComparisonRun.trials:[...(result.omp_trials||[]),...(result.adaptive_fit_trials||[])];
+  const byPotential=new Map();
+  const context=['projectile','target','energy_mev','energy_frame'];
+  const observable=result.series?.observable||'absolute';
+  for(const trial of [...source,{calculation:result}]){
+    const calc=trial.calculation;
+    if(result.external_result){
+      if(trial.trial_kind!=='baseline'||!calc?.external_result||trial.error||
+        !context.every(key=>calc.input?.[key]===active[key]))continue;
+      byPotential.set(trial.candidate_id,trial);
+      continue;
+    }
+    if(!calc?.series?.calculated_before?.length||trial.error||!context.every(key=>calc.input?.[key]===active[key])||
+      (calc.series.observable||'absolute')!==observable)continue;
+    const omp=trial.omp_selection||calc.omp_selection||trial.candidate;
+    const id=omp?.candidate_id||trial.candidate_id||omp?.name;
+    if(!id)continue;
+    const present=byPotential.get(id);
+    if(!present||calc===result||(!present.calculation.series.calculated_after?.length&&calc.series.calculated_after?.length)){
+      byPotential.set(id,{...trial,omp_selection:omp,candidate_id:id});
+    }
+  }
+  return [...byPotential.values()];
+}
+function refreshOmpCurvesButton(){
+  const button=$('ompCurvesButton');
+  button.textContent=alphaText('Кривые ОМП','OMP curves');
+  button.hidden=ompComparisonTrials(state.ompComparisonResult).length<2;
+}
+function openOmpComparison(){
+  const result=state.ompComparisonResult;
+  const trials=ompComparisonTrials(result);
+  const includeFit=Boolean(result?.fit);
+  if(trials.length<2)return toast(tr('no_trials'));
   let modal=$('ompComparisonModal');
-  if(!modal){modal=document.createElement('div');modal.id='ompComparisonModal';modal.className='modal hidden';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.innerHTML='<div class="modal-card wide"><div class="panel-head"><h2>Available OMP curves</h2><button class="icon" aria-label="Close comparison" onclick="closeModal(\'ompComparisonModal\')">×</button></div><div class="chart" id="ompComparisonChart" style="height:480px"></div><div id="ompComparisonSources"></div></div>';document.body.append(modal);modal.addEventListener('click',e=>{if(e.target===modal)closeModal(modal.id)})}
+  if(!modal){modal=document.createElement('div');modal.id='ompComparisonModal';modal.className='modal hidden';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','ompComparisonTitle');modal.innerHTML='<div class="modal-card wide"><div class="panel-head"><h2 id="ompComparisonTitle"></h2><button class="icon" aria-label="Close comparison" onclick="closeModal(\'ompComparisonModal\')">×</button></div><div class="chart" id="ompComparisonChart"></div><div id="ompComparisonSources"></div></div>';document.body.append(modal);modal.addEventListener('click',e=>{if(e.target===modal)closeModal(modal.id)})}
+  modal.querySelector('h2').textContent=alphaText('Кривые ОМП','OMP curves');
+  modal.querySelector('button').setAttribute('aria-label',alphaText('Закрыть','Close'));
   modal.classList.remove('hidden');
   const colors=['#0D3A35','#276152','#927344','#656f9c','#9b559e','#558d87'],series=[],rows=[];
   const first=trials[0].calculation,spec=first.series?.observable||'absolute';
+  const external=Boolean(result.external_result), normalized=external&&Boolean(result.series?.experimental?.length);
+  const formLabel=value=>({volume:alphaText('Объём','Volume'),surface:alphaText('Поверхность','Surface'),superposition:tr('superposition')}[value]||value);
   $('ompComparisonChart').dataset.exportTitle=scientificLabel(`OMP comparison: ${first.input?.projectile} + ${first.input?.target}, ${first.input?.energy_mev} MeV (${first.input?.energy_frame})`);
   for(const [index,trial] of trials.entries()){
-    const calc=trial.calculation,s=opticalSeriesForDisplay(calc);if((calc.series?.observable||'absolute')!==spec)continue;
+    const calc=trial.calculation;
     const name=trial.omp_selection?.name||trial.candidate?.name||trial.candidate_id||'Manual';
-    series.push({r:s.angles_deg,y:s.calculated_before,label:`#${index+1} · before`,color:colors[index%colors.length],dash:'5 3'});
-    if(includeFit&&s.calculated_after?.length)series.push({r:s.angles_deg,y:s.calculated_after,label:`#${index+1} · fit${calc.fit?.accepted===false?' (rejected)':''}`,color:colors[index%colors.length]});
-    rows.push([index+1,name,calc.input?.real_form,calc.input?.imaginary_form,calc.fit?.accepted??'no fit']);
+    if(external){
+      if(normalized&&!trial.comparison_curve)continue;
+      const curve=normalized?trial.comparison_curve:calc.series;
+      series.push({r:curve.angles,y:curve.calculated,label:name,color:colors[index%colors.length]});
+      rows.push([name,trial.quality?.available?opticalNumber(trial.quality.chi2):'—']);
+      continue;
+    }
+    const s=opticalSeriesForDisplay(calc);if((calc.series?.observable||'absolute')!==spec)continue;
+    series.push({r:s.angles_deg,y:s.calculated_before,label:alphaText(`Исходная ${index+1}`,`Baseline ${index+1}`),color:colors[index%colors.length],dash:'5 3'});
+    if(includeFit&&s.calculated_after?.length)series.push({r:s.angles_deg,y:s.calculated_after,label:alphaText(`Подгонка ${index+1}`,`Fit ${index+1}`),color:colors[index%colors.length]});
+    rows.push([index+1,name,formLabel(calc.input?.real_form),formLabel(calc.input?.imaginary_form),typeof calc.fit?.accepted==='boolean'?tr(calc.fit.accepted?'yes':'no'):'—']);
   }
-  const s=opticalSeriesForDisplay(first);if(s.experimental?.length)series.push({r:s.experimental_angles_deg||s.angles_deg,y:s.experimental,errors:s.experimental_uncertainty,label:tr('experimental_points'),pointsOnly:true,color:palette.deep});
-  $('ompComparisonSources').innerHTML=`<p>${scientificLabel(first.input?.projectile)} + ${scientificLabel(first.input?.target)} · ${first.input?.energy_mev} MeV · ${first.input?.energy_frame}; ${series.length} available series. Existing results only.</p><table><thead><tr><th>#</th><th>OMP / source</th><th>Real</th><th>Absorptive</th><th>Fit accepted</th></tr></thead><tbody>${rows.map(row=>`<tr>${row.map(value=>`<td>${esc(value)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  if(includeFit&&!series.some(s=>s.label.includes('· fit')))$('ompComparisonSources').insertAdjacentHTML('afterbegin','<p class="notice">No fitted curves are available. Run Fit with a compatible experimental dataset.</p>');
-  requestAnimationFrame(()=>drawLinearSeries('ompComparisonChart',series,'θ_cm, deg',String(spec).includes('ratio')?'σ/σR (log scale)':'dσ/dΩ, mb/sr (log scale)',{logY:true,angleX:true}));
+  const s=external?result.series:opticalSeriesForDisplay(result);
+  if(s.experimental?.length)series.push({r:external?s.experimental_angles:s.experimental_angles_deg||s.angles_deg,y:s.experimental,errors:s.experimental_uncertainty,label:alphaText('Измерения','Measurements'),pointsOnly:true,color:palette.deep});
+  const conditions=[scientificLabel([result.input.projectile,result.input.target].join(' + ')),hubResultEnergy(result.input.energy_mev,result.input.energy_frame)].filter(Boolean).join(', ');
+  const headings=external?[alphaText('Кандидат','Candidate'),'χ²']:['№',alphaText('ОМП','OMP'),'V','W',alphaText('Фит принят','Fit accepted')];
+  $('ompComparisonSources').innerHTML=`<p>${esc(conditions)}</p><table><thead><tr>${headings.map(label=>`<th>${esc(label)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(value=>`<td>${esc(value??'—')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  requestAnimationFrame(()=>drawLinearSeries('ompComparisonChart',series,external?s.angle_label:'θ (CM), °',
+    external?s.value_label:opticalObservableLabel(spec),{logY:true,angleX:!external||normalized||result.external_result.angle.unit==='deg'}));
 }
 
 function updateScientificFitAvailability(){
   const selected=selectedDatasetForCalculation(),busy=Boolean(state.opticalSubmitting||state.managedAgentSubmitting||state.activeOpticalJob);
-  const legacy=$('fitEngine')?.value==='nrv_legacy';
+  const legacy=!selectedCalculator()&&$('fitEngine')?.value==='nrv_legacy';
   const incompatible=legacy&&$('solverMode')?.value!=='nrv_original';
+  const external=Boolean(selectedCalculator()), available=state.calculatorReadiness;
   for(const id of ['fitEngine','legacyFitSteps','legacyFitAccuracy']){
     const control=$(id);
     if(control)control.disabled=busy;
@@ -310,10 +367,13 @@ function updateScientificFitAvailability(){
   const reason=incompatible?tr('legacy_fit_incompatible'):!selected?tr('no_fit_data'):!selectedFitParams().length?'Select at least one fitting parameter':busy?tr('workflow_running'):'';
   document.querySelectorAll('[onclick="runOptical(true)"]').forEach(b=>{b.disabled=Boolean(reason);b.title=reason});
   document.querySelectorAll('[onclick="runOptical(false)"]').forEach(b=>b.disabled=busy);
-  document.querySelectorAll('[onclick="runOMPWorkflow(false)"]').forEach(b=>b.disabled=busy);
+  document.querySelectorAll('[onclick="runOMPWorkflow(false)"]').forEach(b=>{
+    b.disabled=busy||external&&!available?.compare;
+    b.title=external?available?.compare_reason||'':'';
+  });
   document.querySelectorAll('[onclick="runOMPWorkflow(true)"]').forEach(b=>{
-    b.disabled=busy||incompatible;
-    b.title=incompatible?tr('legacy_fit_incompatible'):'';
+    b.disabled=busy||incompatible||external&&!available?.fit;
+    b.title=incompatible?tr('legacy_fit_incompatible'):external?available?.fit_reason||'':'';
   });
   let hint=$('fitAvailability');if(!hint){hint=document.createElement('div');hint.id='fitAvailability';hint.className='muted';document.querySelector('.fit-panel .toolbar.vertical')?.before(hint)}
   if(hint)hint.textContent=reason;
@@ -325,13 +385,14 @@ selectAutofitTrial=function(index){
   scheduleScientificRefresh();
 };
 document.getElementById('optical')?.addEventListener('input',e=>{
-  if(!e.target.matches('input,select'))return;
+  if(!e.target.matches('input:not([type=file]),select'))return;
   state.opticalInputRevision=(state.opticalInputRevision||0)+1;
   if(state.opticalResult){
     state.staleOpticalResult=state.opticalResult;
     let note=$('opticalStale');if(!note){note=document.createElement('div');note.id='opticalStale';note.className='result-stale';document.querySelector('#opticalCrossChart')?.before(note)}
     note.textContent=alphaText('Параметры изменены; показан предыдущий результат. Нажмите Calculate.','Parameters changed; previous result shown. Click Calculate.');
   }
+  window.syncOpticalDiagnostics?.();
   updateScientificFitAvailability();
 });
 for(const id of ['fitEngine','solverMode']) document.getElementById(id)?.addEventListener('change',updateScientificFitAvailability);
@@ -381,6 +442,11 @@ showPage=function(id){
     if(state.activeOpticalJob)cancelOpticalJob();
   }
   scientificShowPage(id);
+  if(id==='optical'&&$('opticalCrossChart').dataset.redrawOnShow){
+    requestAnimationFrame(()=>{
+      if($('opticalCrossChart').dataset.redrawOnShow)chartRenderers.get('opticalCrossChart')?.('opticalCrossChart');
+    });
+  }
   if(id!=='hub'){document.getElementById('nrvAlphaNavButton')?.classList.remove('active');document.getElementById('nrvBetaNavButton')?.classList.remove('active')}
 };
 const fitNote=document.querySelector('.fit-panel > p');
@@ -390,6 +456,6 @@ for(const id of ['fitSteps','fitStop','fitDrift']){const label=$(id)?.closest('l
 document.querySelector('.fit-panel .toolbar.vertical')?.before(fitAdvanced);
 const integrationDefaults=document.querySelector('.parameter-panel [onclick="applyIntegrationDefaults()"]');
 document.querySelector('.parameter-panel details')?.querySelector('summary')?.after(integrationDefaults);
-const resultParameters=document.createElement('details');resultParameters.id='opticalResultParameters';resultParameters.className='panel';resultParameters.style.gridColumn='1 / -1';resultParameters.innerHTML='<summary>Result parameters and physics summary</summary>';
+const resultParameters=document.createElement('section');resultParameters.id='opticalResultParameters';
 for(const id of ['legacyResultTable','parameterComparison']){const element=$(id);if(element)resultParameters.append(element)}
 document.querySelector('.elastic-layout')?.append(resultParameters);

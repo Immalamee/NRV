@@ -4,6 +4,7 @@ import hashlib
 import json
 import time
 from pathlib import Path
+from threading import Lock
 from typing import Any
 
 from app.config import KB_ROOT
@@ -40,6 +41,7 @@ PATHS = {
 }
 
 _COUNT_CACHE: dict[str, tuple[int, int, int]] = {}
+_DATASET_WRITE_LOCK = Lock()
 
 
 def _count_records(path: Path) -> int:
@@ -155,9 +157,18 @@ def read_rules(limit: int = 100) -> list[dict[str, Any]]:
 
 def append_dataset_frame(record: dict[str, Any], source: str = "manual") -> dict[str, Any]:
     frame = canonical_dataset_frame(record, source=source)
-    if _contains_id(PATHS["datasets"], str(frame["id"])):
-        return {"saved": False, "duplicate": True, "record": frame}
-    return {"saved": True, "record": _append(PATHS["datasets"], frame)}
+    with _DATASET_WRITE_LOCK:
+        existing = {str(item.get("id")): item for item in _read(PATHS["datasets"], 0)}
+        previous = existing.get(str(frame["id"]))
+        if previous is not None and not record.get("id"):
+            keys = ("points", "energy_frame", "value_frame", "x_unit", "y_unit")
+            if any(previous.get(key) != frame.get(key) for key in keys):
+                payload = json.dumps([frame[key] for key in keys], sort_keys=True, ensure_ascii=False)
+                frame["id"] = _stable_id("DS", frame["id"], payload)
+                previous = existing.get(frame["id"])
+        if previous is not None:
+            return {"saved": False, "duplicate": True, "record": previous}
+        return {"saved": True, "record": _append(PATHS["datasets"], frame)}
 
 
 def read_dataset_frames(limit: int = 100, include_archived: bool = False, include_deleted: bool = False) -> list[dict[str, Any]]:

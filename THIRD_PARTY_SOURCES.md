@@ -1,11 +1,12 @@
 # External scientific sources
 
-The project keeps external scientific sources traceable and does not silently present them as NRV-authored data.
+This file records the provenance of external scientific resources used by NRV.
+The paths below refer to local copies under `app/storage/external/`.
 
 ## RIPL-4 optical segment
 
 - Repository: `IAEA-NDS/RIPL-4`
-- Bundled files:
+- Local files:
   - `app/storage/external/ripl4/om-index.txt`
   - `app/storage/external/ripl4/om-parameter-u.dat`
 - Provenance and SHA-256: `app/storage/external/ripl4/source.json`
@@ -27,11 +28,7 @@ These repositories are registered in the external-resource catalog for future ph
 
 ## AME2020
 
-В проект включена локальная копия `mass_1.mas20.txt` из Atomic Mass Evaluation 2020. В интерфейсе и API сохраняются источник, контрольная сумма и сведения об оценочных значениях. Команда синхронизации использует официальный адрес AMDC/IAEA.
-
-## OPTMAN
-
-NRV не включает исполняемый файл OPTMAN. Адаптер запускает отдельно установленную программу, передаёт подготовленный входной файл и анализирует созданные выходные таблицы. В архив включён только официальный пример входного файла rigid-rotor для проверки конфигурации.
+Локальная копия `app/storage/external/ame2020/mass_1.mas20.txt` взята из Atomic Mass Evaluation 2020. В интерфейсе и API сохраняются источник, контрольная сумма и сведения об оценочных значениях. Команда синхронизации использует официальный адрес AMDC/IAEA.
 
 ## NUBASE2020 — карта нуклидов
 

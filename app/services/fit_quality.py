@@ -4,6 +4,13 @@ import math
 from typing import Any
 
 import numpy as np
+from scipy.optimize import least_squares
+
+
+def solve_curve_fit(residual, *, jac, x0, bounds, max_nfev, ftol, xtol, gtol):
+    """Solve a bounded NRV-AI curve fit with the common robust objective."""
+    return least_squares(residual, jac=jac, x0=x0, bounds=bounds, max_nfev=max_nfev,
+                         ftol=ftol, xtol=xtol, gtol=gtol, x_scale="jac", loss="soft_l1", f_scale=1.0)
 
 
 def _safe_array(values: list[float] | np.ndarray | None) -> np.ndarray | None:
@@ -180,14 +187,16 @@ def compare_fit_quality(
     max_allowed_parameter_change: float | None = 0.10,
 ) -> dict[str, Any]:
     if not before.get("available") or not after.get("available"):
-        return {"accepted": False, "reason": "quality metrics are unavailable"}
+        return {"accepted": False, "reason": "quality metrics are unavailable", "reason_code": "quality_unavailable"}
     before_score = float(before.get("robust_score", math.inf))
     after_score = float(after.get("robust_score", math.inf))
     improved = after_score < before_score * 0.995
-    chi2_ok = float(after.get("chi2_per_point", math.inf)) <= float(before.get("chi2_per_point", math.inf)) * 1.01
-    max_ok = float(after.get("max_abs_sigma", math.inf)) <= max(8.0, float(before.get("max_abs_sigma", math.inf)) * 1.20)
-    catastrophic_ok = int(after.get("catastrophic_point_count", 0)) <= int(before.get("catastrophic_point_count", 0))
-    severe_run_ok = int(after.get("longest_severe_run", 0)) <= max(2, int(before.get("longest_severe_run", 0)))
+    chi2, chi2_limit = float(after.get("chi2_per_point", math.inf)), float(before.get("chi2_per_point", math.inf)) * 1.01
+    maximum, maximum_limit = float(after.get("max_abs_sigma", math.inf)), max(8.0, float(before.get("max_abs_sigma", math.inf)) * 1.20)
+    catastrophic, catastrophic_limit = int(after.get("catastrophic_point_count", 0)), int(before.get("catastrophic_point_count", 0))
+    severe, severe_limit = int(after.get("longest_severe_run", 0)), max(2, int(before.get("longest_severe_run", 0)))
+    chi2_ok, max_ok = chi2 <= chi2_limit, maximum <= maximum_limit
+    catastrophic_ok, severe_run_ok = catastrophic <= catastrophic_limit, severe <= severe_limit
     information_ok = (
         before.get("aicc") is not None and after.get("aicc") is not None
         and float(after["aicc"]) <= float(before["aicc"]) + 2.0
@@ -228,4 +237,18 @@ def compare_fit_quality(
             "aicc_complexity_safe": information_ok,
             "parameter_drift_within_requested_limit": drift_ok,
         },
+        "failed_rules": [
+            {"rule": rule, "actual": actual, "expected": expected, "unit": unit}
+            for ok, rule, actual, expected, unit in (
+                (improved, "score_improved", after_score, before_score * 0.995, ""),
+                (chi2_ok, "chi2_not_worse", chi2, chi2_limit, "χ²/N"),
+                (max_ok, "local_residual_safe", maximum, maximum_limit, "σ"),
+                (catastrophic_ok, "catastrophic_points_not_increased", catastrophic, catastrophic_limit, "points"),
+                (severe_run_ok, "contiguous_bad_region_safe", severe, severe_limit, "points"),
+                (information_ok, "aicc_complexity_safe", after.get("aicc"),
+                 float(before["aicc"]) + 2.0 if before.get("aicc") is not None else None, "AICc"),
+                (drift_ok, "parameter_drift_within_requested_limit", after.get("max_parameter_relative_change"),
+                 float(max_allowed_parameter_change) * 1.05 if max_allowed_parameter_change else None, "fraction"),
+            ) if not ok
+        ],
     }

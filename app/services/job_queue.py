@@ -83,7 +83,7 @@ def _worker() -> None:
                         # Give the isolated worker time to observe its cancel
                         # file, stop OpticMod, and record the native failure.
                         try:
-                            process.wait(timeout=.6)
+                            process.wait(timeout=2.5 if job["kind"] in {"optical_workflow", "workflow_resume"} else .6)
                         except subprocess.TimeoutExpired:
                             process.terminate()
                         break
@@ -97,6 +97,9 @@ def _worker() -> None:
                     if job.get('cancel_requested') or _STOP.is_set():
                         job.update(status='cancelled', cancel_requested=True, stage='stopped', result=None, finished_at=int(time.time()))
                         _write_summary(job)
+                        if workflow_id := (job.get("result_preview") or {}).get("workflow_id"):
+                            from app.services.workflow_store import mark_cancelled
+                            mark_cancelled(workflow_id)
                     elif job.get('status') in {'queued', 'running'}:
                         job.update(status='failed', stage='error', error=f'Worker exited with code {process.returncode}; see {log_path.name}', finished_at=int(time.time()))
                         _write_summary(job)
@@ -130,6 +133,8 @@ def shutdown() -> None:
     close_owned_processes()
 
 
+STANDARD_JOB_PREFIX = "JOB-HUB-STANDARD-"
+
 def _path(job_id: str) -> Path: return JOBS_ROOT / f'{job_id}.json'
 
 
@@ -147,7 +152,7 @@ def _replace(tmp: Path, path: Path) -> None:
 
 _SUMMARY_FIELDS = {'id', 'kind', 'title', 'status', 'stage', 'message', 'progress', 'error',
                    'created_at', 'updated_at', 'started_at', 'finished_at', 'elapsed_seconds',
-                   'cancel_requested', 'attempt', 'parent_id', 'child_job_id'}
+                   'cancel_requested', 'hub_owner', 'hub_plan_id', 'hub_revision', 'hub_checkpoint', 'attempt', 'parent_id', 'child_job_id'}
 
 
 def _write_summary(job: dict) -> None:
@@ -156,7 +161,8 @@ def _write_summary(job: dict) -> None:
     summary = {k: v for k, v in job.items() if k in _SUMMARY_FIELDS}
     preview = job.get('result_preview')
     if isinstance(preview, dict):
-        summary['result_preview'] = {k: v for k, v in preview.items() if k in {'stage', 'current_stage', 'progress', 'message', 'status'}}
+        summary['result_preview'] = {k: v for k, v in preview.items()
+                                     if k in {'stage', 'current_stage', 'progress', 'message', 'status', 'workflow_id'}}
     tmp.write_text(json.dumps(summary, ensure_ascii=False), encoding='utf8')
     _replace(tmp, path)
 
@@ -229,14 +235,17 @@ def get_job(job_id: str) -> dict[str,Any]|None:
             return job
         except (OSError, ValueError): return None
 
-def list_jobs(limit: int=100) -> list[dict[str,Any]]:
+def list_jobs(limit: int=100, *, include_standard: bool=True, standard_owner: str | None=None) -> list[dict[str,Any]]:
     items=[]
     if JOBS_ROOT.exists():
         for p in JOBS_ROOT.glob('JOB-*.json'):
-            if p.name.endswith('.meta.json'): continue
+            if p.name.endswith('.meta.json') or (not include_standard and p.name.startswith(STANDARD_JOB_PREFIX)):
+                continue
             item=_read_summary(p.stem)
-            if item: items.append(item)
-    items.sort(key=lambda x:x.get('created_at',0),reverse=True)
+            if item and (standard_owner is None or (item.get("hub_owner") == standard_owner
+                          and item.get("status") == "completed" and not item.get("hub_checkpoint"))):
+                items.append(item)
+    items.sort(key=lambda x:(x.get("created_at",0), x.get("hub_revision",0), x.get("finished_at") or 0),reverse=True)
     return items[:limit]
 
 class JobContext:
@@ -282,37 +291,33 @@ def _handler(kind: str) -> Callable[[dict[str,Any],JobContext],Any]:
             def progress(cur,total,msg): ctx.update(5+90*cur/max(total,1),'applicability map',msg)
             return build_applicability_map(**payload,progress_callback=progress,cancel_callback=ctx.cancelled)
         return sysmap
-    if kind=='workflow_resume':
-        def workflow_resume(payload,ctx):
-            from app.api.routes import OpticalWorkflowRequest, optical_workflow_resume
-            ctx.update(0,'resume','Resuming the existing persisted workflow')
-            ctx.check()
-            result=optical_workflow_resume(payload['workflow_id'],OpticalWorkflowRequest(**payload['request']))
-            ctx.check()
-            return result
-        return workflow_resume
-    if kind=='optical_workflow':
+    if kind in {"workflow_resume", "optical_workflow"}:
         def optical_workflow(payload,ctx):
             from app.services.adaptive_optical_workflow import run_adaptive_optical_workflow
+            workflow_id = payload.get("workflow_id")
             def progress(event):
+                nonlocal workflow_id
                 ctx.check()
-                ctx.update(
-                    event.get('progress'),
-                    str(event.get('stage') or 'optical workflow'),
-                    str(event.get('message') or ''),
-                    result_preview=event,
-                )
-            return run_adaptive_optical_workflow(
-                **{"fit_engine": "nrv_ai", **payload},
-                progress_callback=progress,
-                cancel_callback=ctx.cancelled,
-            )
+                workflow_id = event.get("workflow_id") or workflow_id
+                ctx.update(event.get("progress"), str(event.get("stage") or "optical workflow"),
+                           str(event.get("message") or ""), result_preview=event | {"workflow_id": workflow_id})
+            if kind == "workflow_resume":
+                from app.api.routes import OpticalWorkflowRequest, _resume_optical_workflow
+                ctx.check()
+                return _resume_optical_workflow(payload["workflow_id"], OpticalWorkflowRequest(**payload["request"]),
+                                                progress_callback=progress, cancel_callback=ctx.cancelled)
+            return run_adaptive_optical_workflow(**{"fit_engine": "nrv_ai", **payload}, progress_callback=progress,
+                                                 cancel_callback=ctx.cancelled)
         return optical_workflow
     if kind=='optical_calculation':
         def optical(payload,ctx):
             from app.services.optical_model import OpticalModelInput, calculate_elastic_scattering
             ctx.update(10,'preparation','Validating optical-model parameters'); ctx.check()
-            result=calculate_elastic_scattering(OpticalModelInput(**{"fit_engine": "nrv_ai", **payload})); ctx.update(95,'saving','Preparing the result'); return result
+            request = OpticalModelInput(**{"fit_engine": "nrv_ai", **payload})
+            result = calculate_elastic_scattering(request, cancel=ctx.cancelled)
+            ctx.check()
+            ctx.update(95, 'saving', 'Preparing the result')
+            return result
         return optical
     if kind=='mass_fitting':
         def batch(payload,ctx):
@@ -348,6 +353,21 @@ def _handler(kind: str) -> Callable[[dict[str,Any],JobContext],Any]:
 def submit(kind: str,payload: dict[str,Any],title: str|None=None,parent_id:str|None=None,*,idempotency_key:str|None=None)->dict[str,Any]:
     if kind == 'agent_request':
         raise ValueError('Legacy agent requests are retired. Prepare and confirm a plan in the NRV chat.')
+    selection = payload.get("external_calculator")
+    if kind == "optical_workflow" and selection is not None:
+        from app.services.profile_optical_workflow import (
+            ProfileCurves, candidate_error, pin_external_selection, prepare_candidates, read_external_experiment,
+        )
+        selected = payload.get("dataset_id")
+        snapshot = read_external_experiment(selected) if selected else None
+        payload = {**payload, "external_calculator": pin_external_selection(selection), "fit_engine": "nrv_ai",
+                   "source_mode": payload.get("source_mode") or "auto",
+                   "_external_experiment": {"id": selected, "dataset": snapshot} if selected else None}
+        backend = ProfileCurves(payload["external_calculator"], payload | {"energy_frame": payload.get("energy_frame", "lab")},
+                                None, [])
+        starts, exclusions = prepare_candidates(backend, payload)
+        if not starts:
+            raise ValueError(candidate_error(exclusions))
     if kind in {"optical_calculation", "optical_workflow"}:
         from app.services.optical_model import DEFAULT_FIT_ENGINE
         engine = payload.get("fit_engine") or ("nrv_ai" if parent_id else DEFAULT_FIT_ENGINE)
@@ -357,12 +377,23 @@ def submit(kind: str,payload: dict[str,Any],title: str|None=None,parent_id:str|N
         if fitting and engine == "nrv_legacy" and (payload.get("solver_mode") or "nrv_original") != "nrv_original":
             raise ValueError("NRV Legacy requires the NRV1 (OpticMod) solver. Choose NRV1 or select NRV-AI.")
         payload = {**payload, "fit_engine": engine}
+    if kind == "optical_calculation" and isinstance(selection, dict) and not selection.get("profile_revision"):
+        from app.services.calculator_adapter import CalculatorRegistry
+        identifier = selection.get("calculator_id")
+        if isinstance(identifier, str):
+            profile = CalculatorRegistry().profiles.get(identifier)
+            if profile and profile.revision:
+                payload = {**payload, "external_calculator": {**selection, "profile_revision": profile.revision}}
     start()
     now=int(time.time()); job={'id':f'JOB-{int(time.time())}-{uuid.uuid4().hex[:8]}','kind':kind,'title':title or kind,'status':'queued','stage':'queue','message':'Waiting to start','progress':0,'payload':payload,'result':None,'error':None,'created_at':now,'updated_at':now,'started_at':None,'finished_at':None,'elapsed_seconds':0,'cancel_requested':False,'attempt':1,'parent_id':parent_id}
     with _LOCK:
         if _STOP.is_set(): raise RuntimeError('Server is stopping')
         if idempotency_key:
-            job['id'] = f'JOB-HUB-{idempotency_key}'
+            prefix = STANDARD_JOB_PREFIX if payload.get('standard') else 'JOB-HUB-'
+            job['id'] = f'{prefix}{idempotency_key}'
+            if payload.get('standard'):
+                job.update(hub_owner=payload['owner'], hub_plan_id=payload['plan_id'], hub_revision=payload['revision'],
+                           hub_checkpoint=payload.get('checkpoint'))
             existing = get_job(job['id'])
             if existing:
                 return existing
@@ -388,6 +419,10 @@ def _run(job_id:str):
         job=get_job(job_id) or job; job.update(status='cancelled',stage='остановлено',message=str(exc))
     except Exception as exc:
         job=get_job(job_id) or job; job.update(status='failed',stage='error',message='Job failed',error=f'{type(exc).__name__}: {exc}')
+        if job.get('kind') == 'hub_plan' and (job.get('payload') or {}).get('standard'):
+            from app.services.hub_plans import StandardResearchFailure
+            if isinstance(exc, StandardResearchFailure):
+                job['result'] = exc.result
     with _LOCK:
         latest = get_job(job_id) or job
         if latest.get('cancel_requested') or ctx.cancelled():

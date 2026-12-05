@@ -11,6 +11,7 @@ from app.api.beta_routes import router as beta_router
 from app.config import FRONTEND_ROOT, PROJECT_ROOT
 from app.services.kb_store import sync_article_extractions_to_kb
 from app.services.json_safety import StrictJSONResponse
+from nrv_opticmod.api import partial_router
 
 FRONTEND_BUILD = (PROJECT_ROOT / "VERSION").read_text(encoding="utf-8").strip()
 if not re.fullmatch(r"\d+\.\d+\.\d+(?:\.\d+)?", FRONTEND_BUILD):
@@ -39,6 +40,7 @@ app = FastAPI(
 )
 app.include_router(router, prefix="/api")
 app.include_router(beta_router, prefix="/api")
+app.include_router(partial_router, prefix="/api/original")
 app.mount("/static", StaticFiles(directory=str(FRONTEND_ROOT)), name="static")
 
 

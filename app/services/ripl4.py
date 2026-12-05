@@ -299,12 +299,20 @@ def _choose_coulomb_range(ranges: list[dict[str, Any]], energy_mev: float) -> di
     return ranges[-1]
 
 
-def _fermi_energy(coefficients: list[float], a: int) -> tuple[float, bool]:
-    value = coefficients[17] + coefficients[18] * a
-    if abs(value) > 1e-12:
-        return value, False
-    # The exact fallback requires separation energies from the masses segment.
-    # -8 MeV is only an adapter value and is explicitly reported as such.
+def _fermi_energy(coefficients: list[float], target: Nucleus, projectile: Nucleus) -> tuple[float, bool]:
+    if coefficients[17]:
+        return coefficients[17] + coefficients[18] * target.a, False
+    from app.services.mass_table import lookup_mass
+    from app.services.nuclear_utils import SYMBOL_BY_Z
+
+    lower = SYMBOL_BY_Z.get(target.z - projectile.z)
+    upper = SYMBOL_BY_Z.get(target.z + projectile.z)
+    if lower and upper:
+        neighbours = (lookup_mass(f"{lower}-{target.a - projectile.a}"),
+                      lookup_mass(f"{upper}-{target.a + projectile.a}"), lookup_mass(projectile))
+        if all(row is not None and row.mass_excess_kev is not None for row in neighbours):
+            before, after, added = (row.mass_excess_kev for row in neighbours)
+            return round((after - before - 2 * added) / 2000, 4), False
     return -8.0, True
 
 
@@ -384,87 +392,94 @@ def _standard_strength(
     )
 
 
+def _nonlocal_depth(energy: float, alpha: float, beta: float, gamma: float, mu: float) -> float:
+    # Perey–Buck fixed point as implemented by Vhf in the IAEA retrieval code.
+    from app.services.optical_model import HBARC
+
+    reduced = mu / HBARC**2
+    linear = -0.5 * beta**2 * reduced
+    quadratic = 4 * (gamma * reduced)**2
+    potential = -45.0
+    for _ in range(10000):
+        effective = energy - potential
+        exponent = linear * effective + quadratic * effective**2
+        if not math.isfinite(exponent) or exponent > 700:
+            break
+        value = alpha * math.exp(exponent)
+        if abs(value - potential) <= .0001:
+            return -value
+        potential = value
+    raise RIPL4Error('The implicit nonlocal potential did not converge.')
+
+
 def _extended_strength(
-    component_index: int,
-    coefficients: list[float],
+    component_name: str,
+    c: list[float],
     *,
-    a: int,
-    z: int,
-    eta: float,
+    target: Nucleus,
+    projectile: Nucleus,
     energy_mev: float,
     coulomb_radius: float,
     fermi_energy: float,
-) -> tuple[float, list[str]]:
-    flag = int(round(coefficients[23]))
-    warnings: list[str] = []
-    if flag == 2:
-        warnings.append("Morillon-Romain implicit nonlocal Vhf is approximated by the standard coefficient form")
-        return _standard_strength(
-            coefficients,
-            a=a,
-            z=z,
-            eta=eta,
-            energy_mev=energy_mev,
-            coulomb_radius=coulomb_radius,
-        ), warnings
+) -> float:
+    # Extended coefficient slots are component-specific (IAEA om_retrieve_final.f,
+    # bcoget). They cannot be evaluated by the standard polynomial expression.
+    flag = int(c[23])
+    a, z = target.a, target.z
+    eta = (target.n - z) / a
+    shift = c[24] * z / a ** (1 / 3) if projectile.z == 1 and c[24] > 0 else 0
+    reference = (c[19] or fermi_energy) if component_name in {'imag_volume', 'imag_surface'} else fermi_energy
+    delta = energy_mev - reference - shift
+    coulomb = 1.73 * z / max(coulomb_radius, 1e-9)
 
-    af = float(max(a, 1))
-    d = energy_mev - fermi_energy
-    abs_d = abs(d)
-    ecoul2 = 1.73 * z / max(coulomb_radius, 1e-9)
+    if flag not in {1, 2, 3}:
+        raise RIPL4Error(f'Unsupported extended strength form {flag}.')
+    if component_name in {'real_volume', 'real_spin_orbit'} and flag == 2:
+        from app.services.optical_model import AMU_MEV
 
-    if component_index == 0:
-        denominator = coefficients[13] + coefficients[14] * af + coefficients[15]
-        b1 = coefficients[0] + coefficients[1] * af + coefficients[7] * eta
-        if abs(denominator) > 1e-12:
-            b1 += coefficients[19] * eta / denominator
-        b2 = coefficients[2] + coefficients[3] * af
-        if flag == 3 and abs(b1) > 1e-12:
-            b2 = -(coefficients[2] + coefficients[3] * eta) / b1
-        b3 = coefficients[4] + coefficients[5] * af
-        b4 = coefficients[6]
-        b5 = 0.0 if flag == 3 else coefficients[8]
-        b13 = coefficients[15]
-        b14 = coefficients[16]
-        b15 = coefficients[13] + coefficients[14] * af
-        if abs(b15) < 1e-12 or flag == 3:
-            b15 = 1.0
-        vhf = b1 * (b15 - b2 * d + b3 * d ** 2 - b4 * d ** 3 + b13 * math.exp(-b14 * d))
-        return vhf + b5 * ecoul2, warnings
+        amplitude = c[0] + c[1] * a + c[7] * eta if component_name == 'real_volume' else c[0]
+        beta, gamma = (c[2] + c[3] * a, c[4] + c[5] * a)
+        mu = projectile.a * a / (projectile.a + a) * AMU_MEV
+        depth = _nonlocal_depth(energy_mev - shift, amplitude, beta, gamma, mu)
+        return depth + (c[8] * coulomb if component_name == 'real_volume' else 0)
+    if component_name == 'real_spin_orbit':
+        return (c[9] + c[10] * a) * math.exp(-c[11] * delta)
+    if component_name == 'real_volume':
+        amplitude = c[0] + c[1] * a + c[7] * eta
+        if flag == 3:
+            return amplitude - (c[2] + c[3] * eta) * delta
+        scale = c[13] + c[14] * a
+        if c[19] and scale + c[15]:
+            amplitude += c[19] * eta / (scale + c[15])
+        scale = scale if scale + c[15] else 1.0
+        linear, quadratic, cubic = c[2] + c[3] * a, c[4] + c[5] * a, c[6]
+        derivative = linear - 2 * quadratic * delta + 3 * cubic * delta**2
+        exponential = c[15] * math.exp(-c[16] * delta) if c[15] else 0
+        return (amplitude * (scale - linear * delta + quadratic * delta**2 - cubic * delta**3 + exponential)
+                + c[8] * coulomb * amplitude * (derivative + c[16] * exponential)
+                + (c[9] + c[10] * a) * math.exp(-c[11] * delta))
 
-    if component_index == 1:
-        amplitude = coefficients[0] + coefficients[1] * af + coefficients[7] * eta
-        scale = abs(coefficients[2] + coefficients[3] * af + coefficients[8] * eta)
-        power = max(1, int(round(abs(coefficients[12]))))
-        fraction = abs_d ** power / max(abs_d ** power + scale ** power, 1e-12)
-        return amplitude * fraction, warnings
-
-    if component_index == 3:
-        amplitude = coefficients[0] + coefficients[7] * eta + coefficients[6] * af + coefficients[8] * af ** (-1.0 / 3.0)
-        decay = coefficients[1] + coefficients[9] * af
-        if abs(coefficients[4]) > 1e-12:
-            decay += coefficients[2] / (1.0 + math.exp((af - coefficients[3]) / coefficients[4]))
-        scale = abs(coefficients[5] + coefficients[10] * af)
-        power = max(1, int(round(abs(coefficients[12]))))
-        fraction = abs_d ** power / max(abs_d ** power + scale ** power, 1e-12)
-        exponent_power = coefficients[11] if abs(coefficients[11]) > 1e-12 else 1.0
-        return amplitude * math.exp(-decay * abs_d ** exponent_power) * fraction, warnings
-
-    warnings.append("Extended form for this component is evaluated with the standard coefficient expression")
-    return _standard_strength(
-        coefficients,
-        a=a,
-        z=z,
-        eta=eta,
-        energy_mev=energy_mev,
-        coulomb_radius=coulomb_radius,
-    ), warnings
+    power = int(c[12])
+    if component_name == 'imag_volume':
+        amplitude, width = c[0] + c[1] * a + c[7] * eta, c[2] + c[3] * a + c[7] * eta
+    elif component_name == 'imag_spin_orbit':
+        amplitude, width = c[0], c[2]
+    elif component_name == 'imag_surface':
+        amplitude = c[0] + c[7] * eta + c[6] * a + c[8] * a ** (-1 / 3)
+        slope = c[1] + c[9] * a
+        if c[2] and c[4]:
+            slope += c[2] / (1 + math.exp((a - c[3]) / c[4]))
+        amplitude *= math.exp(-slope * delta ** max(1, round(c[11])))
+        width = c[5] + c[10] * a
+    else:
+        raise RIPL4Error(f'Extended strength is unavailable for {component_name}.')
+    denominator = delta**power + width**power
+    return amplitude * delta**power / denominator if denominator else 0.0
 
 
 def _component_values(
     record: dict[str, Any],
     component_name: str,
-    component_index: int,
     *,
     target: Nucleus,
     projectile: Nucleus,
@@ -481,7 +496,7 @@ def _component_values(
         return None
 
     eta = (target.n - target.z) / max(target.a, 1)
-    fermi_energy, approximate_fermi = _fermi_energy(selected["strength_coefficients"], target.a)
+    fermi_energy, approximate_fermi = _fermi_energy(selected["strength_coefficients"], target, projectile)
     radius = _radius_value(
         selected["radius_coefficients"],
         a=target.a,
@@ -497,16 +512,9 @@ def _component_values(
     )
     coefficients = selected["strength_coefficients"]
     if int(round(coefficients[23])) != 0:
-        strength, warnings = _extended_strength(
-            component_index,
-            coefficients,
-            a=target.a,
-            z=target.z,
-            eta=eta,
-            energy_mev=energy_mev,
-            coulomb_radius=coulomb_radius,
-            fermi_energy=fermi_energy,
-        )
+        strength = _extended_strength(component_name, coefficients, target=target, projectile=projectile,
+                                      energy_mev=energy_mev, coulomb_radius=coulomb_radius, fermi_energy=fermi_energy)
+        warnings = []
     else:
         strength = _standard_strength(
             coefficients,
@@ -573,16 +581,14 @@ def evaluate_record(record: dict[str, Any], *, projectile: Nucleus, target: Nucl
     coulomb_radius, coulomb_r0 = _coulomb_radius(record, target, projectile, energy_mev)
     evaluated: dict[str, Any] = {}
     warnings = list(status_reasons)
-    for index, name in enumerate(COMPONENT_NAMES):
-        value = _component_values(
-            record,
-            name,
-            index,
-            target=target,
-            projectile=projectile,
-            energy_mev=energy_mev,
-            coulomb_radius=coulomb_radius,
-        )
+    for name in COMPONENT_NAMES:
+        try:
+            value = _component_values(record, name, target=target, projectile=projectile,
+                                      energy_mev=energy_mev, coulomb_radius=coulomb_radius)
+        except ArithmeticError as exc:
+            raise RIPL4Error(f"The {name} expression is not finite at {energy_mev:g} MeV.") from exc
+        if value and not all(math.isfinite(value[key]) for key in ('strength_mev', 'radius_fm', 'diffuseness_fm')):
+            raise RIPL4Error(f"The {name} expression is not finite at {energy_mev:g} MeV.")
         evaluated[name] = value
         if value:
             warnings.extend(value.get("warnings") or [])
@@ -636,7 +642,7 @@ def evaluate_record(record: dict[str, Any], *, projectile: Nucleus, target: Nucl
         "surface_imag_r0": (imag_surface or real_surface or real_volume)["r0_for_nrv"],
         "surface_imag_a": (imag_surface or real_surface or real_volume)["diffuseness_fm"],
         "spin_orbit_v0": abs(real_so["strength_mev"]) if real_so else 0.0,
-        "spin_orbit_w0": abs(imag_so["strength_mev"]) if imag_so else 0.0,
+        "spin_orbit_w0": imag_so["strength_mev"] if imag_so else 0.0,
         "spin_orbit_r0": spin_geometry["r0_for_nrv"],
         "spin_orbit_a": spin_geometry["diffuseness_fm"],
         "spin_orbit_real_r0": spin_geometry["r0_for_nrv"],

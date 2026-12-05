@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from functools import lru_cache
 import json
+import os
+from tempfile import SpooledTemporaryFile
 from pathlib import Path
 import threading
 import time
@@ -10,9 +12,13 @@ import zipfile
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, Response
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile as FormFile
+from starlette.formparsers import MultiPartException, MultiPartParser
 from pydantic import BaseModel, Field
 
 from app.config import PALETTE
+from app.services.calculator_adapter import CalculatorSelection
 from app.services.adaptive_optical_workflow import run_adaptive_optical_workflow, get_optical_workflow
 from app.services.article_agent import parse_article_file, parse_article_text
 from app.services.omp_article_parser import extract_omp_systematics, read_omp_systematic_extractions
@@ -56,7 +62,9 @@ from app.services.kb_store import (
     sync_article_extractions_to_kb,
 )
 from app.services.legacy_io import parse_legacy_experimental, parse_legacy_input
-from app.services.executable_sandbox import ModuleSandboxError, create_example_module, discover_modules, run_module, install_module_bundle, resolve_run_artifact
+from app.services.executable_sandbox import (MAX_TIMEOUT as MODULE_MAX_TIMEOUT, MODULE_INPUT_FILES_MAX_BYTES,
+                                               ModuleSandboxError, discover_modules,
+                                               get_module, resolve_run_artifact, run_module)
 from app.services.external_resources import resource_registry
 from app.services.global_omp import evaluate_global_omp, list_global_omp_candidates
 from app.services.published_nucleon_omps import reference_article_path
@@ -79,7 +87,8 @@ from app.services.workflow_store import WorkflowStateError, list_workflows
 from app.services.dataset_catalog import list_datasets as catalog_list_datasets, set_status as catalog_set_status, select as catalog_select, merge as catalog_merge
 from app.services.run_manager import LegacyAgentRepeatRetired, create_run as _create_run, list_runs, get_run, clone_run, compare_runs, repeat_run
 from app.services.json_safety import json_safe, strict_json_bytes
-from app.services.job_queue import submit as submit_job, list_jobs as unified_list_jobs, get_job as unified_get_job, cancel as cancel_job, retry as retry_job
+from app.services.job_queue import (STANDARD_JOB_PREFIX, submit as submit_job, list_jobs as unified_list_jobs,
+                                    get_job as unified_get_job, cancel as cancel_job, retry as retry_job)
 from app.services.rule_manager import managed_rules, edit_rule, review_rule
 from app.services.mass_table import table_summary as mass_table_summary, sync_mass_table, nuclide_chart
 from app.services.optman import status as optman_status, run_optman
@@ -228,6 +237,7 @@ class HubRequest(BaseModel):
     locale: str = Field("ru", pattern="^(en|ru)$")
     conversation_id: str = Field("default", pattern=r"^[A-Za-z0-9_-]{1,64}$")
     workspace_potential: dict = Field(default_factory=dict, max_length=40)
+    request_id: str | None = Field(None, pattern=r"^[a-f0-9-]{36}$")
 
 
 class HubPlanScope(BaseModel):
@@ -238,11 +248,27 @@ class HubPlanConfirmation(HubPlanScope):
     revision: int = Field(ge=1)
 
 
+class HubStageConfirmation(HubPlanConfirmation):
+    stage: Literal['data', 'potential'] | None = None
+
+
+class HubExecutionModeChoice(HubPlanConfirmation):
+    mode: Literal['automatic', 'semi_automatic']
+
+
+class HubOmpChoice(HubPlanConfirmation):
+    candidate_id: str = Field(min_length=1, max_length=80)
+
+
+class HubBaselineContinuation(HubPlanConfirmation):
+    job_id: str = Field(pattern=r'^JOB-HUB-STANDARD-[a-f0-9]{24}$')
+
+
 class HubReactionEdit(HubPlanConfirmation):
-    projectile: str = Field(min_length=1, max_length=32)
-    target: str = Field(min_length=1, max_length=32)
-    channel: Literal['elastic', 'inelastic', 'transfer']
-    energies: list[Annotated[float, Field(gt=0, allow_inf_nan=False)]] = Field(min_length=1, max_length=5)
+    projectile: str = Field(max_length=32)
+    target: str = Field(max_length=32)
+    channel: Literal['elastic', 'inelastic', 'transfer'] | None
+    energies: list[Annotated[float, Field(gt=0, allow_inf_nan=False)]] = Field(max_length=5)
     frame: Literal['lab', 'cm', 'per_nucleon']
 
 
@@ -276,7 +302,8 @@ class OpticalWorkflowRequest(BaseModel):
     source_mode: str = Field("auto", pattern="^(auto|ripl|formula|manual)$")
     candidate_id: str | None = None
     manual_parameters: dict = Field(default_factory=dict)
-    solver_mode: str | None = Field(None, pattern="^(nrv_original|numerov|fast)$")
+    external_calculator: CalculatorSelection | None = None
+    solver_mode: str | None = Field(None, pattern="^(nrv_original|numerov|fast|external)$")
     candidate_limit: int = Field(4, ge=1, le=12)
     auto_fit: bool = True
     fit_engine: FitEngine | None = None
@@ -305,7 +332,7 @@ class OpticalWorkflowRequest(BaseModel):
 
 class ModuleRunRequest(BaseModel):
     payload: dict = Field(default_factory=dict)
-    timeout_seconds: float | None = Field(None, gt=0, le=3600)
+    timeout_seconds: float | None = Field(None, gt=0, le=MODULE_MAX_TIMEOUT)
     keep_workdir: bool = True
 
 
@@ -455,10 +482,39 @@ def hub_plan_close(req: HubPlanScope, request: Request, response: Response):
 
 
 @router.post('/hub/plans/{plan_id}/confirm')
-def hub_plan_confirm(plan_id: str, req: HubPlanConfirmation, request: Request):
+def hub_plan_confirm(plan_id: str, req: HubStageConfirmation, request: Request):
     from app.services import hub_plans
     try:
-        return hub_plans.confirm(_hub_scope(request, req.conversation_id), plan_id, req.revision)
+        return hub_plans.confirm(_hub_scope(request, req.conversation_id), plan_id, req.revision, stage=req.stage)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post('/hub/plans/{plan_id}/mode')
+def hub_plan_mode(plan_id: str, req: HubExecutionModeChoice, request: Request):
+    from app.services import hub_plans
+    try:
+        return {'plan': hub_plans.prepare(_hub_scope(request, req.conversation_id), '', False,
+                                         mode_edit=(plan_id, req.revision, req.mode))}
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post('/hub/plans/{plan_id}/omp-choice')
+def hub_plan_choose_omp(plan_id: str, req: HubOmpChoice, request: Request):
+    from app.services import hub_plans
+    try:
+        return {'plan': hub_plans.prepare(_hub_scope(request, req.conversation_id), '', False,
+                                         omp_edit=(plan_id, req.revision, req.candidate_id))}
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post('/hub/plans/{plan_id}/continue')
+def hub_plan_continue(plan_id: str, req: HubBaselineContinuation, request: Request):
+    from app.services import hub_plans
+    try:
+        return hub_plans.continue_standard(_hub_scope(request, req.conversation_id), plan_id, req.revision, req.job_id)
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
@@ -470,6 +526,22 @@ def hub_plan_edit_reaction(plan_id: str, req: HubReactionEdit, request: Request)
     try:
         plan = hub_plans.prepare(_hub_scope(request, req.conversation_id), '', False,
                                  reaction_edit=(plan_id, req.revision, fields))
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {'plan': plan}
+
+
+class HubDatasetChoice(HubPlanConfirmation):
+    dataset_key: str = Field(min_length=1, max_length=80)
+
+
+@router.post('/hub/plans/{plan_id}/dataset-choice')
+def hub_plan_choose_dataset(plan_id: str, req: HubDatasetChoice, request: Request):
+    from app.services import hub_plans
+
+    try:
+        plan = hub_plans.prepare(_hub_scope(request, req.conversation_id), '', False,
+                                 dataset_edit=(plan_id, req.revision, req.dataset_key))
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return {'plan': plan}
@@ -499,12 +571,50 @@ def hub_workflow_resume(job_id: str, workflow_id: str, req: HubWorkflowResume, r
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
-@router.post("/hub/ask")
-def hub_ask(req: HubRequest, request: Request, response: Response):
-    from app.services.hub_assistant import answer_hub
+@router.get('/hub/plans/{plan_id}/jobs/{job_id}')
+def hub_standard_status(plan_id: str, job_id: str, revision: int, conversation_id: str, request: Request,
+                        summary: bool = True, variant: str | None = None, curve_only: bool = False):
     from app.services import hub_plans
     try:
-        plan = hub_plans.prepare(_hub_scope(request, req.conversation_id, response), req.query, req.use_llm,
+        job = hub_plans.standard_job(_hub_scope(request, conversation_id), plan_id, revision, job_id,
+                                     summary=summary and variant is None)
+        if variant is not None:
+            return hub_plans.standard_variant(job, variant, curve_only=curve_only)
+        return job if summary else hub_plans.standard_result(job)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post('/hub/plans/{plan_id}/jobs/{job_id}/cancel')
+def hub_standard_cancel(plan_id: str, job_id: str, req: HubPlanConfirmation, request: Request):
+    from app.services import hub_plans
+    try:
+        hub_plans.standard_job(_hub_scope(request, req.conversation_id), plan_id, req.revision, job_id, summary=True)
+        return {'status': cancel_job(job_id)['status']}
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/hub/ask")
+def hub_ask(req: HubRequest, request: Request, response: Response):
+    from app.services.hub_assistant import answer_hub, wants_research_result
+    from app.services import hub_plans, research_analysis
+    try:
+        scope = _hub_scope(request, req.conversation_id, response)
+        reference = hub_plans.variant_reference(scope, req.query, req.context)
+        if reference is not None:
+            answer = ('Уточните номер доступного варианта.' if not reference else 'Выбран сохранённый вариант.') if req.locale == 'ru' else (
+                'Specify the number of an available variant.' if not reference else 'Saved variant selected.')
+            if reference.get('failure'):
+                answer = ('Кривая не получена. ' if req.locale == 'ru' else 'No curve was produced. ') + reference['failure']
+            return {'answer': answer, 'variant_reference': reference}
+        research = hub_plans.research_context(scope, req.context)
+        if research_analysis.intent(req.query, bool(req.context.get('research_memory'))) and (
+                research or req.context.get('standard_run') or req.context.get('research_memory')
+                or req.context.get('standard_draft') or wants_research_result(req.query)):
+            return research_analysis.answer(scope, req.query, research, req.context, history=req.history,
+                                            use_llm=req.use_llm, locale=req.locale, request_id=req.request_id)
+        plan = hub_plans.prepare(scope, req.query, req.use_llm,
                                  req.workspace_potential or None, req.context.get('dataset_id'), req.context,
                                  req.optical_fit_preferences)
     except ValueError as exc:
@@ -515,6 +625,7 @@ def hub_ask(req: HubRequest, request: Request, response: Response):
         req.query,
         history=req.history,
         context=req.context,
+        research=research,
         use_llm=req.use_llm,
         locale=req.locale,
     )
@@ -531,10 +642,35 @@ def hub_ask(req: HubRequest, request: Request, response: Response):
     return result
 
 
+@router.get('/hub/research/progress/{request_id}')
+def hub_research_progress(request_id: str, request: Request, conversation_id: str):
+    from app.services.research_analysis import progress
+    return {'skills': progress(_hub_scope(request, conversation_id), request_id)}
+
+
+@router.get('/hub/plans/{plan_id}/jobs/{job_id}/journal')
+def hub_research_journal(plan_id: str, job_id: str, request: Request, conversation_id: str, revision: int,
+                         skill: Literal['experiment', 'omp', 'fit', 'physical'] | None = None,
+                         ref_id: Annotated[str | None, Query(max_length=180)] = None,
+                         offset: Annotated[int, Query(ge=0, le=2400)] = 0,
+                         limit: Annotated[int, Query(ge=1, le=30)] = 12):
+    from app.services.research_analysis import RunReference, journal_page
+    try:
+        ref = RunReference(plan_id=plan_id, revision=revision, job_id=job_id)
+        return journal_page(_hub_scope(request, conversation_id), ref, skill=skill,
+                            ref_id=ref_id, offset=offset, limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail='Research is unavailable in this conversation.') from exc
+
+
 @router.get('/hub/plans/{plan_id}/dataset')
-def hub_plan_dataset(plan_id: str, conversation_id: str, key: str, request: Request):
+def hub_plan_dataset(plan_id: str, conversation_id: str, key: str, request: Request,
+                     job_id: str | None = None, revision: int | None = None):
     from app.services import hub_plans
-    dataset = hub_plans.plan_dataset(_hub_scope(request, conversation_id), plan_id, key)
+    scope = _hub_scope(request, conversation_id)
+    dataset = hub_plans.plan_dataset(scope, plan_id, key)
+    if dataset is None and job_id and revision:
+        dataset = hub_plans.saved_plan_dataset(scope, plan_id, revision, job_id, key)
     if dataset is None:
         raise HTTPException(status_code=404, detail='Dataset is unavailable for this plan.')
     return dataset
@@ -549,7 +685,6 @@ def hub_nuclear_data_sources():
 async def hub_upload(file: UploadFile = File(...), projectile: str = Form(''), target: str = Form(''),
                      energy_mev: float | None = Form(None), unit: str = Form('')):
     from app.services.chat_upload import import_chat_file, MAX_BYTES
-    from starlette.concurrency import run_in_threadpool
     try:
         data = await file.read(MAX_BYTES + 1)
         return await run_in_threadpool(import_chat_file, file.filename or '', data, projectile=projectile,
@@ -642,12 +777,12 @@ def hub_nuclide_chart_fast(z_min: int=0,z_max: int=118):
                 _HUB_CHART_CACHE["payload"]=payload
             except (OSError,ValueError):
                 pass
-        if payload is None and not _HUB_CHART_CACHE["building"]:
+        if payload is None and not _HUB_CHART_CACHE["building"] and not _HUB_CHART_CACHE["error"]:
             _HUB_CHART_CACHE["building"]=True
             threading.Thread(target=_build_hub_chart_cache,name="NRV-chart-cache",daemon=True).start()
         error=_HUB_CHART_CACHE["error"]
     if payload is None:
-        return {"items":[],"building":True,"error":error,"preview":True}
+        return {"items": [], "building": not bool(error), "error": error, "preview": True}
     items=payload if isinstance(payload,list) else next((payload[k] for k in ("items","nuclides","chart","data","records") if isinstance(payload.get(k),list)),[])
     left,right=max(0,z_min),min(118,z_max)
     def matched(item):
@@ -693,7 +828,10 @@ def hub_nuclide_levels(notation: str, offset: int = Query(ge=0, le=10000)):
 
 @router.get("/nuclides/chart")
 def get_nuclide_chart(z_min: int = 0, z_max: int = 118, include_estimated: bool = True):
-    return nuclide_chart(z_min=max(0, z_min), z_max=min(118, z_max), include_estimated=include_estimated)
+    try:
+        return nuclide_chart(z_min=max(0, z_min), z_max=min(118, z_max), include_estimated=include_estimated)
+    except ValueError as exc:
+        raise HTTPException(503, detail=str(exc)) from exc
 
 
 @router.post("/input/resolve")
@@ -1093,6 +1231,8 @@ def optical_workflow(req: OpticalWorkflowRequest):
         # NRV 2.5.14: observable scaling is no longer a fit option.  Keep the
         # legacy API field readable for old workspaces, but never execute it.
         payload["fit_profile_normalization"] = False
+        if req.external_calculator is not None:
+            return submit_job("optical_workflow", payload)
         result = run_adaptive_optical_workflow(**payload)
         result["research_run"] = _run_reference(_safe_create_run(kind="optical_workflow", inputs=payload, result=result))
         return result
@@ -1116,38 +1256,66 @@ def optical_workflow_get(workflow_id: str):
 @router.post("/optical/workflows/{workflow_id}/resume")
 def optical_workflow_resume(workflow_id: str, req: OpticalWorkflowRequest):
     try:
-        payload = req.model_dump()
-        payload.update({"workflow_id": workflow_id, "resume": True, "fit_profile_normalization": False})
-        result = run_adaptive_optical_workflow(**payload)
-        result["research_run"] = _run_reference(_safe_create_run(kind="optical_workflow_resume", inputs=payload, result=result))
-        return result
+        saved = get_optical_workflow(workflow_id)
+        if saved["inputs"].get("external_calculator"):
+            return submit_job("workflow_resume", {"workflow_id": workflow_id, "request": req.model_dump()})
+        return _resume_optical_workflow(workflow_id, req)
     except OriginalBackendError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except (ValueError, RIPL4Error, WorkflowStateError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+def _resume_optical_workflow(workflow_id: str, req: OpticalWorkflowRequest, **callbacks):
+    payload = req.model_dump()
+    payload.update({"workflow_id": workflow_id, "resume": True, "fit_profile_normalization": False})
+    result = run_adaptive_optical_workflow(**payload, **callbacks)
+    result["research_run"] = _run_reference(_safe_create_run(kind="optical_workflow_resume", inputs=payload, result=result))
+    return result
+
+
+def _direct_local_request(request: Request) -> bool:
+    local = {"localhost", "127.0.0.1", "::1"}
+    origin = request.headers.get("origin")
+    return (request.client is not None and request.client.host in local
+            and request.url.hostname in local
+            and not any(header in request.headers for header in
+                        ("forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto"))
+            and request.headers.get("sec-fetch-site") not in {"cross-site", "same-site"}
+            and (origin is None or origin == f"{request.url.scheme}://{request.url.netloc}"))
+
+
+def _require_local_module_access(request: Request) -> None:
+    if not _direct_local_request(request):
+        raise HTTPException(403, detail="Module operations are available on the local NRV instance only")
+
+
 @router.get("/modules")
-def modules_list():
-    return discover_modules()
+def modules_list(request: Request):
+    _require_local_module_access(request)
+    try:
+        return discover_modules()
+    except ModuleSandboxError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @router.post("/modules/upload")
-async def modules_upload(file: UploadFile = File(...), replace: bool = Form(False)):
-    try:
-        result = install_module_bundle(file.filename or "module.zip", await file.read(), replace=replace)
-        return {**result, "registry": discover_modules()}
-    except ModuleSandboxError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+def modules_upload():
+    raise HTTPException(403, detail="Legacy module upload is disabled. Use Add calculator in Elastic scattering.")
 
 
 @router.post("/modules/example")
-def modules_example():
-    return {"manifest": create_example_module(), "registry": discover_modules()}
+def modules_example(request: Request):
+    _require_local_module_access(request)
+    try:
+        return {"manifest": get_module("echo-json-example"), "registry": discover_modules()}
+    except ModuleSandboxError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @router.post("/modules/{module_id}/run")
-def modules_run(module_id: str, req: ModuleRunRequest):
+def modules_run(module_id: str, req: ModuleRunRequest, request: Request):
+    _require_local_module_access(request)
     try:
         result = run_module(module_id, req.payload, timeout_seconds=req.timeout_seconds, keep_workdir=req.keep_workdir)
         result["research_run"] = _run_reference(_safe_create_run(kind="external_module", inputs={"module_id": module_id, **req.model_dump()}, result=result))
@@ -1157,37 +1325,71 @@ def modules_run(module_id: str, req: ModuleRunRequest):
 
 
 @router.post("/modules/{module_id}/run-upload")
-async def modules_run_upload(
-    module_id: str,
-    payload_json: str = Form("{}"),
-    timeout_seconds: float | None = Form(None),
-    keep_workdir: bool = Form(True),
-    files: list[UploadFile] = File(default=[]),
-):
-    import json
+async def modules_run_upload(module_id: str, request: Request):
+    _require_local_module_access(request)
+    class UploadLimit(MultiPartException):
+        pass
+
     try:
-        payload = json.loads(payload_json or "{}")
-        if not isinstance(payload, dict):
-            raise ModuleSandboxError("payload_json must contain a JSON object")
-        attachments = [(item.filename or "input.bin", await item.read()) for item in files]
-        result = run_module(
-            module_id, payload, timeout_seconds=timeout_seconds, keep_workdir=keep_workdir, input_files=attachments,
-        )
+        if not get_module(module_id)["available"]:
+            raise ModuleSandboxError("Module executable is unavailable")
+        # Bound actual body bytes before multipart parsing, including requests without Content-Length.
+        async def bounded(stream):
+            total = 0
+            async for chunk in stream:
+                total += len(chunk)
+                if total > MODULE_INPUT_FILES_MAX_BYTES + (1 << 20):
+                    raise UploadLimit("Module request exceeds the upload limit")
+                yield chunk
+
+        def parse_bool(value: str) -> bool:
+            if value.lower() in {"true", "1"}:
+                return True
+            if value.lower() in {"false", "0"}:
+                return False
+            raise ModuleSandboxError("Invalid keep_workdir flag")
+
+        if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "multipart/form-data":
+            raise HTTPException(415, detail="Expected multipart/form-data")
+        form = await MultiPartParser(request.headers, bounded(request.stream()), max_files=32, max_fields=3).parse()
+        try:
+            payload = json.loads(form.get("payload_json", "{}"))
+            if not isinstance(payload, dict):
+                raise ModuleSandboxError("payload_json must contain a JSON object")
+            timeout = form.get("timeout_seconds")
+            files = form.getlist("files")
+            if any(not isinstance(item, FormFile) for item in files) or any(
+                not isinstance(form[key], str) for key in ("payload_json", "timeout_seconds", "keep_workdir") if key in form
+            ):
+                raise ModuleSandboxError("Invalid multipart module input")
+            if sum(item.size or 0 for item in files) > MODULE_INPUT_FILES_MAX_BYTES:
+                raise HTTPException(413, detail="Module input files exceed the upload limit")
+            attachments = [(item.filename or "input.bin", await item.read()) for item in files]
+            result = await run_in_threadpool(
+                run_module, module_id, payload, timeout_seconds=float(timeout) if timeout else None,
+                keep_workdir=parse_bool(form.get("keep_workdir", "true")), input_files=attachments,
+            )
+        finally:
+            await form.close()
         result["research_run"] = _run_reference(_safe_create_run(
             kind="external_module",
             inputs={"module_id": module_id, "payload": payload, "input_files": [name for name, _ in attachments]},
             result=result,
         ))
         return result
-    except (ModuleSandboxError, ValueError, json.JSONDecodeError) as exc:
+    except UploadLimit as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+    except (ModuleSandboxError, MultiPartException, ValueError, TypeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/modules/runs/{run_id}/files/{relative_path:path}")
-def modules_run_file(run_id: str, relative_path: str):
+def modules_run_file(run_id: str, relative_path: str, request: Request):
+    _require_local_module_access(request)
     try:
         path = resolve_run_artifact(run_id, relative_path)
-        return FileResponse(path, filename=path.name)
+        return FileResponse(path, filename=path.name, media_type="application/octet-stream",
+                            headers={"X-Content-Type-Options": "nosniff"})
     except ModuleSandboxError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -1199,6 +1401,59 @@ def _calculate_optical_http(req: OpticalModelInput) -> dict:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+def _calculator_import_allowed(request: Request) -> bool:
+    return os.getenv("NRV_CALCULATOR_IMPORT") == "local" and _direct_local_request(request)
+
+
+@router.post("/optical/calculators/import")
+async def optical_import_calculator(request: Request, filename: Annotated[str, Query(min_length=1, max_length=200)],
+                                    replace: Annotated[list[str] | None, Query()] = None):
+    from app.services.calculator_adapter import CalculatorError
+    from app.services.calculator_container import CalculatorRunnerUnavailable
+    from app.services.calculator_packages import MAX_UPLOAD_BYTES, import_archive
+
+    if not _calculator_import_allowed(request):
+        raise HTTPException(403, detail="Calculator import is available to the local server operator only")
+    if request.headers.get("content-type") != "application/zip":
+        raise HTTPException(415, detail="Choose a ZIP archive")
+    try:
+        size = 0
+        with SpooledTemporaryFile(max_size=4 << 20) as stream:
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > MAX_UPLOAD_BYTES:
+                    raise HTTPException(413, detail="The ZIP exceeds the upload size limit")
+                await run_in_threadpool(stream.write, chunk)
+            stream.seek(0)
+            return await run_in_threadpool(import_archive, stream, filename, replace or [])
+    except CalculatorRunnerUnavailable as exc:
+        raise HTTPException(503, detail=str(exc)) from exc
+    except CalculatorError as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+
+
+@router.get("/optical/calculators")
+def optical_calculators():
+    from app.services.calculator_adapter import CalculatorRegistry
+
+    try:
+        return {"items": [profile.public() for profile in CalculatorRegistry().profiles.values()]}
+    except ValueError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/optical/calculators/readiness")
+def optical_calculator_readiness(req: OpticalWorkflowRequest):
+    from app.services.profile_optical_workflow import profile_task_readiness
+
+    if not req.external_calculator:
+        raise HTTPException(422, detail="Choose an external calculator")
+    try:
+        return profile_task_readiness(req.model_dump())
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
 
 
 @router.post("/optical/calculate")
@@ -1213,6 +1468,8 @@ def optical_calculate(req: OpticalModelInput, save_run: bool = True):
 @router.post("/optical/potential-preview")
 def optical_potential_preview(req: OpticalModelInput):
     try:
+        if req.external_calculator is not None:
+            raise ValueError("The external calculator contract returns an angular curve")
         return calculate_potential_preview(req)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -1643,10 +1900,13 @@ def unified_job_submit(req: UnifiedJobRequest):
     except ValueError as exc:raise HTTPException(status_code=400,detail=str(exc)) from exc
 
 @router.get("/jobs")
-def unified_jobs(limit: int=100):return {"items":unified_list_jobs(max(1,min(limit,1000)))}
+def unified_jobs(limit: int=100):
+    return {"items": unified_list_jobs(max(1,min(limit,1000)), include_standard=False)}
 
 @router.get("/jobs/{job_id}")
 def unified_job(job_id: str, summary: bool = False):
+    if job_id.startswith(STANDARD_JOB_PREFIX):
+        raise HTTPException(status_code=404, detail="Job not found.")
     from app.services.job_queue import _read_summary
     item=_read_summary(job_id) if summary else unified_get_job(job_id)
     if not item:raise HTTPException(status_code=404,detail="Job not found. / Задание не найдено")
@@ -1654,11 +1914,15 @@ def unified_job(job_id: str, summary: bool = False):
 
 @router.post("/jobs/{job_id}/cancel")
 def unified_job_cancel(job_id: str):
+    if job_id.startswith(STANDARD_JOB_PREFIX):
+        raise HTTPException(status_code=404, detail="Job not found.")
     try:return cancel_job(job_id)
     except FileNotFoundError:raise HTTPException(status_code=404,detail="Job not found. / Задание не найдено")
 
 @router.post("/jobs/{job_id}/retry")
 def unified_job_retry(job_id: str):
+    if job_id.startswith(STANDARD_JOB_PREFIX):
+        raise HTTPException(status_code=404, detail="Job not found.")
     try:return retry_job(job_id)
     except FileNotFoundError:raise HTTPException(status_code=404,detail="Job not found. / Задание не найдено")
     except ValueError as exc:raise HTTPException(status_code=409,detail=str(exc)) from exc
@@ -1668,7 +1932,12 @@ def mass_table():return mass_table_summary()
 
 @router.post("/mass-table/sync")
 def mass_table_sync():
-    try:return sync_mass_table()
+    try:
+        result = sync_mass_table()
+        with _HUB_CHART_LOCK:
+            _HUB_CHART_CACHE.update(payload=None, error=None)
+            _HUB_CHART_PATH.unlink(missing_ok=True)
+        return result
     except Exception as exc:raise HTTPException(status_code=502,detail=str(exc)) from exc
 
 @router.get("/rules/governance")
@@ -1684,7 +1953,8 @@ def rules_review(rule_id: str,req: RuleReviewRequest):return review_rule(rule_id
 def get_optman_status():return optman_status()
 
 @router.post("/optman/run-text")
-def optman_run_text(req: OptmanTextRequest):
+def optman_run_text(req: OptmanTextRequest, request: Request):
+    _require_local_module_access(request)
     try:
         result=run_optman(req.input_text,input_filename=req.input_filename,timeout=req.timeout,keep_files=req.keep_files)
         result["research_run"]=_run_reference(_safe_create_run(kind="optman",inputs=req.model_dump(exclude={"input_text"}),result=result))
@@ -1692,6 +1962,14 @@ def optman_run_text(req: OptmanTextRequest):
     except Exception as exc:raise HTTPException(status_code=400,detail=str(exc)) from exc
 
 @router.post("/optman/run-file")
-async def optman_run_file(file: UploadFile=File(...), timeout: float|None=Form(None)):
-    try:return run_optman((await file.read()).decode("utf-8",errors="replace"),input_filename=file.filename or "optman.inp",timeout=timeout)
-    except Exception as exc:raise HTTPException(status_code=400,detail=str(exc)) from exc
+async def optman_run_file(request: Request, file: UploadFile=File(...), timeout: float|None=Form(None)):
+    _require_local_module_access(request)
+    limit = 16 << 20
+    content = await file.read(limit + 1)
+    if len(content) > limit:
+        raise HTTPException(413, detail="OPTMAN input exceeds the upload limit")
+    try:
+        return await run_in_threadpool(run_optman, content.decode("utf-8", errors="replace"),
+                                       input_filename=file.filename or "optman.inp", timeout=timeout)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc

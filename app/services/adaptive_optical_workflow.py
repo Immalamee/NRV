@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from app.services.omp_screening import SCOPE_FIELDS, excluded, exclusion, shortlist
+
 import math
 import time
 from dataclasses import dataclass
@@ -17,6 +19,7 @@ from app.services.fit_protocol import (
     propose_diagnostic_seed,
 )
 from app.services.global_omp import evaluate_global_omp, list_global_omp_candidates
+from app.services.profile_optical_workflow import Comparison, ProfileCurves, bind_experiment, pin_external_selection, run_profile_stages
 from app.services.integration_defaults import recommended_integration_parameters
 from app.services.kb_store import read_dataset_frames
 from app.services.localization import bilingual, normalize_locale, tr
@@ -50,6 +53,7 @@ class ConfirmedOpticalInputs:
     omp_energy_lab: float | None = None
     omp_radius_change: tuple[str, float] | None = None
     resumable: bool = False
+    omp_shortlist: list[dict[str, Any]] | None = None
 
 
 def _parameter_fields(payload: dict[str, Any]) -> dict[str, Any]:
@@ -93,24 +97,6 @@ def _normalise_fit_parameter_sets(value: Any) -> list[list[str]] | None:
             seen_sets.add(key)
             result.append(group)
     return result or None
-
-
-def _candidate_can_run_automatically(candidate: dict[str, Any]) -> bool:
-    """Separate a warning about scope from an actually unusable adapter.
-
-    A nearby/analogue systematic may be numerically compared under an explicit
-    scope penalty. Only records that require an unavailable external adapter or
-    have no evaluable formula are excluded.
-    """
-    adapter = str(candidate.get("adapter_status") or "").strip().lower()
-    kind = str(candidate.get("calculation_kind") or "").strip().lower()
-    if bool(candidate.get("hard_incompatible")):
-        return False
-    if bool(candidate.get("automatic_use_disabled")):
-        return False
-    if adapter in {"external_solver_only", "unsupported", "registry_only", "review_required", "missing"}:
-        return False
-    return kind.startswith(("published_formula", "verified_reference", "experimental_formula")) or candidate.get("source") == "NRV built-in"
 
 
 def _trace(
@@ -450,7 +436,7 @@ def _state_inputs(**kwargs: Any) -> dict[str, Any]:
     excluded = {
         "workflow_id", "resume", "interventions", "resume_from_stage",
         "save_state", "trace_level", "progress_callback", "cancel_callback",
-        "emit", "check_cancelled", "confirmed", "_native_measurement",
+        "emit", "check_cancelled", "confirmed", "_native_measurement", "_external_experiment",
     }
     # ``locals()`` also contains the nested progress/cancellation helpers.
     # Persist only plain workflow inputs; callbacks and any other callables
@@ -544,6 +530,7 @@ def run_adaptive_optical_workflow(
     source_mode: str = "auto",
     candidate_id: str | None = None,
     manual_parameters: dict[str, Any] | None = None,
+    external_calculator: dict[str, Any] | None = None,
     solver_mode: str | None = None,
     candidate_limit: int = 4,
     auto_fit: bool = True,
@@ -570,7 +557,10 @@ def run_adaptive_optical_workflow(
     cancel_callback: Any | None = None,
     confirmed: ConfirmedOpticalInputs | None = None,
     _native_measurement=None,
+    _external_experiment=None,
 ) -> dict[str, Any]:
+    if solver_mode == "external" and external_calculator is None and not workflow_id:
+        raise ValueError("An external solver selection is required")
     if confirmed is not None and not isinstance(confirmed, ConfirmedOpticalInputs):
         raise ValueError("Invalid confirmed optical inputs.")
     locale = normalize_locale(locale)
@@ -600,6 +590,23 @@ def run_adaptive_optical_workflow(
         artifacts_before = set((state.get("artifacts") or {}).keys())
         previous_solver = state["inputs"].get("solver_mode") or "numerov"
         changes = dict(interventions or {})
+        saved_external = state["inputs"].get("external_calculator")
+        if saved_external and not (set(changes) & {"dataset_id"}):
+            persisted = (state.get("artifacts", {}).get("experiment") or {}).get("dataset")
+            if persisted is not None:
+                _external_experiment = {"id": state["inputs"].get("dataset_id"), "dataset": persisted}
+        if saved_external:
+            pin_external_selection(saved_external)
+            if set(changes) & {"external_calculator", "solver_mode", "fit_engine", "native_binary_sha256"}:
+                raise ValueError("A resumed external workflow keeps its pinned solver and fitting engine")
+            call_inputs["external_calculator"] = saved_external
+            call_inputs["fit_engine"] = "nrv_ai"
+            call_inputs["solver_mode"] = "external"
+            for field in changes:
+                call_inputs.pop(field, None)
+            fit_engine, solver_mode = None, None
+        elif external_calculator or "external_calculator" in changes:
+            raise ValueError("Use a new workflow to change the calculation backend")
         state["inputs"].setdefault("fit_engine", "nrv_ai")
         for field, value in (("fit_engine", fit_engine), ("legacy_fit_steps", legacy_fit_steps),
                              ("legacy_fit_accuracy", legacy_fit_accuracy)):
@@ -612,7 +619,7 @@ def run_adaptive_optical_workflow(
         if "solver_mode" in changes:
             call_inputs["solver_mode"] = changes["solver_mode"]
         effective_solver = changes.get("solver_mode") or previous_solver
-        if effective_solver == "nrv_original":
+        if not saved_external and effective_solver == "nrv_original":
             fingerprint = native_status().get("binary_sha256")
             call_inputs["native_binary_sha256"] = fingerprint
             if state["inputs"].get("native_binary_sha256") != fingerprint:
@@ -657,15 +664,22 @@ def run_adaptive_optical_workflow(
     else:
         call_inputs["solver_mode"] = solver_mode or "nrv_original"
         call_inputs["fit_engine"] = fit_engine or DEFAULT_FIT_ENGINE
+        if external_calculator is not None:
+            call_inputs["external_calculator"] = pin_external_selection(external_calculator)
+            call_inputs["fit_engine"] = "nrv_ai"
+            call_inputs["solver_mode"] = "external"
         if call_inputs["solver_mode"] == "nrv_original":
             call_inputs["native_binary_sha256"] = native_status().get("binary_sha256")
         state = new_workflow(call_inputs, locale=locale)
         if confirmed and confirmed.resumable:
             state["hub_checkpoint"] = True
+        if external_calculator is not None and save_state:
+            save_workflow(state)
         start_stage = "experiment"
     emit(1.0, "preparation", "Preparing the optical workflow", workflow_id=state.get("workflow_id"))
     check_cancelled()
     inputs = state["inputs"]
+    external = inputs.get("external_calculator")
     projectile = str(inputs.get("projectile") or projectile)
     target = str(inputs.get("target") or target)
     energy_mev = float(inputs.get("energy_mev") or energy_mev)
@@ -706,9 +720,28 @@ def run_adaptive_optical_workflow(
             dataset = confirmed.dataset
             ranked = []
         else:
-            dataset, ranked = _rank_datasets(projectile, target, energy_mev, dataset_id)
+            ranking_energy = _energy_frames(energy_mev, energy_frame, parse_system(projectile, target))["energy_lab_mev"] if external else energy_mev
+            dataset, ranked = _rank_datasets(projectile, target, ranking_energy, dataset_id)
+            if external:
+                if _external_experiment and _external_experiment["id"] == dataset_id:
+                    dataset = _external_experiment["dataset"]
+                elif dataset_id and (not dataset or str(dataset.get("id")) != str(dataset_id)):
+                    dataset = next((frame for frame in read_dataset_frames(5000) if str(frame.get("id")) == str(dataset_id)), None)
+                elif not dataset_id and ranked:
+                    backend = ProfileCurves(external, inputs, cancel_callback, [])
+                    dataset = None
+                    for row in ranked:
+                        try:
+                            Comparison.from_dataset(row["dataset"], backend.profile, backend.system, backend.lab_energy)
+                        except (ValueError, KeyError, TypeError):
+                            continue
+                        dataset = row["dataset"]
+                        break
         event = _tool_event("dataset_catalog.rank", started, inputs={"projectile": projectile, "target": target, "energy_mev": energy_mev, "requested_dataset_id": dataset_id}, output=ranked)
         artifact = {"dataset": dataset, "ranked_datasets": ranked}
+        if external:
+            artifact["binding"] = bind_experiment(dataset) | {"requested_id": dataset_id}
+            state["experiment_binding"] = artifact["binding"]
         artifacts["experiment"] = artifact
         state["dataset"] = dataset
         state["dataset_candidates"] = ranked
@@ -729,40 +762,50 @@ def run_adaptive_optical_workflow(
 
     dataset = (artifacts.get("experiment") or {}).get("dataset")
     requested_energy, requested_frame = energy_mev, energy_frame
-    if fit_engine == "nrv_ai":
+    if fit_engine == "nrv_ai" and not external:
         system = parse_system(projectile, target)
         requested_lab = _energy_frames(energy_mev, energy_frame, system)["energy_lab_mev"]
         omp_energy = requested_lab
         if auto_fit and dataset and dataset.get("energy_mev") and dataset.get("energy_frame") in {"lab", "cm", "per_nucleon"}:
             energy_mev, energy_frame = float(dataset["energy_mev"]), dataset["energy_frame"]
             omp_energy = _energy_frames(energy_mev, energy_frame, system)["energy_lab_mev"]
+    if external:
+        if run_profile_stages(state, start_index, stop_after_stage, save_state, emit, cancel_callback,
+                              pause=_pause_or_continue, trace_event=_trace, rank=rank_omp_baselines):
+            return state
+        return _finish_optical_workflow(state, save_state, emit)
+
     baseline_started, baseline_calls = time.monotonic(), len(_native_measurement[1])
 
     if start_index <= 1:
         started = time.time()
-        candidate_response = list_global_omp_candidates(projectile, target, omp_energy, limit=max(candidate_limit * 5, 20))
-        candidates = candidate_response["items"]
+        candidate_response = list_global_omp_candidates(projectile, target, omp_energy, limit=100) if source_mode != "manual" else {"items": []}
+        catalog = {row["id"]: row for row in candidate_response["items"]}
+        candidates, exclusions = shortlist(catalog.values(), target, omp_energy, source_mode, candidate_limit)
+        unavailable = []
         if source_mode == "manual":
             chosen_ids = ["manual"]
+        elif confirmed and confirmed.omp_shortlist is not None:
+            eligible = candidates
+            candidates = confirmed.omp_shortlist
+            chosen_ids = [row["id"] for row in candidates if not candidate_id or row["id"] == candidate_id][:candidate_limit]
+            unavailable = [cid for cid in chosen_ids if cid not in catalog or exclusion(catalog[cid], source_mode)]
+            confirmed_ids = {row["id"] for row in candidates}
+            exclusions = [item for item in exclusions if item["candidate_id"] not in confirmed_ids]
+            exclusions.extend(excluded(row, "not_in_confirmed_shortlist") for row in eligible if row["id"] not in confirmed_ids)
+            exclusions.extend(excluded(row, "single_omp_selected" if candidate_id else "screening_limit")
+                              for row in candidates if row["id"] not in chosen_ids)
         elif candidate_id:
-            chosen_ids = [candidate_id] + [x["id"] for x in candidates if x["id"] != candidate_id][:max(0, candidate_limit - 1)]
-        elif source_mode == "ripl":
-            chosen_ids = [x["id"] for x in candidates if x["id"].startswith("ripl:")][:candidate_limit]
-        elif source_mode == "formula":
-            # Scope warnings do not make a formula unusable. Nearby and
-            # projectile-analogue records may be screened under their penalty;
-            # only unsupported/external adapters are excluded.
-            chosen_ids = [x["id"] for x in candidates if _candidate_can_run_automatically(x) and str(x.get("calculation_kind") or "").startswith(("published_formula", "verified_reference", "experimental_formula"))][:candidate_limit]
+            chosen_ids = [candidate_id, *[row["id"] for row in candidates if row["id"] != candidate_id]][:candidate_limit]
+            exclusions = [item for item in exclusions if item["candidate_id"] not in chosen_ids]
         else:
-            chosen_ids = [x["id"] for x in candidates if _candidate_can_run_automatically(x)][:candidate_limit]
-        if confirmed and source_mode == "ripl":
-            chosen_ids = [x["id"] for x in candidates if x["id"].startswith("ripl:") and _candidate_can_run_automatically(x)][:candidate_limit]
-        if not chosen_ids and confirmed and source_mode in {"ripl", "formula"}:
-            raise ValueError("No runnable OMP candidates from the requested source.")
-        if not chosen_ids:
-            chosen_ids = ["manual"]
-        event = _tool_event("global_omp.list_candidates", started, inputs={"projectile": projectile, "target": target, "energy_mev": energy_mev, "source_mode": source_mode}, output=candidate_response, source={"registry": "RIPL-4 + NRV verified catalog"})
-        artifact = {"candidates": candidates, "chosen_ids": chosen_ids, "selection_policy": candidate_response.get("selection_policy")}
+            chosen_ids = [row["id"] for row in candidates]
+        event = _tool_event("global_omp.list_candidates", started, inputs={"projectile": projectile, "target": target, "energy_mev": omp_energy, "source_mode": source_mode}, output=candidate_response, source={"registry": "RIPL-4 + NRV verified catalog"})
+        artifact = {"candidates": candidates, "chosen_ids": chosen_ids, "selection_policy": candidate_response.get("selection_policy"),
+                    "exclusions": exclusions, "unavailable": unavailable,
+                    "single_reason": ("only_eligible_omp" if len(chosen_ids) == len(candidates) == 1 and
+                                      source_mode != "manual" and (confirmed or not candidate_id) else
+                                      "single_omp_selected" if candidate_id and len(chosen_ids) == 1 else None)}
         artifacts["global_omp"] = artifact
         state["candidates"] = candidates
         state["candidate_ids"] = chosen_ids
@@ -782,7 +825,7 @@ def run_adaptive_optical_workflow(
 
     global_artifact = artifacts.get("global_omp") or {}
     candidates = global_artifact.get("candidates") or []
-    chosen_ids = global_artifact.get("chosen_ids") or ["manual"]
+    chosen_ids = global_artifact.get("chosen_ids", ["manual"])
 
     if start_index <= 2:
         screened: list[dict[str, Any]] = []
@@ -795,6 +838,8 @@ def run_adaptive_optical_workflow(
             check_cancelled()
             started = time.time()
             try:
+                if cid in global_artifact.get("unavailable", ()):
+                    raise ValueError("This confirmed OMP is unavailable in the current catalog.")
                 if cid == "manual":
                     payload = dict(manual_parameters or {})
                     evaluated = {"candidate": {"id": "manual", "name": "Manual parameters", "source": "manual"}, "payload": payload, "warnings": []}
@@ -826,15 +871,20 @@ def run_adaptive_optical_workflow(
                     origin = native_origins.setdefault(native_signature, cid)
                     if origin != cid:
                         reused_origin = origin
-                omp_selection = _selection_summary(cid, evaluated, payload)
+                candidate_meta = candidate_lookup.get(cid) or {}
+                applicability = {**(evaluated.get("applicability") or {}),
+                                 **{key: candidate_meta[key] for key in SCOPE_FIELDS if key in candidate_meta}}
+                source_meta = {**(evaluated.get("candidate") or {}),
+                               **{key: candidate_meta[key] for key in ("name", "source", "reference") if candidate_meta.get(key)}}
+                omp_selection = _selection_summary(cid, {**evaluated, "candidate": source_meta, "applicability": applicability}, payload)
                 baseline["omp_selection"] = omp_selection
                 quality = baseline.get("quality_before") or {}
                 item = {
                     "candidate_id": cid, "rank_from_registry": rank + 1, "candidate": evaluated.get("candidate"),
                     "omp_selection": omp_selection,
-                    "applicability": evaluated.get("applicability"), "formula": evaluated.get("formula"), "warnings": evaluated.get("warnings") or [],
-                    "scope_penalty": float(((evaluated.get("applicability") or {}).get("scope_penalty") or 0.0)),
-                    "requires_experimental_validation": bool((evaluated.get("applicability") or {}).get("requires_experimental_validation")),
+                    "applicability": applicability, "formula": evaluated.get("formula"), "warnings": evaluated.get("warnings") or [],
+                    "scope_penalty": float(applicability.get("scope_penalty") or 0.0),
+                    "requires_experimental_validation": bool(applicability.get("requires_experimental_validation")),
                     "parameters": payload, "starting_parameters": dict(payload), "screening_solver": screening_solver, "quality": quality,
                     "validation": baseline.get("validation_before"), "calculation": baseline,
                     "reused_calculation_from": reused_origin,
@@ -868,10 +918,8 @@ def run_adaptive_optical_workflow(
                         "source": candidate_meta.get("source") or "unknown",
                         "reference": candidate_meta.get("reference"),
                     },
-                    "applicability": candidate_meta.get("applicability") or {
-                        "hard_incompatible": candidate_meta.get("hard_incompatible"),
-                        "applicability_match": candidate_meta.get("applicability_match"),
-                    },
+                    "applicability": {key: candidate_meta[key] for key in SCOPE_FIELDS if key in candidate_meta},
+                    "failure_code": "omp_catalog_changed" if cid in global_artifact.get("unavailable", ()) else "solver_failed",
                     "warnings": [candidate_meta.get("reason")] if candidate_meta.get("reason") else [],
                     "error": str(exc),
                     "quality": {"available": False, "robust_score": float("inf")},
@@ -889,7 +937,7 @@ def run_adaptive_optical_workflow(
             return state
         winner = valid[0]
         omp_decision = None
-        if fit_engine == "nrv_ai":
+        if fit_engine == "nrv_ai" or not any((row.get("quality") or {}).get("available") for row in valid):
             ranked_ids = {row["candidate_id"] for row in valid}
             winner, omp_decision = physical_fit_decision.choose_baseline(
                 [*valid, *(row for row in screened if row["candidate_id"] not in ranked_ids)], candidate_id)
@@ -897,9 +945,11 @@ def run_adaptive_optical_workflow(
         started = time.time()
         winner_baseline = dict(winner["calculation"]) if omp_decision else _baseline(projectile, target, energy_mev, energy_frame, dataset, winner_payload, solver_mode)
         winner_baseline["omp_selection"] = winner.get("omp_selection") or _selection_summary(winner["candidate_id"], {"candidate": winner.get("candidate"), "formula": winner.get("formula"), "warnings": winner.get("warnings")}, winner_payload)
+        if omp_decision:
+            winner_baseline["physical_omp_decision"] = omp_decision
         stage_events.append(_tool_event("optical.recalculate_winner", started, inputs={"candidate_id": winner["candidate_id"], "solver_mode": solver_mode}, output={"quality": winner_baseline.get("quality_before"), "validation": winner_baseline.get("validation_before")}))
         winner = {**winner, "calculation": winner_baseline, "quality": winner_baseline.get("quality_before") or {}, "validation": winner_baseline.get("validation_before")}
-        artifacts["baseline"] = {"screening": screened, "selected": winner}
+        artifacts["baseline"] = {"screening": screened, "selected": winner, "physical_omp_decision": omp_decision}
         state["screening"] = screened
         state["selected"] = winner
         state["provisional_calculation"] = winner.get("calculation")
@@ -918,7 +968,6 @@ def run_adaptive_optical_workflow(
 
     baseline_artifact = artifacts.get("baseline") or {}
     if start_index <= 2 and fit_engine == "nrv_ai":
-        baseline_artifact["physical_omp_decision"] = omp_decision
         baseline_artifact["measurement"] = {"seconds": time.monotonic() - baseline_started,
                                             "native_calls": len(_native_measurement[1]) - baseline_calls}
     screened = baseline_artifact.get("screening") or []
@@ -1276,7 +1325,8 @@ def run_adaptive_optical_workflow(
                             raise
                         except Exception as exc:
                             failed = {
-                                "candidate_id": candidate["candidate_id"], "stage": stage,
+                                "attempt_id": len(fit_trials) + 1, "candidate_id": candidate["candidate_id"], "stage": stage,
+                                "omp_selection": candidate.get("omp_selection"), "free_parameters": list(params),
                                 "agent_variant": variant.get("id"), "agent_actions": variant.get("changes") or [],
                                 "physical_policy": policy.as_dict(), "error": str(exc),
                             }
@@ -1369,9 +1419,21 @@ def run_adaptive_optical_workflow(
         if _pause_or_continue(state, "fit", stop_after_stage, save_state):
             return state
 
+    return _finish_optical_workflow(state, save_state, emit)
+
+
+def _finish_optical_workflow(state, save_state, emit):
+    artifacts = state["artifacts"]
+    dataset = (artifacts.get("experiment") or {}).get("dataset")
+    candidates = (artifacts.get("global_omp") or {}).get("candidates") or []
+    baseline_artifact = artifacts.get("baseline") or {}
+    screened = baseline_artifact.get("screening") or []
+    winner = baseline_artifact.get("selected") or {}
     accepted_fit = ((artifacts.get("fit") or {}).get("accepted"))
-    final_calculation = (accepted_fit or {}).get("calculation") or winner.get("calculation")
+    final_calculation = (artifacts.get("fit") or {}).get("final_calculation") or (accepted_fit or {}).get("calculation") or winner.get("calculation")
     final_parameters = (accepted_fit or {}).get("fitted_parameters") or winner.get("parameters")
+    if final_calculation and final_calculation.get("external_result"):
+        final_parameters = {"external_calculator": final_calculation["input"]["external_calculator"]}
     final_selection = (accepted_fit or {}).get("omp_selection") or winner.get("omp_selection") or {}
     if final_calculation is not None:
         final_calculation = dict(final_calculation)
@@ -1394,7 +1456,8 @@ def run_adaptive_optical_workflow(
                 "parameters_fixed_at_bounds": accepted_fit.get("parameters_fixed_at_bounds") or [],
             }
     final_choice = {
-        "candidate_id": (accepted_fit or {}).get("candidate_id") or winner.get("candidate_id"),
+        "candidate_id": ((final_calculation or {}).get("external_analysis") or {}).get("selected_candidate_id")
+                          or (accepted_fit or {}).get("candidate_id") or winner.get("candidate_id"),
         "name": final_selection.get("name"),
         "source": final_selection.get("source"),
         "reference": final_selection.get("reference"),

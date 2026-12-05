@@ -239,6 +239,30 @@ def artifact(call_id,name):
     return path
 
 
+def partial_waves(call_id, l=None):
+    """Read spin-zero wave files from a completed, unambiguous forward run."""
+    saved = json.loads(artifact(call_id, 'result.json').read_text(encoding='utf-8'))
+    request = OriginalRequest.model_validate(saved['requested_input'])
+    if saved.get('status') != 'completed' or request.fit_mode != 'forward' or request.potential.spin2 != 0:
+        raise ValueError('Partial waves require a completed spin-zero forward calculation.')
+    from .extensions import read_partial
+
+    if l is not None:
+        if not 0 <= l <= request.numerical_settings.lmax:
+            raise FileNotFoundError('Partial wave not found')
+        return read_partial(artifact(call_id, f'partial{l}.dat'))
+    available = []
+    for item in saved.get('raw_artifacts', []):
+        match = re.fullmatch(r'partial(\d+)\.dat', item['name'])
+        if match and 0 <= int(match[1]) <= request.numerical_settings.lmax:
+            try:
+                read_partial(artifact(call_id, item['name']))
+            except (FileNotFoundError, NativeFormatError):
+                continue
+            available.append(int(match[1]))
+    return {'available_l': sorted(set(available))}
+
+
 def artifact_name(name):
     return name in ARTIFACT_NAMES or bool(re.fullmatch(r'partial(?:[0-9]|[1-9][0-9]|[1-4][0-9]{2})\.dat',name))
 

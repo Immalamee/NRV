@@ -232,6 +232,16 @@ def legacy_fit(parameters, system, geometry, spin, angles, lmax, experiment: Exp
     return native, decode(native["native_fit_summary"]), decode(native["native_fit_final"])
 
 
+def legacy_wave_request(parameters, system, geometry, meta):
+    """Describe a forward wave calculation for this exact legacy fit stage."""
+    original = meta["native_requested_input"]
+    system_input, potential, _ = _request_fields(
+        parameters, system, geometry, 0, original["numerical_settings"]["lmax"]
+    )
+    return {"system": system_input, "potential": potential,
+            "numerical_settings": original["numerical_settings"], "fit_mode": "forward"}
+
+
 def legacy_curve(native, angles, *, fitted):
     suffix = "" if fitted else "_initial"
     curve = native["angular_distribution" + suffix]

@@ -207,6 +207,7 @@ async function main() {
     assert.deepEqual(full.steps.map(step=>step.action),["data","potential","calculate","fit"]);
     assert.ok(full.steps.find(step=>step.action==="fit").adaptive);
     assert.equal(await page.locator(".hub-plan").last().locator(".hub-plan-arrow.conditional").count(),1);
+    let calculatorFitStatus, calculatorParameters;
     const compound = await runPlan(full,{verifyOptical:async steps=>{
       const fit=steps.find(step=>step.action==="fit").result;
       if(liveExfor)assert.match(full.steps[0].output.selected.source_id,/T0101-002/);
@@ -215,16 +216,53 @@ async function main() {
       assert.equal(Boolean(fit.fit.native_summary_after), expectedEngine === "nrv_legacy");
       assert.equal(await page.locator("#wsEnergy").inputValue(),"135");
       assert.equal(await page.locator("#wsDataset").inputValue(),fit.input.dataset_frame_id);
-      await page.locator("#opticalSummary").getByRole("button",{name:"Compare OMP",exact:true}).click();
-      await page.locator("#ompComparisonModal:not(.hidden)").waitFor();
-      assert.match(await page.locator("#ompComparisonSources").innerText(),/135 MeV/);
-      assert.ok(await page.locator("#ompComparisonSources tbody tr").count()>1);
-      await page.keyboard.press("Escape");
-      await page.locator('[data-hub-optical-result="0"]').click();
+      assert.equal(await page.locator("#opticalSummary").getByRole("button",{name:"Compare OMP",exact:true}).count(),0);
+      assert.match(await page.locator(".es-experiment-description").innerText(),/135 MeV/);
+      assert.ok(await page.locator(".es-fit-description").isVisible());
+      const resultText=page.locator(".es-fit-description");
+      calculatorFitStatus=await resultText.locator("p > strong").innerText();
+      calculatorParameters=await resultText.locator(".fit-parameter-description dd").allTextContents();
+      const button=page.locator(".es-chart-card .panel-head #ompCurvesButton");
+      const compareCurves=async energy=>{
+        await button.click();
+        await page.locator("#ompComparisonModal:not(.hidden)").waitFor();
+        assert.match(await page.locator("#ompComparisonSources").innerText(),new RegExp(energy+" MeV"));
+        assert.ok(await page.locator("#ompComparisonSources tbody tr").count()>1);
+        await page.keyboard.press("Escape");
+      };
+      const protocol=page.locator('#opticalSummary [onclick="openPhysicalFitProtocol()"]');
+      const checkProtocol=async calc=>{
+        assert.equal(await page.locator(".es-chart-card .physical-fit-decision").count(),0);
+        assert.equal(await protocol.count(),calc.physical_fit_decision?1:0);
+        if(!calc.physical_fit_decision)return;
+        await protocol.click();
+        const dialog=page.locator("#physicalFitDialog[open]");
+        await dialog.waitFor();
+        assert.match(await dialog.locator("pre").textContent(),new RegExp('"status": "'+calc.physical_fit_decision.status+'"'));
+        assert.match(await dialog.innerText(),/Basis for OMP selection/);
+        if(calc===fit)await screenshot("elastic-fit-protocol");
+        await dialog.getByRole("button",{name:"Close",exact:true}).click();
+      };
+      await compareCurves(135);
+      await checkProtocol(fit);
+      await page.evaluate(() => document.querySelector(".es-layout").scrollIntoView({block:"start"}));
+      await screenshot("elastic-fit-desktop");
+      await page.setViewportSize({width:390,height:844});
+      const chart=page.locator("#opticalCrossChart");
+      await chart.scrollIntoViewIfNeeded();
+      const mobileSize=await chart.evaluate(node=>({width:document.documentElement.scrollWidth,height:node.clientHeight}));
+      assert.equal(mobileSize.width,390);
+      assert.ok(mobileSize.height>=250&&mobileSize.height<=335,JSON.stringify(mobileSize));
+      await screenshot("elastic-fit-mobile");
+      await page.setViewportSize({width:1440,height:900});
+      await page.locator('#opticalResultView select').selectOption('0');
       assert.equal(await page.locator("#wsEnergy").inputValue(),"136");
       assert.equal(await page.locator("#wsDataset").inputValue(),fit.input.dataset_frame_id);
-      await page.locator('[data-hub-optical-result="1"]').click();
+      await compareCurves(136);
+      await checkProtocol(steps.find(step=>step.action==="calculate").result);
+      await page.locator('#opticalResultView select').selectOption('1');
       assert.equal(await page.locator("#wsEnergy").inputValue(),"135");
+      assert.ok(await button.isVisible());
       console.log("EXFOR/calculator:",full.steps[0].output.selected.source_id,"OMP trials:",fit.omp_trials.length,
         "Adaptive fit attempts:",fit.adaptive_fit_trials.length,"Fit accepted:",fit.fit.accepted);
     }});
@@ -234,11 +272,22 @@ async function main() {
     const outcome=page.locator(".hub-plan").last();
     const summary=outcome.locator(".hub-plan-result");
     await summary.waitFor();
+    assert.equal(await summary.locator('h4').innerText(),'Research result');
+    const parameterList = summary.locator('.fit-parameter-description');
+    if (await parameterList.count()) {
+      assert.ok((await parameterList.boundingBox()).width <= 368);
+      const report = await summary.locator('.fit-outcome-report').boundingBox();
+      assert.ok(report.x + report.width <= (await parameterList.boundingBox()).x);
+    }
     assert.match(await summary.innerText(),/136\s*(МэВ|MeV)/);
     const fitComment=summary.locator(".hub-plan-fit-comment");
     assert.equal(await fitComment.count(),1);
+    assert.match(await fitComment.innerText(),/Число измеренных точек|Measured points/);
+    assert.equal(await fitComment.locator("p > strong").innerText(),calculatorFitStatus);
+    assert.deepEqual(await fitComment.locator(".fit-parameter-description dd").allTextContents(),calculatorParameters);
+    await screenshot("chat-fit-outcome");
     if (expectedEngine === "nrv_legacy") {
-      assert.match(await fitComment.locator("p").last().innerText(),
+      assert.match(await fitComment.innerText(),
         compound[1].result.fit.accepted
           ? /прошла проверки качества|passed the quality checks/
           : /достаточного для принятия|criteria for accepting the fit/);
@@ -282,7 +331,7 @@ async function main() {
     assert.ok(compared[0].result.solver_comparison.compared);
     assert.ok(compared[0].result.solver_comparison.runs.numerov.optical_model);
     await page.locator('[data-page="optical"]').click();
-    await page.locator("#opticalSummary").getByRole("button",{name:/Compare solvers|Сравнить решатели/}).click();
+    await page.locator("#opticalResultView").getByRole("button",{name:/Compare solvers|Сравнить решатели/}).click();
     assert.ok(await page.locator("#solverComparisonPanel").evaluate(panel=>panel.open&&!panel.classList.contains("hidden")));
     await page.locator("#solverNumerovChart svg").waitFor();
     await page.evaluate(()=>{showPage("hub");hubBackHome();});
@@ -309,4 +358,265 @@ async function main() {
     await browser.close();
   }
 }
-main().catch(error => { console.error(error); process.exitCode = 1; });
+async function standardResearch(){
+  const base = process.env.NRV_UI_TEST_URL;
+  assert.ok(base, "Use an isolated DEV instance.");
+  const headed = process.env.NRV_UI_HEADED === "1";
+  const width = Number(process.env.NRV_UI_WINDOW_WIDTH);
+  const args = !headed?[]:width?[`--window-size=${width},1080`,"--window-position=0,0"]:["--start-maximized"];
+  const browser = await chromium.launch({channel:"msedge",headless:!headed,args});
+  try {
+    const page = await browser.newPage({viewport:headed?null:{width:1440,height:900}});
+    const errors = [];
+    const submitted = [];
+    page.on("pageerror",error=>errors.push(error.message));
+    page.on("request",request=>{
+      if(request.method()==="POST"&&/\/confirm$|\/api\/jobs$/.test(request.url()))submitted.push(request.url());
+    });
+    await page.route("**/api/hub/ask",route=>{
+      const body=route.request().postDataJSON();
+      const use_llm=process.env.NRV_UI_RESEARCH_LLM==="1"&&/почему исх|explain the fit and|объясни проще/i.test(body.query);
+      return route.continue({postData:JSON.stringify({...body,use_llm})});
+    });
+    if(process.env.NRV_UI_LIVE_EXFOR!=="1"){
+      const frame=require("./fixtures/standard_elastic_exfor.json");
+      const fixture=await page.request.post(base+"/api/kb/datasets",{data:{source:frame.source,frame}});
+      assert.ok(fixture.ok(),await fixture.text());
+      if(process.env.NRV_UI_SEMI==="1"){
+        const second={...frame,id:"semi-review-dataset",source_id:"T0101-REVIEW",energy_mev:134.5,
+          metadata:{...frame.metadata,actual_energy_mev:134.5}};
+        const response=await page.request.post(base+"/api/kb/datasets",{data:{source:frame.source,frame:second}});
+        assert.ok(response.ok(),await response.text());
+      }
+    }
+    await page.goto(base);
+    console.log("Standard research viewport",await page.evaluate(()=>({
+      screen:[screen.width,screen.height],page:[innerWidth,innerHeight],scale:devicePixelRatio,zoom:visualViewport.scale,
+    })));
+    const lang = code=>page.evaluate(code=>{if(state.lang!==code)toggleLanguage();},code);
+    const shot = async name=>{
+      const directory=process.env.NRV_UI_SCREENSHOTS;
+      if(directory)await page.screenshot({path:path.join(directory,name+".png")});
+    };
+    const ask = async query=>{
+      const response=page.waitForResponse(r=>r.url().endsWith("/api/hub/ask"),{timeout:120000});
+      await page.locator("#hubInput").fill(query);
+      await page.locator("#hubInput").press("Enter");
+      const reply=await response;
+      assert.ok(reply.ok(),await reply.text());
+      await page.locator("#hubSend:enabled").waitFor();
+      return reply.json();
+    };
+    await lang("ru");
+    let draft = (await ask("p + кальций при 136 МэВ")).plan;
+    assert.ok(draft.standard&&!draft.ready&&draft.frame_proposed);
+    assert.equal(draft.target,"Ca-40");
+    const channels=page.locator('[data-hub-action="research-channel"]');
+    assert.equal(await channels.count(),0);
+    const modes=page.locator('[data-hub-action="research-mode"]');
+    assert.equal(await modes.count(),2);
+    const semi=process.env.NRV_UI_SEMI==="1";
+    await page.locator(`[data-hub-action="research-mode"][data-mode="${semi?"semi_automatic":"automatic"}"]`).click();
+    await channels.first().waitFor();
+    assert.equal(await channels.count(),3);
+    await shot("01-draft-ru");
+    await lang("en");
+    await shot("02-draft-en");
+    await lang("ru");
+    const answer=page.waitForResponse(r=>r.url().endsWith("/api/hub/ask"),{timeout:120000});
+    await channels.first().click();
+    draft=(await (await answer).json()).plan;
+    assert.ok(draft.ready,JSON.stringify(draft.issues));
+    if(semi){
+      const card=page.locator(".hub-plan").last();
+      const latest=()=>page.evaluate(()=>state.hub.messages.findLast(message=>message.plan?.standard).plan);
+      const confirm=()=>card.locator('[data-hub-action="confirm-plan"]');
+      assert.deepEqual(draft.steps.map(step=>step.action),["data"]);
+      assert.equal(submitted.length,0);
+      const alternative=card.locator("li").filter({hasText:"T0101-REVIEW"});
+      const selection=alternative.getByRole("radio");
+      assert.equal(await selection.isChecked(),false);
+      assert.equal(await alternative.getByRole("button",{name:"Просмотр",exact:true}).count(),1);
+      const savedChoice=page.waitForResponse(response=>response.url().endsWith("/dataset-choice"));
+      await selection.check();
+      assert.ok((await savedChoice).ok());
+      await page.waitForFunction(()=>state.hub.messages.findLast(message=>message.plan?.standard).plan.steps[0].output.selected.energy_mev===134.5);
+      assert.ok(await selection.isChecked());
+      assert.equal((await latest()).steps[0].output.selected.energy_mev,134.5);
+      assert.equal(submitted.length,0);
+      assert.equal(await page.locator("[data-hub-frame]").count(),0);
+      await shot("semi-01-data");
+      await confirm().click();
+      await card.getByRole("button",{name:"Запустить расчёт",exact:true}).waitFor();
+      const potentialStage=await latest();
+      assert.equal(potentialStage.review_stage,"potential");
+      assert.equal(potentialStage.steps.find(step=>step.action==="fit").input.energy_mev,134.5);
+      assert.equal(potentialStage.job_id,null);
+      await shot("semi-02-omp");
+      await confirm().click();
+      const next=card.locator('[data-hub-action="research-continue"]');
+      await next.waitFor({timeout:180000});
+      const baseline=await latest();
+      assert.ok(baseline.job_id);
+      assert.equal(baseline.review_stage,"baseline");
+      assert.equal(await card.getByRole("button",{name:/^Подгонка/}).count(),0);
+      assert.equal((await page.evaluate(()=>state.hub.messages.findLast(message=>message.plan?.standard).planStepResults)).length,1);
+      await shot("semi-03-baseline");
+      await page.reload();
+      await next.waitFor();
+      assert.equal((await latest()).job_id,baseline.job_id);
+      await next.click();
+      await page.waitForFunction(previous=>state.hub.messages.findLast(message=>message.plan?.standard).plan.job_id!==previous,
+        baseline.job_id);
+      await page.waitForFunction(()=>state.hub.messages.findLast(message=>message.plan?.standard).planStepResults?.length===2,
+        null,{timeout:240000});
+      await card.locator('[data-research-selection]').waitFor({timeout:240000});
+      const final=await latest();
+      assert.notEqual(final.job_id,baseline.job_id);
+      assert.equal(final.review_stage,"complete");
+      const outcomes=await page.evaluate(()=>state.hub.messages.findLast(message=>message.plan?.standard).planStepResults);
+      assert.deepEqual(outcomes.map(row=>row.action),["calculate","fit"]);
+      assert.equal(outcomes.find(row=>row.action==="fit").status,"completed");
+      await shot("semi-04-result");
+      assert.deepEqual(errors,[]);
+      console.log("Semi-automatic baseline and approved fit completed",baseline.job_id,final.job_id);
+      return;
+    }
+    const calcStep=draft.steps.find(step=>step.action==="calculate");
+    const fitStep=draft.steps.find(step=>step.action==="fit");
+    assert.equal(calcStep.input.energy_mev,136);
+    assert.ok(fitStep,"The fixture or EXFOR must supply compatible p + Ca-40 measurements.");
+    const latest=page.locator(".hub-plan").last();
+    if(await latest.locator("[data-plan-step]").first().getAttribute("aria-expanded")!=="true")
+      await latest.locator("[data-plan-step]").first().click();
+    await latest.locator('[data-hub-action="plan-dataset"]').first().click();
+    const dataset=page.locator("[data-hub-frame]").last();
+    await dataset.locator("svg").waitFor();
+    assert.ok(await dataset.locator("tbody tr").count()>4);
+    await dataset.scrollIntoViewIfNeeded();
+    await shot("03-experiment-ru");
+    await lang("en");
+    await shot("04-experiment-en");
+    await lang("ru");
+    await latest.locator('[data-hub-action="confirm-plan"]').click();
+    await page.locator(".hub-research-progress").waitFor();
+    assert.equal(await page.locator(".page.active").getAttribute("id"),"hub");
+    await page.evaluate(()=>document.querySelector(".hub-research-progress")?.scrollIntoView({block:"nearest"}));
+    await shot("05-progress-ru");
+    await page.reload();
+    await page.locator("[data-research-selection]").waitFor({timeout:240000});
+    await lang("ru");
+    const run=await page.evaluate(()=>state.hub.messages.findLast(message=>message.standardVariants));
+    const curves=run.standardVariants;
+    assert.ok(curves.filter(row=>row.kind==="omp"&&row.has_curve).length>1);
+    assert.ok(curves.some(row=>row.kind==="fit"&&row.has_curve));
+    const jobUrl=base+"/api/hub/plans/"+run.plan.id+"/jobs/"+run.plan.job_id;
+    const scope=await page.evaluate(()=>state.hub.conversationId);
+    const unrelated=await browser.newContext();
+    assert.ok([403,404].includes((await unrelated.request.get(jobUrl,{params:{conversation_id:scope,revision:run.plan.revision}})).status()));
+    await unrelated.close();
+    assert.equal((await page.request.get(base+"/api/jobs/"+run.plan.job_id)).status(),404);
+    const recommended=curves.find(row=>row.kind==="fit"&&row.has_curve&&row.recommended)
+      ||curves.find(row=>row.kind==="omp"&&row.action==="fit"&&row.has_curve&&row.recommended)
+      ||curves.find(row=>row.has_curve&&row.recommended);
+    assert.ok(recommended);
+    const firstCurve=page.locator('[data-research-curve]').first();
+    assert.equal(await firstCurve.getAttribute('data-research-curve'),recommended.id);
+    assert.equal(await page.locator('[data-research-selection] option').first().getAttribute('value'),recommended.id);
+    assert.equal(await firstCurve.evaluate(node=>node.closest('label').querySelector('span').firstChild.textContent),
+      recommended.name.replace(/\s+(?:proton|neutron)\s+OMP$/i,""));
+    assert.ok(await firstCurve.isChecked());
+    assert.equal(await page.locator('[data-research-curve]:checked').count(),1);
+    assert.equal(await page.locator('[data-research-curve]:disabled').count(),0);
+    assert.ok(await page.locator('[data-hub-action="research-calculator"]').evaluate(node=>
+      Boolean(node.parentElement.querySelector('[data-hub-action="edit-plan"]'))));
+    const graph=page.locator(".hub-research .chart");
+    await graph.locator("svg").waitFor();
+    const bestLine=graph.locator("svg text").and(graph.getByText(
+      recommended.kind==="fit"?"После подгонки":"OMP 1",{exact:true}));
+    await bestLine.waitFor();
+    await firstCurve.uncheck();
+    await graph.locator("svg").waitFor();
+    await bestLine.waitFor({state:"hidden"});
+    await page.reload();
+    await lang("ru");
+    await firstCurve.waitFor();
+    assert.equal(await firstCurve.getAttribute('data-research-curve'),recommended.id);
+    assert.equal(await firstCurve.isChecked(),false);
+    await graph.locator("svg").waitFor();
+    assert.equal(await bestLine.count(),0);
+    await firstCurve.check();
+    await bestLine.waitFor();
+    const available=page.locator('[data-research-curve]:enabled');
+    await available.nth(1).check();
+    await page.locator(".hub-research-head").scrollIntoViewIfNeeded();
+    await shot("06-curves-fit-ru");
+    await lang("en");
+    await shot("07-curves-fit-en");
+    const picked=await ask("show first potential");
+    assert.equal(picked.variant_reference.job_id,run.plan.job_id);
+    assert.equal(await page.locator("[data-research-selection]").inputValue(),picked.variant_reference.variant_id);
+    const open=page.locator('[data-hub-action="research-calculator"]');
+    await open.click();
+    await page.locator("#optical.active").waitFor();
+    assert.equal(await page.locator("#wsEnergy").inputValue(),"136");
+    assert.equal(await page.locator("#wsProjectile").inputValue(),"p");
+    assert.equal(await page.locator("#wsTarget").inputValue(),"Ca-40");
+    const fit=curves.find(row=>row.kind==="fit"&&row.has_curve&&!row.recommended)||curves.find(row=>row.kind==="fit"&&row.has_curve);
+    await page.evaluate(()=>{showPage("hub");hubBackHome();});
+    await page.locator("[data-research-selection]").selectOption(fit.id);
+    await open.click();
+    await page.locator("#optical.active").waitFor();
+    assert.equal(await page.locator("#wsEnergy").inputValue(),String(fit.energy));
+    assert.equal(await page.locator("#solverMode").inputValue(),"nrv_original");
+    assert.equal(await page.locator("#wsProjectile").inputValue(),"p");
+    assert.equal(await page.locator("#wsTarget").inputValue(),"Ca-40");
+    assert.equal(await page.locator("#wsDataset").inputValue(),fitStep.input.dataset_frame_id);
+    await shot("08-calculator-en");
+    assert.equal(submitted.length,1);
+    await page.evaluate(()=>{showPage("hub");hubBackHome();});
+    if(process.env.NRV_UI_RESEARCH_LLM==="1"){
+      const journal=await page.request.get(jobUrl+"/journal",{params:{revision:run.plan.revision,conversation_id:scope,skill:"experiment"}});
+      assert.ok(journal.ok(),await journal.text());
+      assert.ok((await journal.json()).records.some(row=>row.reason==="exfor_timeout"));
+      await page.locator("[data-research-selection]").selectOption(recommended.id);
+      await lang("ru");
+      const discussion=ask("Почему исходный ОМП и фит выбраны для этих измерений?");
+      await page.getByRole("status").filter({hasText:/Сверяю измерения|Сравниваю ОМП|Проверяю попытки/}).waitFor();
+      await shot("09-analysis-progress-ru");
+      const answer=await discussion;
+      assert.ok(answer.model_answer&&answer.research_memory&&!answer.plan,JSON.stringify(answer).slice(0,2000));
+      assert.match(answer.answer,/χ²\/N/);
+      await page.locator(".hub-thinking").waitFor({state:"hidden"});
+      await shot("10-analysis-ru");
+      const table=await ask("Сделай таблицу всех попыток");
+      assert.ok(table.research_table.rows.length>3);
+      const rendered=page.locator(".hub-research-table").last();
+      assert.equal(await rendered.locator("tbody tr").count(),table.research_table.rows.length);
+      assert.ok(await rendered.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
+      await shot("11-analysis-table-ru");
+      await page.reload();
+      const simple=await ask("Объясни проще");
+      assert.equal(simple.research_memory.run.job_id,run.plan.job_id);
+      assert.deepEqual(simple.research_table.rows,table.research_table.rows);
+      await lang("en");
+      const english=await ask("Explain the fit and the experimental measurements.");
+      assert.ok(english.model_answer&&english.research_memory&&!english.plan);
+      assert.match(english.answer,/Attempt|Fit/);
+      assert.match(english.answer,/135 MeV LAB/);
+      await shot("12-analysis-en");
+      assert.equal(submitted.length,1);
+      await page.locator("[data-research-selection]").selectOption(fit.id);
+    }
+    const amendment=(await ask("поставь 35 МэВ")).plan;
+    assert.equal(amendment.revises,run.plan.id);
+    assert.deepEqual(amendment.energies,[35]);
+    assert.equal(amendment.target,run.plan.target);
+    assert.equal(await page.locator("[data-research-selection]").inputValue(),fit.id);
+    assert.deepEqual(errors,[]);
+    console.log("Standard research completed",run.plan.job_id,curves.length,"variants");
+  } finally {
+    await browser.close();
+  }
+}
+(process.env.NRV_UI_STANDARD_ONLY === '1' ? standardResearch() : main()).catch(error => { console.error(error); process.exitCode = 1; });

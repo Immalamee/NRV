@@ -76,24 +76,40 @@ T_{1/2} = 4.468 \times 10^9\text{ years}
       assert.ok(data.fits && data.contentFits && data.bottom <= height && data.feed > 120, JSON.stringify(data));
     }
     assert.ok(timings["1440x1080"].feed - timings["1440x768"].feed > 240);
-    assert.ok(timings["390x844"].feed > 450, "Quick access must not shrink the mobile chat.");
+    assert.ok(timings["390x844"].feed > 450, "The mobile chat must use the available height.");
     const output = process.env.NRV_UI_SCREENSHOTS;
     if (output) fs.mkdirSync(output, { recursive: true });
     const shot = name => output && page.screenshot({ path: path.join(output, name + ".png") });
     await resize(1440, 900);
     await page.evaluate(() => { if (state.lang !== "ru") toggleLanguage(); });
     await shot("desktop-empty-ru");
-    for (const lang of ["en","ru","en"]) {
+    assert.equal(await page.locator(".hub-side,.hub-quick,.hub-toolbar [aria-controls=hubDrawer]").count(), 0);
+    const sections = page.locator("#tabs #nrvSectionsNavButton");
+    const map = page.locator("#tabs #nrvMapNavButton");
+    assert.equal(await map.evaluate(button => button.nextElementSibling.id), "nrvAlphaNavButton");
+    await page.locator("#hubDrawerScroll button").first().waitFor({state:"attached"});
+    for (const lang of ["ru","en"]) {
       await page.evaluate(lang => { if (state.lang !== lang) toggleLanguage(); }, lang);
-      for (const key of ["alpha","beta"]) {
-        assert.equal(await page.locator(`.hub-quick [data-i18n="nav_${key}_decay"]`).innerText(),
-          await page.locator(`#tabs [data-i18n="nav_${key}_decay"]`).innerText());
+      await sections.click();
+      assert.equal(await sections.getAttribute("aria-expanded"), "true");
+      assert.deepEqual(await page.locator("#hubDrawerScroll button").evaluateAll(buttons =>
+        buttons.map(button => button.getAttribute("onclick").split("'")[1])),
+        ["nuclide_map","alpha_decay","beta_decay","elastic","inelastic","transfer","experimental_data","agent_trace","modules","knowledge"]);
+      if (lang === "ru") {
+        await page.locator("#hubDrawer").evaluate(drawer => Promise.all(drawer.getAnimations().map(a => a.finished)));
+        await shot("sections-ru");
       }
+      await page.keyboard.press("Escape");
+      assert.equal(await sections.getAttribute("aria-expanded"), "false");
     }
+    await map.click();
+    await page.locator("#hubMapViewport").waitFor();
+    assert.ok(await map.evaluate(button => button.classList.contains("active")));
+    await page.locator("#nrvHomeNavButton").click();
     for (const key of ["alpha","beta"]) {
-      await page.locator(`.hub-quick [data-i18n="nav_${key}_decay"]`).click();
+      await page.locator(`#tabs [data-i18n="nav_${key}_decay"]`).click();
       await page.locator(`#${key}Notation`).waitFor();
-      await page.evaluate(() => hubBackHome());
+      await page.locator("#nrvHomeNavButton").click();
     }
     const submit = async text => {
       const sent = page.waitForRequest(req => req.url().endsWith("/api/hub/ask") && req.postDataJSON().query === text);
