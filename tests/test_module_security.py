@@ -61,7 +61,7 @@ def test_echo_and_fresco_input_still_work(local, monkeypatch):
     assert run.json()['output']['mode'] == 'input_only'
     link = next(item['download_url'] for item in run.json()['artifacts'] if item['path'] == 'fresco.in')
     response = local.get(link)
-    assert response.text.startswith('First Second;\nNAMELIST')
+    assert response.text.splitlines()[:2] == ['First Second;', 'NAMELIST']
     assert response.headers['x-content-type-options'] == 'nosniff'
     assert response.headers['content-disposition'].startswith('attachment;')
     assert local.post('/api/modules/nrv-fresco-elastic/run', json={'payload': data | {'fresco_executable': 'local'}}).status_code == 400
@@ -87,6 +87,23 @@ def test_calculator_result_allowlist_and_size(tmp_path, monkeypatch):
     with pytest.raises(calculator_container.CalculatorError, match='limit'):
         calculator_container._collect_result(capture, work, '', 1)
     assert not (tmp_path / 'stdout.txt').exists()
+
+
+def test_calculator_result_copies_successful_artifacts(tmp_path):
+    capture, work = tmp_path / 'capture', tmp_path / 'work'
+    capture.mkdir()
+    work.mkdir()
+    with ZipFile(capture / 'stdout.txt', 'w') as archive:
+        archive.writestr('stdout.txt', b'finished\n')
+        archive.writestr('stderr.txt', b'')
+        archive.writestr('exit-code.txt', b'0\n')
+        archive.writestr('output', b'1 2\n')
+
+    output = calculator_container._collect_result(capture, work, 'results/curve.txt', 1)
+
+    assert output == work / 'results' / 'curve.txt'
+    assert output.read_bytes() == b'1 2\n'
+    assert (tmp_path / 'stdout.txt').read_bytes() == b'finished\n'
 
 
 def test_calculator_revision_quota_is_transactional(tmp_path, monkeypatch):
