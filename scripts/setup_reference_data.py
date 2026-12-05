@@ -3,7 +3,8 @@ from hashlib import sha256
 from os import getenv
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from urllib.request import urlopen
+from urllib.error import URLError
+from urllib.request import Request, urlopen
 
 ROOT = Path(getenv("NRV_STORAGE_ROOT", str(Path(__file__).resolve().parents[1] / "app" / "storage"))).expanduser()
 TABLES = (
@@ -20,8 +21,12 @@ def main():
         if path.exists():
             print(f"Kept existing {relative}")
             continue
-        with urlopen(url, timeout=25) as source:
-            data = source.read(2 << 20)
+        try:
+            request = Request(url, headers={"User-Agent": "NRV (scientific reference setup)"})
+            with urlopen(request, timeout=25) as source:
+                data = source.read(2 << 20)
+        except URLError as error:
+            raise SystemExit(f"Could not download {relative}: {error}") from error
         if sha256(data).hexdigest() != expected:
             raise SystemExit(f"Checksum mismatch: {relative}")
         path.parent.mkdir(parents=True, exist_ok=True)
