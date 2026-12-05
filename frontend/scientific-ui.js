@@ -291,6 +291,12 @@ function ompComparisonTrials(result){
   const observable=result.series?.observable||'absolute';
   for(const trial of [...source,{calculation:result}]){
     const calc=trial.calculation;
+    if(result.external_result){
+      if(trial.trial_kind!=='baseline'||!calc?.external_result||trial.error||
+        !context.every(key=>calc.input?.[key]===active[key]))continue;
+      byPotential.set(trial.candidate_id,trial);
+      continue;
+    }
     if(!calc?.series?.calculated_before?.length||trial.error||!context.every(key=>calc.input?.[key]===active[key])||
       (calc.series.observable||'absolute')!==observable)continue;
     const omp=trial.omp_selection||calc.omp_selection||trial.candidate;
@@ -320,26 +326,38 @@ function openOmpComparison(){
   modal.classList.remove('hidden');
   const colors=['#0D3A35','#276152','#927344','#656f9c','#9b559e','#558d87'],series=[],rows=[];
   const first=trials[0].calculation,spec=first.series?.observable||'absolute';
+  const external=Boolean(result.external_result), normalized=external&&Boolean(result.series?.experimental?.length);
   const formLabel=value=>({volume:alphaText('Объём','Volume'),surface:alphaText('Поверхность','Surface'),superposition:tr('superposition')}[value]||value);
   $('ompComparisonChart').dataset.exportTitle=scientificLabel(`OMP comparison: ${first.input?.projectile} + ${first.input?.target}, ${first.input?.energy_mev} MeV (${first.input?.energy_frame})`);
   for(const [index,trial] of trials.entries()){
-    const calc=trial.calculation,s=opticalSeriesForDisplay(calc);if((calc.series?.observable||'absolute')!==spec)continue;
+    const calc=trial.calculation;
     const name=trial.omp_selection?.name||trial.candidate?.name||trial.candidate_id||'Manual';
+    if(external){
+      if(normalized&&!trial.comparison_curve)continue;
+      const curve=normalized?trial.comparison_curve:calc.series;
+      series.push({r:curve.angles,y:curve.calculated,label:name,color:colors[index%colors.length]});
+      rows.push([name,trial.quality?.available?opticalNumber(trial.quality.chi2):'—']);
+      continue;
+    }
+    const s=opticalSeriesForDisplay(calc);if((calc.series?.observable||'absolute')!==spec)continue;
     series.push({r:s.angles_deg,y:s.calculated_before,label:alphaText(`Исходная ${index+1}`,`Baseline ${index+1}`),color:colors[index%colors.length],dash:'5 3'});
     if(includeFit&&s.calculated_after?.length)series.push({r:s.angles_deg,y:s.calculated_after,label:alphaText(`Подгонка ${index+1}`,`Fit ${index+1}`),color:colors[index%colors.length]});
     rows.push([index+1,name,formLabel(calc.input?.real_form),formLabel(calc.input?.imaginary_form),typeof calc.fit?.accepted==='boolean'?tr(calc.fit.accepted?'yes':'no'):'—']);
   }
-  const s=opticalSeriesForDisplay(result);if(s.experimental?.length)series.push({r:s.experimental_angles_deg||s.angles_deg,y:s.experimental,errors:s.experimental_uncertainty,label:alphaText('Измерения','Measurements'),pointsOnly:true,color:palette.deep});
+  const s=external?result.series:opticalSeriesForDisplay(result);
+  if(s.experimental?.length)series.push({r:external?s.experimental_angles:s.experimental_angles_deg||s.angles_deg,y:s.experimental,errors:s.experimental_uncertainty,label:alphaText('Измерения','Measurements'),pointsOnly:true,color:palette.deep});
   const conditions=[scientificLabel([result.input.projectile,result.input.target].join(' + ')),hubResultEnergy(result.input.energy_mev,result.input.energy_frame)].filter(Boolean).join(', ');
-  const headings=['№',alphaText('ОМП','OMP'),'V','W',alphaText('Фит принят','Fit accepted')];
+  const headings=external?[alphaText('Кандидат','Candidate'),'χ²']:['№',alphaText('ОМП','OMP'),'V','W',alphaText('Фит принят','Fit accepted')];
   $('ompComparisonSources').innerHTML=`<p>${esc(conditions)}</p><table><thead><tr>${headings.map(label=>`<th>${esc(label)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(value=>`<td>${esc(value??'—')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  requestAnimationFrame(()=>drawLinearSeries('ompComparisonChart',series,'θ (CM), °',opticalObservableLabel(spec),{logY:true,angleX:true}));
+  requestAnimationFrame(()=>drawLinearSeries('ompComparisonChart',series,external?s.angle_label:'θ (CM), °',
+    external?s.value_label:opticalObservableLabel(spec),{logY:true,angleX:!external||normalized||result.external_result.angle.unit==='deg'}));
 }
 
 function updateScientificFitAvailability(){
   const selected=selectedDatasetForCalculation(),busy=Boolean(state.opticalSubmitting||state.managedAgentSubmitting||state.activeOpticalJob);
   const legacy=!selectedCalculator()&&$('fitEngine')?.value==='nrv_legacy';
   const incompatible=legacy&&$('solverMode')?.value!=='nrv_original';
+  const external=Boolean(selectedCalculator()), available=state.calculatorReadiness;
   for(const id of ['fitEngine','legacyFitSteps','legacyFitAccuracy']){
     const control=$(id);
     if(control)control.disabled=busy;
@@ -349,10 +367,13 @@ function updateScientificFitAvailability(){
   const reason=incompatible?tr('legacy_fit_incompatible'):!selected?tr('no_fit_data'):!selectedFitParams().length?'Select at least one fitting parameter':busy?tr('workflow_running'):'';
   document.querySelectorAll('[onclick="runOptical(true)"]').forEach(b=>{b.disabled=Boolean(reason);b.title=reason});
   document.querySelectorAll('[onclick="runOptical(false)"]').forEach(b=>b.disabled=busy);
-  document.querySelectorAll('[onclick="runOMPWorkflow(false)"]').forEach(b=>b.disabled=busy);
+  document.querySelectorAll('[onclick="runOMPWorkflow(false)"]').forEach(b=>{
+    b.disabled=busy||external&&!available?.compare;
+    b.title=external?available?.compare_reason||'':'';
+  });
   document.querySelectorAll('[onclick="runOMPWorkflow(true)"]').forEach(b=>{
-    b.disabled=busy||incompatible;
-    b.title=incompatible?tr('legacy_fit_incompatible'):'';
+    b.disabled=busy||incompatible||external&&!available?.fit;
+    b.title=incompatible?tr('legacy_fit_incompatible'):external?available?.fit_reason||'':'';
   });
   let hint=$('fitAvailability');if(!hint){hint=document.createElement('div');hint.id='fitAvailability';hint.className='muted';document.querySelector('.fit-panel .toolbar.vertical')?.before(hint)}
   if(hint)hint.textContent=reason;

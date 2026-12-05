@@ -1391,6 +1391,18 @@ def optical_calculators():
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
+@router.post("/optical/calculators/readiness")
+def optical_calculator_readiness(req: OpticalWorkflowRequest):
+    from app.services.profile_optical_workflow import profile_task_readiness
+
+    if not req.external_calculator:
+        raise HTTPException(422, detail="Choose an external calculator")
+    try:
+        return profile_task_readiness(req.model_dump())
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+
+
 @router.post("/optical/calculate")
 def optical_calculate(req: OpticalModelInput, save_run: bool = True):
     safe_req = req.model_copy(update={"fit_profile_normalization": False})

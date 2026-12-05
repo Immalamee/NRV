@@ -36,10 +36,8 @@ async function main() {
   const solver = el('solverMode');
   const selector = el('wsDataset');
   const chart = el('opticalCrossChart');
-  const summary = el('opticalSummary');
   const optical = page.locator('[data-page="optical"]');
   const action = fit => page.locator('#optical button[onclick="runOMPWorkflow(' + fit + ')"]');
-  const reason = regex => summary.getByText(regex).first().waitFor({timeout: 10000});
   const job = async id => (await page.request.get(base + '/api/jobs/' + id)).json();
   const terminalJob = async id => {
     for (let attempt=0;attempt<120;attempt++) {
@@ -182,15 +180,15 @@ async function main() {
     await report('T04', async () => {
       await selector.selectOption(data.shape.id);
       await upload('named_fixture.zip','named_fixture');
-      const r = await run(true,'T04-named');
+      const r = await run(false,'T04-named');
       assert.deepEqual(probes(r,'baseline').map(p => p.options.branch),['normal','offset']);
       assert.equal(actual(r).branch,'normal');
-      await reason(/no numerical|не объявляет числовых/);
+      await el('calculatorReadiness').getByText(/no numerical/i).waitFor();
       await shot('T04-named-limited');
       await upload('fixed_fixture.zip','fixed_fixture');
-      const fixed = await run(true,'T04-fixed');
+      const fixed = await run(false,'T04-fixed');
       assert.equal(probes(fixed,'baseline').length,1);
-      await reason(/no numerical|не объявляет числовых/);
+      await el('calculatorReadiness').getByText(/no numerical/i).waitFor();
       return {named:actual(r).branch, fixed:probes(fixed,'baseline').length};
     });
     await report('T05', async () => {
@@ -218,8 +216,8 @@ async function main() {
       assert.ok(probes(bc,'baseline').every(p => !p.sources.depth.startsWith('catalog:')));
       assert.equal(actual(bc).depth,42);
       await reaction('p','O-16',27.9);
-      await run(false,'T05-reaction-C', 'failed');
-      await reason(/outside.*domain|област/i);
+      await el('calculatorReadiness').getByText(/outside.*domain|област/i).waitFor();
+      assert.ok(await action(false).isDisabled());
       await shot('T05-outside-domain');
       return {A:inputA, B:inputB, catalog:catalog.sources.depth, fallback:actual(bc).depth};
     });
@@ -282,7 +280,7 @@ async function main() {
       await solver.selectOption('external:fixed_fixture');
       await selector.selectOption(data['different-energy'].id);
       await reaction('p','Cd-112',27.9);
-      const mismatch = await run(true,'T07-incompatible-selection');
+      const mismatch = await run(false,'T07-incompatible-selection');
       assert.equal(mismatch.artifacts.experiment.dataset.id,data['different-energy'].id);
       assert.ok(!mismatch.final_calculation.quality_after?.available);
       assert.equal(await selector.inputValue(),data['different-energy'].id);
@@ -300,16 +298,16 @@ async function main() {
       await solver.selectOption('external:fixed_fixture');
       await selector.selectOption(data['different-energy'].id);
       await reaction('p','Cd-112',27.9);
-      const mismatched = await run(true,'T08-mismatch');
+      const mismatched = await run(false,'T08-mismatch');
       assert.ok(!mismatched.final_calculation.quality_after?.available);
       assert.match(mismatched.artifacts.baseline.comparison_reason,/energ/i);
       await selector.selectOption(data.fresco.id);
-      const observable = await run(true,'T08-observable-mismatch');
+      const observable = await run(false,'T08-observable-mismatch');
       assert.match(observable.artifacts.baseline.comparison_reason,/observable/i);
       assert.ok(!observable.final_calculation.quality_after?.available);
       await selector.selectOption('');
       await reaction('p','O-16',15);
-      const none = await run(true,'T08-no-experiment');
+      const none = await run(false,'T08-no-experiment');
       assert.ok(!none.final_calculation.quality_after?.available);
       assert.match(none.artifacts.baseline.comparison_reason,/no .*experiment/i);
       await shot('T08-no-experiment');
@@ -385,12 +383,12 @@ async function main() {
     await report('T10-CoH3', async () => {
       await selector.selectOption(data.coh.id);
       await upload('01_CoH3.zip','coh3_neutron');
-      const r = await run(true,'T10-coh');
+      const r = await run(false,'T10-coh');
       const c = r.final_calculation;
       assert.equal(c.external_result.points.length,180);
       assert.equal(c.quality_after.points,180);
       assert.ok(c.quality_after.chi2 < 1e-8, c.quality_after.chi2);
-      await reason(/no numerical|не объявляет числовых/);
+      await el('calculatorReadiness').getByText(/no numerical/i).waitFor();
       await shot('T10-coh');
       return {points:180, chi2:c.quality_after.chi2};
     });

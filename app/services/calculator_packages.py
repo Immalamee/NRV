@@ -227,8 +227,14 @@ def installed_profiles(identifier: str | None = None, revision: str | None = Non
     for digest, metadata in rows:
         directory = root / "content" / digest
         info = json.loads(metadata)
-        profiles.append(Profile(_descriptor(directory / info["input"], "input"),
-                                _descriptor(directory / info["output"], "output"),
+        try:
+            inp = _descriptor(directory / info["input"], "input")
+            out = _descriptor(directory / info["output"], "output")
+        except CalculatorError:
+            if revision is not None:
+                raise
+            continue
+        profiles.append(Profile(inp, out,
                                 directory / info["program"], TIMEOUT, package_root=directory,
                                 revision=digest, architecture=info["architecture"],
                                 python_packages=tuple(info["python_packages"]),
@@ -279,7 +285,8 @@ def _one(archive: ZipFile, entries: dict[str, ZipInfo], name: str, runner: Conta
             digest = _extract(archive, entries, source)
             info, identifier, label, revision = _validate(source, source / manifests[0], runner, digest)
             descriptor = _descriptor(source / info["input"], "input")
-            readiness = Profile(descriptor, {}, source / info["program"], TIMEOUT,
+            output = _descriptor(source / info["output"], "output")
+            readiness = Profile(descriptor, output, source / info["program"], TIMEOUT,
                                 compatibility=info["compatibility"]).public()["readiness"]
             result.update(id=identifier, label=label, readiness=readiness)
             return result | _publish(source, info, identifier, revision, approvals, server_ids)
@@ -303,7 +310,8 @@ def import_archive(stream: BinaryIO, name: str, replace: list[str]) -> dict:
         with ZipFile(stream) as archive:
             entries = _entries(archive, budget)
             children = [(path, entry) for path, entry in entries.items() if not entry.is_dir() and
-                        path.count("/") == 1 and path.startswith("calculators/") and path.lower().endswith(".zip")]
+                        path.count("/") == 1 and path.split("/")[0] in {"calculators", "diagnostics"}
+                        and path.lower().endswith(".zip")]
             if len(children) > MAX_PACKAGES:
                 raise CalculatorError("Too many calculator packages in one upload")
             runner = ContainerRunner.for_import()

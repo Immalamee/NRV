@@ -673,6 +673,8 @@ def run_adaptive_optical_workflow(
         state = new_workflow(call_inputs, locale=locale)
         if confirmed and confirmed.resumable:
             state["hub_checkpoint"] = True
+        if external_calculator is not None and save_state:
+            save_workflow(state)
         start_stage = "experiment"
     emit(1.0, "preparation", "Preparing the optical workflow", workflow_id=state.get("workflow_id"))
     check_cancelled()
@@ -768,15 +770,8 @@ def run_adaptive_optical_workflow(
             energy_mev, energy_frame = float(dataset["energy_mev"]), dataset["energy_frame"]
             omp_energy = _energy_frames(energy_mev, energy_frame, system)["energy_lab_mev"]
     if external:
-        def compatible_catalog(backend):
-            response = list_global_omp_candidates(projectile, target, backend.lab_energy, limit=100)
-            selected, _ = shortlist(response["items"], target, backend.lab_energy, source_mode, candidate_limit)
-            return selected
-
         if run_profile_stages(state, start_index, stop_after_stage, save_state, emit, cancel_callback,
-                              pause=_pause_or_continue, trace_event=_trace, rank=rank_omp_baselines,
-                              catalog=compatible_catalog,
-                              evaluate=lambda cid, backend: _candidate_payload(cid, projectile, target, backend.lab_energy)[0]):
+                              pause=_pause_or_continue, trace_event=_trace, rank=rank_omp_baselines):
             return state
         return _finish_optical_workflow(state, save_state, emit)
 

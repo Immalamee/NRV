@@ -153,6 +153,32 @@ def test_native_integer_conversion_with_rounding(registration):
     assert json.loads(native)["potential"][0] == 3
 
 
+def test_requested_grid_validates_endpoints_and_the_actual_table(registration):
+    def edit(inp, out):
+        inp["capabilities"].update(angle_grid="requested", requested_grid={
+            "default":{"start":10,"stop":30,"step":10},"min_angle":5,"max_angle":40,
+            "min_step":5,"max_step":20,"max_points":8,"end":"inclusive","exclusive_edges":True,
+        })
+        for field in ("start", "stop", "step"):
+            inp["input"]["bindings"][field] = {"source":"angles_cm_deg."+field}
+            inp["input"]["body"][field] = {"$field":field}
+        out["angle"].update(frame="CM",unit="deg")
+        out["checks"] = {"requested_grid":{"absolute_tolerance":1e-8},"strictly_increasing_angles":True}
+
+    profile = registration(edit=edit).get(REQUEST["calculator_id"])
+    request = adapter.CalculatorRequest.model_validate(REQUEST)
+    accepted, _ = adapter.prepare_input(profile,request)
+    assert accepted["expected_grid_rows"] == 3
+    assert len(adapter.parse_output(profile.output,"angle;sigma\n10;1\n20;2\n30;3",accepted))==3
+    with pytest.raises(adapter.CalculatorError, match="expected 3"):
+        adapter.parse_output(profile.output,"angle;sigma\n10;1\n20;2",accepted)
+    with pytest.raises(adapter.CalculatorError, match="differs from the declared grid"):
+        adapter.parse_output(profile.output,"angle;sigma\n11;1\n20;2\n30;3",accepted)
+    invalid=request.model_copy(update={"angles_cm_deg":adapter.AngleGrid(start=10,stop=30,step=12)})
+    with pytest.raises(adapter.CalculatorError,match="step must divide"):
+        adapter.prepare_input(profile,invalid)
+
+
 @pytest.mark.parametrize(("mode", "error"), [
     ("timeout", "timed out"), ("exit", "code 4"), ("missing", "Missing calculator output file"),
     ("partial", "row count"), ("invalid", "output row 2"),

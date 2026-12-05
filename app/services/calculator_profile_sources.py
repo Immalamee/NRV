@@ -102,6 +102,7 @@ def read_examples(agent, options, root: Path | None, allowed_files=()) -> dict:
 
 def option_sources(options, agent, examples, context, supplied) -> tuple[dict, dict]:
     values, origins = {}, {}
+    preset = None
     for name, spec in options.items():
         for index, rule in enumerate(agent.get("sources", {}).get(name, [])):
             if not applies(rule.get("when"), context):
@@ -110,6 +111,19 @@ def option_sources(options, agent, examples, context, supplied) -> tuple[dict, d
                 values[name], origins[name] = rule["value"], "reaction source"
             elif "request" in rule:
                 values[name], origins[name] = lookup(context, rule["request"]), f"request:{rule['request']}"
+            elif "model" in rule:
+                from app.services.calculator_adapter import PHYSICAL_OPTION_FIELDS
+                from app.services.nuclear_utils import SYMBOL_BY_Z
+                from app.services.omp_presets import choose_preset
+
+                if preset is None:
+                    particles = ["n" if p["z"] == 0 else f"{SYMBOL_BY_Z[p['z']]}-{p['a']}"
+                                 for p in (context["projectile"], context["target"])]
+                    preset = choose_preset(*particles, context["energy_lab_mev"])
+                key, _ = PHYSICAL_OPTION_FIELDS[agent["physical"][name]]
+                if key not in preset:
+                    continue
+                values[name], origins[name] = preset[key], f"NRV model:{preset['id']}/{key}"
             else:
                 example = rule["example"]
                 values[name] = examples[f"{name}:{index}"]
@@ -117,25 +131,26 @@ def option_sources(options, agent, examples, context, supplied) -> tuple[dict, d
             break
         if name not in values and "default" in spec:
             values[name], origins[name] = spec["default"], "profile default"
-    values.update(supplied)
-    origins.update(dict.fromkeys(supplied, "workspace"))
+    for name, value in supplied.items():
+        if not origins.get(name, "").startswith("request:"):
+            values[name], origins[name] = value, "workspace"
     return values, origins
 
 
-def enforce_options(values, options, agent):
+def enforce_options(values, options, agent, needed):
     from app.services.calculator_adapter import CalculatorError, _check_option
-    actual = {}
-    actual.update(values)
-    actual.update(agent.get("fixed", {}))
+    actual = values | agent.get("fixed", {})
+    missing = needed - actual.keys()
+    if missing:
+        fields = ", ".join(sorted(missing))
+        raise CalculatorError(f"Missing required option: {fields}. Declare options.<name>.default, agent.sources, agent.fixed or agent.starts.")
     for name, spec in options.items():
         if name not in actual:
-            if "default" in spec:
-                actual[name] = spec["default"]
-            else:
-                raise CalculatorError(f"Missing required option: {name}")
+            continue
         _check_option(name, spec, actual[name])
         if "precision" in spec:
-            actual[name] = round(actual[name], spec["precision"])
+            value = float(actual[name]) if spec["type"] == "number" else actual[name]
+            actual[name] = round(value, spec["precision"])
     check_effective_options(actual, options, agent)
     return actual
 
@@ -143,6 +158,8 @@ def enforce_options(values, options, agent):
 def check_effective_options(actual, options, agent):
     from app.services.calculator_adapter import CalculatorError, _check_option
     for name, spec in options.items():
+        if name not in actual:
+            continue
         _check_option(name, spec, actual[name])
         if name in agent.get("vary", {}):
             rule = agent["vary"][name]

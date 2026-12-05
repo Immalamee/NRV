@@ -35,10 +35,18 @@ UNITS = {"eV": ("energy", 1e-6), "keV": ("energy", 1e-3), "MeV": ("energy", 1),
 FIELD = re.compile(r"\{\{\s*([a-z][a-z0-9_]*)\s*\}\}")
 TYPES = {"string": (str,), "integer": (int,), "number": (int, float), "boolean": (bool,)}
 PROFILE_ID = re.compile(r"[a-z][a-z0-9_]*")
+OMIT = object()
 
 
 class CalculatorError(ValueError):
     pass
+
+
+class CalculatorRunError(CalculatorError):
+    def __init__(self, message, run_id, artifacts):
+        super().__init__(message)
+        self.run_id = run_id
+        self.artifacts = artifacts
 
 
 class RequestModel(BaseModel):
@@ -128,10 +136,17 @@ class Profile:
     def public(self) -> dict:
         data = {key: self.input[key] for key in ("id", "label", "capabilities", "options", "agent") if key in self.input}
         agent = self.input.get("agent") or (self.compatibility or {}).get("agent") or {}
-        needed = {key for key, spec in self.input["options"].items() if spec["required"]}
-        data["readiness"] = {"mode": agent.get("mode", "manual"), "automatic": bool(agent) or not needed,
+        needed = required_options(self.input)
+        manual_fields = [] if agent else sorted(needed - {
+            name for name, spec in self.input["options"].items() if "default" in spec})
+        automatic = not manual_fields
+        data["readiness"] = {"mode": agent.get("mode", "manual"), "automatic": automatic,
                              "numeric_fit": bool(agent.get("vary")), "required_options": sorted(needed),
+                             "manual_fields": manual_fields,
                              "scope": (self.compatibility or {}).get("scope")}
+        if self.input["capabilities"]["angle_grid"] == "requested":
+            data["grid"] = {"default": default_angle_grid(self).model_dump(),
+                            "editable": "exact_rows" not in self.output["checks"]}
         return data
 
     def fingerprint(self) -> str:
@@ -208,13 +223,16 @@ def _substitute(spec: dict, get_field: Callable[[str], Any]) -> str:
         if isinstance(node, dict):
             if "$field" in node:
                 return get_field(node["$field"])
-            return {key: fill(value) for key, value in node.items()}
+            return {key: value for key, item in node.items() if (value := fill(item)) is not OMIT}
         if isinstance(node, list):
-            return [fill(value) for value in node]
+            return [value for item in node if (value := fill(item)) is not OMIT]
         return node
 
     if spec["format"] == "json":
-        return json.dumps(fill(spec["body"]), ensure_ascii=False, allow_nan=False)
+        body = fill(spec["body"])
+        if body is OMIT:
+            raise CalculatorError("The complete JSON input cannot be omitted")
+        return json.dumps(body, ensure_ascii=False, allow_nan=False)
     return FIELD.sub(lambda match: str(get_field(match[1])), spec["template"])
 
 
@@ -255,6 +273,46 @@ PHYSICAL_OPTION_FIELDS = {
 }
 
 
+def required_options(inp):
+    return {name for name, spec in inp["options"].items() if spec["required"]} | {
+        binding["source"][8:] for binding in inp["input"]["bindings"].values()
+        if binding["source"].startswith("options.") and not binding.get("omit_if_missing")
+    }
+
+
+def default_angle_grid(profile):
+    policy = profile.input["capabilities"].get("requested_grid")
+    fixed = profile.output["checks"].get("grid")
+    if policy:
+        return AngleGrid.model_validate(policy["default"])
+    if fixed and profile.output["angle"]["frame"] == "CM":
+        scale = UNITS[profile.output["angle"]["unit"]][1]
+        start, step = fixed["start"] * scale, fixed["step"] * scale
+        stop = start + step * (profile.output["checks"]["exact_rows"] - 1)
+        return AngleGrid(start=start, stop=min(stop, 180), step=step)
+    return AngleGrid(start=0, stop=180, step=2)
+
+
+def requested_grid_count(grid, policy):
+    start, stop, step = (grid[key] for key in ("start", "stop", "step"))
+    lo, hi = policy["min_angle"], policy["max_angle"]
+    if not (lo <= start < stop <= hi) or policy.get("exclusive_edges") and (start == lo or stop == hi):
+        raise CalculatorError(f"angles_cm_deg: grid endpoints must be within {lo:g}–{hi:g}°" +
+                              (" (edges excluded)" if policy.get("exclusive_edges") else ""))
+    if not policy["min_step"] <= step <= policy["max_step"]:
+        raise CalculatorError(f"angles_cm_deg.step: expected {policy['min_step']:g}–{policy['max_step']:g}°")
+    intervals = (stop - start) / step
+    if not math.isfinite(intervals) or intervals > policy["max_points"]:
+        raise CalculatorError(f"angles_cm_deg: grid must have 2–{policy['max_points']} points")
+    on_grid = math.isclose(intervals, round(intervals), rel_tol=0, abs_tol=1e-8)
+    if policy["end"] == "inclusive" and not on_grid:
+        raise CalculatorError("angles_cm_deg: step must divide the interval and include both endpoints")
+    count = (round(intervals) if on_grid else math.floor(intervals)) + 1
+    if not 2 <= count <= policy["max_points"]:
+        raise CalculatorError(f"angles_cm_deg: grid must have 2–{policy['max_points']} points")
+    return count
+
+
 def _check_agent(profile: dict, agent=None) -> None:
     agent = agent if agent is not None else profile.get("agent")
     if agent is None:
@@ -288,6 +346,8 @@ def _check_agent(profile: dict, agent=None) -> None:
         for rule in rules:
             if "when" in rule:
                 validate_scope(rule["when"])
+                if rule["when"].get("projectile") not in {None, *profile["capabilities"]["projectiles"]}:
+                    raise CalculatorError(f"agent.sources.{name}: source projectile is not supported by the profile")
             if "value" in rule:
                 _check_option(name, specs[name], rule["value"])
             if "request" in rule:
@@ -295,13 +355,19 @@ def _check_agent(profile: dict, agent=None) -> None:
                 valid = {"string"} if source.endswith(".kind") else {"number"} if source in ENERGY_KEYS else {"integer","number"}
                 if specs[name]["type"] not in valid:
                     raise CalculatorError(f"agent.sources.{name}: incompatible request field {source}")
-    needed = {key for key, spec in specs.items() if spec["required"]} - fixed.keys() - sources.keys() - discrete.keys()
+                if name in vary or name in discrete or name in fixed:
+                    raise CalculatorError(f"agent.sources.{name}: a reaction-derived option cannot be varied or fixed")
+            if "model" in rule and name not in mapping:
+                raise CalculatorError(f"agent.sources.{name}: a model source requires agent.physical")
+    needed = ((required_options(profile) | vary.keys()) - fixed.keys() - sources.keys() - discrete.keys()
+              - {name for name, spec in specs.items() if "default" in spec})
     for start in starts or [{"id":"default", "options":{}}]:
         values = start["options"]
         if extra := values.keys() - specs.keys():
             raise CalculatorError(f"agent.starts.{start['id']}: unknown options {', '.join(sorted(extra))}")
         if missing := needed - values.keys():
-            raise CalculatorError(f"agent.starts.{start['id']}: missing required options {', '.join(sorted(missing))}")
+            raise CalculatorError(f"agent.starts.{start['id']}: missing required options {', '.join(sorted(missing))}. "
+                                  "Declare options.<name>.default, agent.sources, agent.fixed or agent.starts.")
         for key, value in values.items():
             _check_option(key, specs[key], value)
             if key in fixed and fixed[key] != value:
@@ -329,6 +395,8 @@ def _check_agent(profile: dict, agent=None) -> None:
         fields = (lhs, rhs) if isinstance(rhs, str) else (lhs,)
         if any(name not in specs or specs[name]["type"] not in {"number", "integer"} for name in fields):
             raise CalculatorError(f"agent.constraints.{lhs}: expected declared numerical options")
+        if not set(fields) <= required_options(profile) | fixed.keys():
+            raise CalculatorError(f"agent.constraints.{lhs}: constrained options cannot be omitted")
     for target in agent.get("targets", []):
         Nuclide.model_validate(target)
     if agent.get("energy_lab_min_mev", 0) > agent.get("energy_lab_max_mev", math.inf):
@@ -351,12 +419,29 @@ def _check_pair(inp: dict, out: dict) -> None:
             _check_option(name, option, option["default"])
     _check_agent(inp)
     requested_grid = inp["capabilities"]["angle_grid"] == "requested"
+    policy = inp["capabilities"].get("requested_grid")
+    checks = out["checks"]
+    if policy is not None or "requested_grid" in checks:
+        if not requested_grid or not policy or "requested_grid" not in checks or checks.get("exact_rows"):
+            raise CalculatorError("A requested grid policy requires requested input and matching requested output checks")
+        if out["angle"]["frame"] != "CM":
+            raise CalculatorError("Output verified against angles_cm_deg must declare CM angles")
+        default = AngleGrid.model_validate(policy["default"])
+        if requested_grid_count(default.model_dump(), policy) < checks.get("min_rows", 1):
+            raise CalculatorError("The default requested grid has too few output points")
+        if {binding["source"] for binding in spec["bindings"].values()} & {
+                f"angles_cm_deg.{key}" for key in ("start", "stop", "step")} != {
+                f"angles_cm_deg.{key}" for key in ("start", "stop", "step")}:
+            raise CalculatorError("The requested grid must bind start, stop and step")
     for field, binding in spec["bindings"].items():
         source = binding["source"]
         if source.startswith("options.") and source.split(".")[1] not in options:
             raise CalculatorError(f"{field}: undeclared source {source}")
         if source.startswith("angles_cm_deg.") and not requested_grid:
             raise CalculatorError(f"{field}: calculator-defined grid cannot use {source}")
+        if binding.get("omit_if_missing") and (spec["format"] != "json" or
+                not source.startswith("options.") or options[source[8:]]["required"]):
+            raise CalculatorError(f"{field}: omit_if_missing requires an optional option in JSON input")
         if binding.get("package_file") and (
                 not source.startswith("options.") or options[source[8:]]["type"] != "string"
                 or any(k in binding for k in ("map","unit","precision"))):
@@ -433,6 +518,8 @@ class CalculatorRegistry:
         if revision is not None:
             current = self.profiles.get(identifier)
             if current and (current.revision == revision or not current.revision and current.fingerprint() == revision):
+                if not current.executable.is_file():
+                    raise CalculatorError(f"Unavailable installed revision {revision} for {identifier}")
                 return current
             from app.services.calculator_packages import installed_profiles
             try:
@@ -454,7 +541,7 @@ class CalculatorRegistry:
         return _run(profile, actual, native_input, cancel)
 
 
-def prepare_input(profile: Profile, request: CalculatorRequest) -> tuple[dict, str]:
+def validate_profile_context(profile: Profile, request: CalculatorRequest):
     inp = profile.input
     context = request_context(request)
     agent = profile.effective_agent(context)
@@ -466,23 +553,39 @@ def prepare_input(profile: Profile, request: CalculatorRequest) -> tuple[dict, s
         raise CalculatorError("Target is outside the calculator profile domain")
     if not agent.get("energy_lab_min_mev", 0) <= request.energy_lab_mev <= agent.get("energy_lab_max_mev", math.inf):
         raise CalculatorError("LAB energy is outside the calculator profile domain")
-    caps, options, spec = inp["capabilities"], inp["options"], inp["input"]
-    if request.projectile.kind not in caps["projectiles"]:
+    if request.projectile.kind not in inp["capabilities"]["projectiles"]:
         raise CalculatorError(f"Unsupported projectile: {request.projectile.kind}")
-    if (request.angles_cm_deg is not None) != (caps["angle_grid"] == "requested"):
-        raise CalculatorError("angles_cm_deg is required" if request.angles_cm_deg is None
-                              else "Profile defines its own grid; omit angles_cm_deg")
+    return context, agent
+
+
+def prepare_input(profile: Profile, request: CalculatorRequest) -> tuple[dict, str]:
+    context, agent = validate_profile_context(profile, request)
+    caps, options, spec = (profile.input[key] for key in ("capabilities", "options", "input"))
+    if caps["angle_grid"] == "requested":
+        grid = request.angles_cm_deg or default_angle_grid(profile)
+        if policy := caps.get("requested_grid"):
+            count = requested_grid_count(grid.model_dump(), policy)
+            if count < profile.output["checks"].get("min_rows", 1):
+                raise CalculatorError("angles_cm_deg: grid has too few output points")
+        request = request.model_copy(update={"angles_cm_deg": grid})
+    elif request.angles_cm_deg is not None:
+        raise CalculatorError("Profile defines its own grid; omit angles_cm_deg")
     unknown = request.options.keys() - options.keys()
     if unknown:
         raise CalculatorError(f"Unknown options: {', '.join(sorted(unknown))}")
     actual = request.model_dump(exclude_none=True)
     configured, _ = option_sources(options, agent, profile.examples or {}, context, request.options)
-    actual["options"] = enforce_options(configured, options, agent)
+    actual["options"] = enforce_options(configured, options, agent, required_options(profile.input) | agent.get("vary", {}).keys())
+    if caps.get("requested_grid"):
+        actual["expected_grid_rows"] = count
     binding_context = actual | context
     values = {}
     rounded_options = []
     for field, binding in spec["bindings"].items():
         source = binding["source"]
+        if binding.get("omit_if_missing") and source[8:] not in actual["options"]:
+            values[field] = OMIT
+            continue
         value = lookup(binding_context, source)
         scale = 1
         if binding.get("package_file"):
@@ -505,7 +608,7 @@ def prepare_input(profile: Profile, request: CalculatorRequest) -> tuple[dict, s
         if "precision" in binding:
             if not isinstance(value, (int, float)) or isinstance(value, bool):
                 raise CalculatorError(f"{field}: cannot round a non-numerical value")
-            value = round(value, binding["precision"])
+            value = round(float(value), binding["precision"])
             if source.startswith("options.") and "map" not in binding:
                 name = source[8:]
                 effective = value / scale if scale != 1 else value
@@ -562,7 +665,7 @@ def parse_output(out: dict, text: str, request: dict) -> list[dict]:
         x, y = (_column(out[axis]["column"], header) for axis in ("angle", "value"))
         if x == y:
             raise CalculatorError("The angle and value columns must be distinct")
-        return _points(rows, x, y, out)
+        return _points(rows, x, y, out, request)
     except csv.Error as exc:
         raise CalculatorError(f"Malformed CSV output: {exc}") from exc
 
@@ -594,9 +697,20 @@ def _table_number(value: str) -> float:
     return _finite_float(value.replace("D", "E").replace("d", "e"))
 
 
-def _points(rows, x: int, y: int, out: dict) -> list[dict]:
+def _points(rows, x: int, y: int, out: dict, request: dict) -> list[dict]:
     rules = out["checks"]
     fixed = rules.get("grid")
+    expected_rows = rules.get("exact_rows")
+    if tolerance := rules.get("requested_grid"):
+        grid = request.get("angles_cm_deg")
+        if not grid:
+            raise CalculatorError("Missing accepted grid for requested output validation")
+        scale = 1 / UNITS[out["angle"]["unit"]][1]
+        expected_rows = request.get("expected_grid_rows")
+        if expected_rows is None:
+            expected_rows = math.floor((grid["stop"] - grid["start"]) / grid["step"] + 1e-8) + 1
+        fixed = {"start": grid["start"] * scale, "step": grid["step"] * scale,
+                 "absolute_tolerance": tolerance["absolute_tolerance"]}
     high = math.pi if out["angle"]["unit"] == "rad" else 180
     points = []
     previous = -1
@@ -612,8 +726,9 @@ def _points(rows, x: int, y: int, out: dict) -> list[dict]:
         points.append({"angle": angle, "value": value})
         previous = angle
     count = len(points)
-    if count < rules.get("min_rows", 1) or count != rules.get("exact_rows", count):
-        raise CalculatorError(f"Unexpected output row count: {count}")
+    if count < rules.get("min_rows", 1) or expected_rows is not None and count != expected_rows:
+        raise CalculatorError(f"Unexpected output row count: {count}" +
+                              (f"; expected {expected_rows}" if expected_rows is not None else ""))
     return points
 
 
@@ -622,11 +737,18 @@ def _run(profile: Profile, request: dict, native_input: str, cancel: Callable[[]
     run_dir = RUNS_ROOT / run_id
     work = run_dir / "work"
     launch, out = profile.input["launch"], profile.output
+    executable_input = work / launch["filename"] if launch["delivery"] == "file" else run_dir / "stdin.txt"
+    artifacts = dict(input=executable_input, stdout=run_dir / "stdout.txt",
+                     stderr=run_dir / "stderr.txt", exit_code=run_dir / "exit-code.txt")
+
+    def artifact_links():
+        return {role: f"/api/modules/runs/{run_id}/files/{path.relative_to(run_dir).as_posix()}"
+                for role, path in artifacts.items() if path.is_file()}
+
     try:
         if not profile.executable.is_file():
             raise CalculatorError(f"Executable is missing: {launch['executable_id']}")
         work.mkdir(parents=True)
-        executable_input = work / launch["filename"] if launch["delivery"] == "file" else run_dir / "stdin.txt"
         executable_input.write_bytes(native_input.encode("utf-8"))
         (run_dir / "request.json").write_text(json.dumps(request, ensure_ascii=False), encoding="utf-8")
         if profile.package_root:
@@ -640,21 +762,19 @@ def _run(profile: Profile, request: dict, native_input: str, cancel: Callable[[]
                              if out["source"]["kind"] == "file" else run_dir / "stdout.txt")
         if not native_output.is_file():
             raise CalculatorError("Missing calculator output file")
+        artifacts["output"] = native_output
         points = parse_output(out, native_output.read_text(encoding="utf-8-sig"), request)
     except InterruptedError:
         raise
     except (OSError, ValueError) as exc:
         suffix = f" (run {run_id})" if run_dir.exists() else ""
-        raise CalculatorError(f"{exc}{suffix}") from exc
+        raise CalculatorRunError(f"{exc}{suffix}", run_id if suffix else None, artifact_links()) from exc
     angle = {key: out["angle"][key] for key in ("unit", "frame")}
-    value = {key: out["value"][key] for key in ("unit", "quantity")}
-    artifacts = dict(input=executable_input, output=native_output, stdout=run_dir / "stdout.txt",
-                     stderr=run_dir / "stderr.txt", exit_code=run_dir / "exit-code.txt")
+    value = {key: out["value"][key] for key in ("unit", "quantity", "frame") if key in out["value"]}
     return {"run_id": run_id, "calculator_id": request["calculator_id"], "label": profile.input["label"],
             "reaction": request["reaction"], "tested_version": profile.input["tested_version"], "input": request,
             "points": points, "angle": angle, "value": value,
-            "artifacts": {role: f"/api/modules/runs/{run_id}/files/{path.relative_to(run_dir).as_posix()}"
-                          for role, path in artifacts.items()}}
+            "artifacts": artifact_links()}
 
 
 def _execute(args: list[str], work: Path, stdin_path: Path | None, timeout: float,

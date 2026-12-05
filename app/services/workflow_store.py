@@ -81,6 +81,16 @@ def load_workflow(workflow_id: str) -> dict[str, Any]:
         raise WorkflowStateError(f"Workflow {workflow_id!r} is corrupted: {exc}") from exc
 
 
+def mark_cancelled(workflow_id: str) -> None:
+    try:
+        state = load_workflow(workflow_id)
+        if state.get("status") in {"created", "running", "paused"}:
+            state.update(status="cancelled", error="The optical workflow was stopped by the user.")
+            save_workflow(state)
+    except (WorkflowStateError, OSError):
+        return
+
+
 def list_workflows(limit: int = 50) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for path in sorted(WORKFLOW_ROOT.glob("WF-*.json"), key=lambda p: p.stat().st_mtime, reverse=True):

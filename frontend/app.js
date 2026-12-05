@@ -1052,6 +1052,12 @@ function reportCalculatorImport(items,file){
         line.append(diagnostic);
       }
     }
+    if(item.readiness?.manual_fields?.length){
+      const manual=document.createElement("div");
+      manual.textContent=alphaText("Ручной режим. Источники не заданы для ","Manual mode. No sources for ")+
+        item.readiness.manual_fields.join(", ")+". options.<name>.default, agent.sources, agent.fixed, agent.starts";
+      line.append(manual);
+    }
     if(item.approval){
       const update=document.createElement("button");
       update.className="small";
@@ -1095,7 +1101,9 @@ async function importCalculatorZip(file,replace){
     }
     if(!report.bundle){
       const item=report.items[0];
-      setStatus(item.reason?calculatorImportReason(item.reason):`${tr("calculator_"+item.status)} «${item.label}»`,Boolean(item.reason));
+      const label=`${tr("calculator_"+item.status)} «${item.label}»`;
+      setStatus(item.reason?calculatorImportReason(item.reason):item.readiness?.manual_fields?.length
+        ?label+". "+alphaText("Ручной режим","Manual mode"):label,Boolean(item.reason));
     }else{
       const changed=installed.filter(item=>item.status!=="already_added").length;
       const counts=[`${tr("calculator_added")}: ${changed}`,`${tr("calculator_attention")}: ${affected}`];
@@ -1179,13 +1187,10 @@ function renderCalculatorFields(saved){
     details.append(fields);
     panel.append(details);
     details.open=Boolean(saved)&&Object.keys(saved.options||{}).length>0;
-    const status=document.createElement("p");
+    const status=document.createElement("div");
     status.className="calculator-readiness";
-    status.textContent=profile.readiness?.numeric_fit
-      ?alphaText("Сравнение и числовой фит при совместимом эксперименте","Comparison and numerical fit with compatible data")
-      :profile.readiness?.automatic
-      ?alphaText("Сравнение или расчёт объявленного набора","Comparison or evaluation of a declared set")
-      :alphaText("Для запуска могут потребоваться значения из профиля или формы","The profile or form may need to supply required values");
+    status.id="calculatorReadiness";
+    status.setAttribute("role","status");
     panel.prepend(status);
     for(const [name,spec] of Object.entries(profile.options)){
       const field=calculatorField("calculator-option-"+name,spec,saved?.options?.[name]??spec.default);
@@ -1195,33 +1200,77 @@ function renderCalculatorFields(saved){
       control.addEventListener("change",()=>{control.dataset.explicit="true";});
       fields.append(field);
     }
-    if(profile.capabilities.angle_grid==="requested"){
-      for(const [name,key,initial] of [["start","initial_angle",0],["stop","maximum_angle",180],["step","angle_step",2]]){
+    if(profile.grid?.editable){
+      for(const [name,key] of [["start","initial_angle"],["stop","maximum_angle"],["step","angle_step"]]){
         fields.append(calculatorField("calculator-angle-"+name,{
           label:tr(key),i18n:key,unit:"° (CM)",type:"number",required:true,min:0,max:180
-        },saved?.angles_cm_deg?.[name]??initial));
+        },saved?.angles_cm_deg?.[name]??profile.grid.default[name]));
       }
     }
+    details.hidden=!fields.childElementCount;
   }
   panel.hidden=!panel.childElementCount;
+  scheduleCalculatorReadiness();
 }
 
 function calculatorPayload(profile,fit){
   const options={};
   for(const [name,spec] of Object.entries(profile.options)){
     const field=$("calculator-option-"+name);
-    if(!field||!field.dataset.explicit||field.value===""&&(field.tagName==="SELECT"||spec.type!=="string"||spec.required))continue;
+    if(!field||!field.dataset.explicit||field.value===""&&(field.tagName==="SELECT"||spec.type!=="string"))continue;
     options[name]=field.tagName==="SELECT"?JSON.parse(field.value)
       :spec.type==="string"?field.value:field.valueAsNumber;
   }
   const external_calculator={calculator_id:profile.id,options};
-  if(profile.capabilities.angle_grid==="requested"){
+  if(profile.grid?.editable){
     const grid=["start","stop","step"].map(name=>[name,$("calculator-angle-"+name).valueAsNumber]);
-    if(grid.every(([,value])=>Number.isFinite(value)))external_calculator.angles_cm_deg=Object.fromEntries(grid);
-
+    external_calculator.angles_cm_deg=Object.fromEntries(grid);
   }
   return {projectile:val("wsProjectile"),target:val("wsTarget"),energy_mev:num("wsEnergy"),
     energy_frame:val("wsEnergyFrame"),dataset_frame_id:val("wsDataset")||null,external_calculator,fit};
+}
+
+function calculatorTask(profile){
+  const {projectile,target,energy_mev,energy_frame,dataset_frame_id,external_calculator}=calculatorPayload(profile,false);
+  return {projectile,target,energy_mev,energy_frame,dataset_id:dataset_frame_id,external_calculator,candidate_limit:8};
+}
+
+function scheduleCalculatorReadiness(){
+  clearTimeout(state.calculatorReadinessTimer);
+  const ticket=(state.calculatorReadinessTicket||0)+1;
+  state.calculatorReadinessTicket=ticket;
+  state.calculatorReadiness=null;
+  const profile=selectedCalculator(), status=$("calculatorReadiness");
+  if(!profile||!status)return;
+  status.textContent=tr("checking");
+  state.calculatorReadinessTimer=setTimeout(async()=>{
+    const task=calculatorTask(profile);
+    let readiness;
+    try{
+      readiness=await api("/optical/calculators/readiness",{method:"POST",body:JSON.stringify(task)});
+    }catch(error){
+      readiness={compare:false,fit:false,compare_reason:error.message};
+    }
+    if(ticket!==state.calculatorReadinessTicket)return;
+    state.calculatorReadiness=readiness;
+    status.replaceChildren();
+    const row=(name,detail)=>{
+      const line=document.createElement("p");
+      line.textContent=[name,detail].filter(Boolean).join(". ");
+      status.append(line);
+    };
+    if(!readiness.compare){
+      row(alphaText("Подготовка расчёта недоступна","Cannot prepare a calculation"),readiness.compare_reason);
+    }else{
+      row(readiness.candidate_count===1?alphaText("Доступна одна кривая","One curve available"):
+        alphaText(`Кандидатов для сравнения: ${readiness.candidate_count}`,`${readiness.candidate_count} candidates for comparison`));
+      if(!readiness.single)row(alphaText("Одиночный расчёт из формы","Single calculation from the form"),readiness.single_reason);
+      row(readiness.fit?alphaText("Числовой фит доступен","Numerical fit available"):
+        alphaText("Числовой фит недоступен","Numerical fit unavailable"),readiness.fit_reason);
+      if(readiness.experiment_reason&&readiness.experiment_reason!==readiness.fit_reason)row("",readiness.experiment_reason);
+    }
+    updateScientificFitAvailability();
+  },150);
 }
 
 function manualSolverMode(value){
@@ -1267,6 +1316,11 @@ async function init(){
   });
   ["wsProjectile","wsTarget","wsEnergy","wsEnergyFrame"].forEach(id=>$(id)?.addEventListener("change",handleWorkspaceIdentityChange));
   $("wsDataset")?.addEventListener("change",handleDatasetSelectorChange);
+  for(const name of ["input","change"])$("optical")?.addEventListener(name,event=>{
+    if(event.target.matches("#wsProjectile,#wsTarget,#wsEnergy,#wsEnergyFrame,#wsDataset,#calculatorFields input,#calculatorFields select")){
+      scheduleCalculatorReadiness();
+    }
+  });
   ["rmax","radialStep","lmax"].forEach(id=>$(id)?.addEventListener("input",()=>{if($("autoIntegrationGrid"))$("autoIntegrationGrid").checked=false;}));
   ["angleMin","angleMax","angleStep"].forEach(id=>$(id)?.addEventListener("input",()=>{if($("autoIntegrationGrid"))$("autoIntegrationGrid").checked=false;}));
   $("autoIntegrationGrid")?.addEventListener("change",()=>{if($("autoIntegrationGrid").checked)applyAutoAngularWindow({quiet:false});});
@@ -1283,6 +1337,7 @@ async function init(){
     }
   }catch(error){toast(error.message);}
   await restoreOpticalWorkspace();
+  scheduleCalculatorReadiness();
   renderCurrentDatasetState();updateGeometryReadout();loadModules();updateWorkflowStatus(null);$("interventionJson")?.addEventListener("input",()=>$("interventionJson").dataset.touched="1");schedulePotentialPreview(0);
 }
 
@@ -1376,6 +1431,7 @@ function setCurrentDatasetLocal(d,{syncSystem=false,renderCharts=true,preview=tr
   syncWorkspaceFields();renderCurrentDatasetState();applyAutoAngularWindow();
   if(renderCharts){state.opticalResult=null;renderSolverComparison(null);renderSelectedDatasetCharts(d);}
   if(preview){state.potentialChartMode="preview";schedulePotentialPreview();}
+  if(selectedCalculator())scheduleCalculatorReadiness();
 }
 function clearWorkspaceDataset(){
   setCurrentDatasetLocal(null);
@@ -1884,6 +1940,11 @@ async function runOMPWorkflow(autoFit=true){
     const payload={projectile:p.projectile,target:p.target,energy_mev:p.energy_mev,energy_frame:p.energy_frame,dataset_id:val("wsDataset")||null,source_mode:p.external_calculator?"auto":val("sourceMode"),solver_mode:p.solver_mode,...fittingPreferences(),external_calculator:p.external_calculator,candidate_limit:8,auto_fit:Boolean(autoFit),fit_parameter_sets:selected.length?[selected]:null,fit_max_steps:Math.min(50,num("fitSteps")),fit_stop_relative:num("fitStop"),max_parameter_change:Math.max(0,num("fitDrift")),limit_parameter_drift:Boolean($("fitLimitDrift")?.checked),enforce_physical_bounds:Boolean($("fitPhysicalBounds")?.checked),agent_parameter_control:Boolean($("agentParameterControl")?.checked),manual_parameters:p,locale:state.lang,save_state:true,trace_level:"full"};
     state.autofitTrials=[];state.selectedAutofitTrial=null;
     if(p.external_calculator){
+      const ready=state.calculatorReadiness||await api("/optical/calculators/readiness",{
+        method:"POST",body:JSON.stringify(calculatorTask(selectedCalculator()))});
+      if(await discardStale())return;
+      if(!ready.compare||autoFit&&!ready.fit)throw new Error((autoFit?ready.fit_reason:ready.compare_reason)||ready.compare_reason);
+      payload.external_calculator.profile_revision=ready.revision;
       state.opticalResult=null;
       renderSelectedDatasetCharts(datasetById(val("wsDataset")));
     }
@@ -2169,11 +2230,27 @@ function renderExternalTrials(workflow){
       link.textContent=alphaText("Вход программы","Native input");
       entry.append(link);
     }
+    if(probe.artifacts?.stderr){
+      const link=document.createElement("a");
+      link.href=probe.artifacts.stderr;
+      link.textContent=alphaText("Диагностика программы","Program diagnostics");
+      entry.append(" ",link);
+    }
     row.append(entry);
     rows.append(row);
   }
   journal.append(rows);
   details.append(journal);
+  const audit=workflow.artifacts?.baseline?.comparison_audit;
+  if(audit){
+    const points=document.createElement("details"), title=document.createElement("summary");
+    title.textContent=alphaText(`Точки сравнения (${audit.point_ids.length})`,`Comparison points (${audit.point_ids.length})`);
+    const entries=document.createElement("ul");
+    for(const id of audit.point_ids)entries.append(make(id,audit.uncertainty[id]));
+    for(const {id,reason} of audit.excluded)entries.append(make(id,reason));
+    points.append(title,entries);
+    details.append(points);
+  }
   $("opticalSummary").append(details);
 }
 

@@ -83,7 +83,7 @@ def _worker() -> None:
                         # Give the isolated worker time to observe its cancel
                         # file, stop OpticMod, and record the native failure.
                         try:
-                            process.wait(timeout=.6)
+                            process.wait(timeout=2.5 if job["kind"] in {"optical_workflow", "workflow_resume"} else .6)
                         except subprocess.TimeoutExpired:
                             process.terminate()
                         break
@@ -97,6 +97,9 @@ def _worker() -> None:
                     if job.get('cancel_requested') or _STOP.is_set():
                         job.update(status='cancelled', cancel_requested=True, stage='stopped', result=None, finished_at=int(time.time()))
                         _write_summary(job)
+                        if workflow_id := (job.get("result_preview") or {}).get("workflow_id"):
+                            from app.services.workflow_store import mark_cancelled
+                            mark_cancelled(workflow_id)
                     elif job.get('status') in {'queued', 'running'}:
                         job.update(status='failed', stage='error', error=f'Worker exited with code {process.returncode}; see {log_path.name}', finished_at=int(time.time()))
                         _write_summary(job)
@@ -158,7 +161,8 @@ def _write_summary(job: dict) -> None:
     summary = {k: v for k, v in job.items() if k in _SUMMARY_FIELDS}
     preview = job.get('result_preview')
     if isinstance(preview, dict):
-        summary['result_preview'] = {k: v for k, v in preview.items() if k in {'stage', 'current_stage', 'progress', 'message', 'status'}}
+        summary['result_preview'] = {k: v for k, v in preview.items()
+                                     if k in {'stage', 'current_stage', 'progress', 'message', 'status', 'workflow_id'}}
     tmp.write_text(json.dumps(summary, ensure_ascii=False), encoding='utf8')
     _replace(tmp, path)
 
@@ -290,10 +294,13 @@ def _handler(kind: str) -> Callable[[dict[str,Any],JobContext],Any]:
     if kind in {"workflow_resume", "optical_workflow"}:
         def optical_workflow(payload,ctx):
             from app.services.adaptive_optical_workflow import run_adaptive_optical_workflow
+            workflow_id = payload.get("workflow_id")
             def progress(event):
+                nonlocal workflow_id
                 ctx.check()
+                workflow_id = event.get("workflow_id") or workflow_id
                 ctx.update(event.get("progress"), str(event.get("stage") or "optical workflow"),
-                           str(event.get("message") or ""), result_preview=event)
+                           str(event.get("message") or ""), result_preview=event | {"workflow_id": workflow_id})
             if kind == "workflow_resume":
                 from app.api.routes import OpticalWorkflowRequest, _resume_optical_workflow
                 ctx.check()
@@ -348,13 +355,19 @@ def submit(kind: str,payload: dict[str,Any],title: str|None=None,parent_id:str|N
         raise ValueError('Legacy agent requests are retired. Prepare and confirm a plan in the NRV chat.')
     selection = payload.get("external_calculator")
     if kind == "optical_workflow" and selection is not None:
-        from app.services.kb_store import read_dataset_frames
-        from app.services.profile_optical_workflow import pin_external_selection
+        from app.services.profile_optical_workflow import (
+            ProfileCurves, candidate_error, pin_external_selection, prepare_candidates, read_external_experiment,
+        )
         selected = payload.get("dataset_id")
-        snapshot = next((frame for frame in read_dataset_frames(5000) if str(frame.get("id")) == str(selected)),
-                        None) if selected else None
+        snapshot = read_external_experiment(selected) if selected else None
         payload = {**payload, "external_calculator": pin_external_selection(selection), "fit_engine": "nrv_ai",
+                   "source_mode": payload.get("source_mode") or "auto",
                    "_external_experiment": {"id": selected, "dataset": snapshot} if selected else None}
+        backend = ProfileCurves(payload["external_calculator"], payload | {"energy_frame": payload.get("energy_frame", "lab")},
+                                None, [])
+        starts, exclusions = prepare_candidates(backend, payload)
+        if not starts:
+            raise ValueError(candidate_error(exclusions))
     if kind in {"optical_calculation", "optical_workflow"}:
         from app.services.optical_model import DEFAULT_FIT_ENGINE
         engine = payload.get("fit_engine") or ("nrv_ai" if parent_id else DEFAULT_FIT_ENGINE)

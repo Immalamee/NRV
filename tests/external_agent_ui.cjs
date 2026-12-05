@@ -28,7 +28,7 @@ async function main() {
     assert.equal(await solver.locator('option[value^="external:"]').count(), 0);
     const chart = page.locator('#opticalCrossChart');
 
-    async function run(id, zip, dataset) {
+    async function run(id, zip, dataset, fit = true) {
       await page.locator('#wsDataset').selectOption(dataset);
       const old = await page.evaluate(() => state.workflow?.workflow_id||null);
       const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#addCalculator').click()]);
@@ -37,7 +37,7 @@ async function main() {
       assert.equal(await page.locator('#wsDataset').inputValue(), dataset);
       const [request] = await Promise.all([
         page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/api/jobs') && r.postDataJSON().kind === 'optical_workflow'),
-        page.locator('#optical [onclick="runOMPWorkflow(true)"]').click(),
+        page.locator(`#optical [onclick="runOMPWorkflow(${fit})"]`).click(),
       ]);
       const payload = request.postDataJSON().payload;
       assert.equal(payload.external_calculator.calculator_id, id);
@@ -82,11 +82,11 @@ async function main() {
     assert.equal(await chart.locator('polyline').count(), 2);
     await page.screenshot({path: path.join(fixtures, 'external-numeric-fit.png')});
 
-    const named = await run('unseen_glass_catalog', 'unseen_glass_catalog.zip', numericExp);
+    const named = await run('unseen_glass_catalog', 'unseen_glass_catalog.zip', numericExp, false);
     await checkNativeInputs(named, 'material_id', ['baseline', 'final']);
     assert.equal(named.final_calculation.input.external_calculator.options.material_id, 'glass');
     assert.equal(named.final_calculation.external_analysis.fit_applied, false);
-    await page.locator('#opticalSummary').getByText(/не объявляет числовых параметров/).waitFor();
+    await page.locator('#calculatorReadiness').getByText(/no numerical fitting parameters/i).waitFor();
     await page.screenshot({path: path.join(fixtures, 'external-named-comparison.png')});
 
     const fresco = await run('fresco_elastic_explicit', 'fresco-agent-control.zip', frescoExp);
@@ -102,7 +102,7 @@ async function main() {
     await chart.getByText('σ/σᵣ', { exact: true }).waitFor();
     await page.screenshot({path: path.join(fixtures, 'external-fresco-fit.png')});
 
-    const coh = await run('coh3_neutron', 'legacy-coh-control.zip', cohExp);
+    const coh = await run('coh3_neutron', 'legacy-coh-control.zip', cohExp, false);
     assert.equal(coh.final_calculation.external_result.points.length, 180);
     assert.equal(coh.final_calculation.external_analysis.fit_applied, false);
     assert.ok(coh.final_calculation.external_analysis.available_comparison);

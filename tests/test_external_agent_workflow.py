@@ -181,3 +181,53 @@ def test_two_series_with_same_conditions_keep_different_ids_and_bindings(tmp_pat
     assert with_points["id"] != changed["id"]
     assert replay["duplicate"] and replay["record"]["id"] == changed["id"]
     assert external.bind_experiment(with_points)["revision"] != external.bind_experiment(changed)["revision"]
+
+
+def test_readiness_uses_the_same_prepared_starts_as_the_job(model, monkeypatch):
+    monkeypatch.setattr(external, "read_external_experiment", lambda ident: sample_experiment())
+    payload = IDENTITY | {"external_calculator": SELECTED, "candidate_limit": 8}
+    client = TestClient(app)
+    readiness = client.post("/api/optical/calculators/readiness", json=payload).json()
+    assert readiness["compare"] and readiness["fit"] and readiness["candidate_count"] == 2
+    result = workflow.run_adaptive_optical_workflow(**payload, auto_fit=False, save_state=False)
+    assert len(result["artifacts"]["global_omp"]["candidates"]) == readiness["candidate_count"]
+    versions = model[2]
+    profile = versions[REVISION]
+    profile.input["agent"]["targets"] = [{"z": 23, "a": 51}]
+    response = client.post("/api/jobs", json={"kind": "optical_workflow", "payload": payload | {"target":"O-16"}})
+    assert response.status_code == 400
+    assert "outside" in response.json()["detail"]
+
+
+def test_identical_candidates_leave_room_for_bounded_seeds(model):
+    profile = model[2][REVISION]
+    profile.input["agent"]["starts"][0]["options"]["strength"] = 3.00001
+    backend = external.ProfileCurves(SELECTED | {"profile_revision":REVISION},
+                                     IDENTITY | {"energy_frame":"lab"}, None, [])
+    starts, excluded = external.prepare_candidates(backend, IDENTITY | {"source_mode":"auto"})
+    assert len(starts) >= 2
+    assert any(row["source"] == "bounded search" for row in starts)
+    assert any("Identical native input" in item["reason"] for item in excluded)
+
+
+def test_lab_curve_converts_angle_cross_section_and_experimental_errors(model):
+    from dataclasses import replace
+    from math import asin, cos, degrees, radians, sin
+
+    profile = model[2][REVISION]
+    output = copy.deepcopy(profile.output)
+    output["angle"]["frame"] = "LAB"
+    output["value"]["frame"] = "LAB"
+    profile = replace(profile, output=output)
+    system = external.parse_system("p", "He-4")
+    lab = radians(30)
+    cm = lab + asin(sin(lab)/4)
+    jacobian = abs(1+cos(cm)/4)/(1+cos(cm)/2+1/16)**1.5
+    data = sample_experiment() | {"target":"He-4", "y_unit":"b/sr", "angle_frame":"lab", "value_frame":"lab",
+        "points":[{"angle_deg":30,"value":.020,"uncertainty":.001}, {"angle_deg":60,"value":.030,"uncertainty":.0015}]}
+    converted = external.Comparison.from_dataset(data, profile, system, 8)
+    assert converted.angles[0] == pytest.approx(degrees(cm))
+    assert converted.values[0] == pytest.approx(20*jacobian)
+    assert converted.errors[0] == pytest.approx(jacobian)
+    result = {"external_result":{"angle":output["angle"],"points":[{"angle":30,"value":20},{"angle":60,"value":30}]}}
+    np.testing.assert_allclose(converted.predict(result),converted.values)

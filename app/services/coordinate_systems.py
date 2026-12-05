@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from typing import Any
 
 from app.services.nuclear_utils import parse_nucleus
@@ -19,6 +20,11 @@ def normalize_reference_frame(value: Any, *, default: str = "unknown") -> str:
 
 
 def _mass_number(value: Any) -> float:
+    if isinstance(value, Mapping):
+        mass = value.get("a")
+        if type(mass) is int and mass > 0:
+            return float(mass)
+        value = value.get("normalized") or value.get("raw")
     nucleus = parse_nucleus(str(value or ""))
     if not nucleus or nucleus.a <= 0:
         raise ValueError(f"Could not determine mass number for {value!r}")
