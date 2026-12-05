@@ -329,6 +329,6 @@ DatasetFrame связывает измерение, физическую пос�
 
 [14] **Распады.** app/services/alpha_decay.py — calculate_alpha_decay, _wkb_for_q, _node_adjusted_v0; beta_decay.py — calculate_beta_decay, phase_space, ec_phase_space, recalculate_rates.
 
-[15] **Внешние коды.** app/services/executable_sandbox.py — run_module, _docker_command; optman.py; app/storage/modules/nrv-fresco-elastic/main.py и README_RU.md. Контракты запуска и границы изоляции.
+[15] **Внешние коды.** app/services/executable_sandbox.py — run_module; calculator_container.py; optman.py; app/builtin_modules/nrv-fresco-elastic/main.py и README_RU.md. Контракты запуска и границы изоляции.
 
 [16] **Имеющиеся проверки карты.** tests/test_chart_decay.py; tests/chart_ui.cjs; docs/nuclide-map-qa/REPORT.md. Отдельный проектный отчёт о проверках и локальных измерениях карты.

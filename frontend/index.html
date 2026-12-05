@@ -205,9 +205,8 @@
 <section class="page" id="modules">
 <div class="grid two">
 <article class="panel">
-<div class="panel-head"><h2 data-i18n="external_modules">External executable modules</h2><div class="toolbar tight"><button data-i18n="create_example" onclick="createExampleModule()">Create example</button><button data-i18n="refresh" onclick="loadModules()">Refresh</button></div></div>
-<div class="module-upload"><input accept=".zip,application/zip" id="moduleBundle" type="file"/><label class="check"><input id="replaceModule" type="checkbox"/><span data-i18n="replace_module">Replace existing</span></label><button class="accent" data-i18n="install_module" onclick="uploadModuleBundle()">Install ZIP module</button></div>
-<details><summary>Module requirements</summary><div class="notice"><span data-i18n="module_notice_before">Trusted scientific executables are discovered from </span><code>app/storage/modules/&lt;module&gt;/module.json</code><span data-i18n="module_notice_after">. Each run receives a separate input/output directory, no shell invocation, a time limit, and captured stdout/stderr. This is a bounded process contract, not a malware sandbox.</span></div></details>
+<div class="panel-head"><h2 data-i18n="external_modules">External executable modules</h2><div class="toolbar tight"><button data-i18n="create_example" onclick="createExampleModule()">Select example</button><button data-i18n="refresh" onclick="loadModules()">Refresh</button></div></div>
+<div class="notice" data-i18n="module_policy">Local trusted modules only. To import a calculator, use Add calculator in Elastic scattering.</div>
 <div class="selection-list" id="moduleList"></div>
 </article>
 <article class="panel">

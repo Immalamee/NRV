@@ -37,8 +37,6 @@ Desktop.ini
 !/app/storage/modules/
 /app/storage/modules/*
 !/app/storage/modules/.gitkeep
-!/app/storage/modules/echo-json-example/
-!/app/storage/modules/nrv-fresco-elastic/
 
 # Local copies of third-party resources and generated deliverables.
 /nrv_opticmod/bin/*.exe

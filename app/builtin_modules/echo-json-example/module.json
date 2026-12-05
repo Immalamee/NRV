@@ -3,7 +3,8 @@
   "name": "Echo JSON example",
   "version": "1.0",
   "description": "Reference contract for a trusted external calculation module.",
-  "executable": "run.bat",
+  "runtime": "python",
+  "entrypoint": "module.py",
   "args": [
     "{input}",
     "{output}"

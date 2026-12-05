@@ -124,6 +124,8 @@ class ChartTests(unittest.TestCase):
  def test_reference_chart_unknowns(self):
   chart=nuclide_chart(nrv1_display=True)['items']
   reference=d.nrv1_map()[0]
+  if reference is None:
+   self.skipTest('Original NRV1 palette fixture is not distributed with the repository')
   self.assertEqual(len(chart),len(reference))
   self.assertEqual({x['compact'] for x in chart if x['decay_segments']==[dict(category='unknown',weight=100)]},
                    {'248Bk','159Re','164Ir'})
