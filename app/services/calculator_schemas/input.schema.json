@@ -37,6 +37,9 @@
               },
               "options": {
                 "type": "object"
+              },
+              "when": {
+                "$ref": "#/$defs/agentScope"
               }
             }
           }
@@ -64,6 +67,10 @@
                 "type": "number"
               },
               "step": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "initial_span": {
                 "type": "number",
                 "exclusiveMinimum": 0
               }
@@ -119,6 +126,98 @@
         "energy_lab_max_mev": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "fixed": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": [
+              "number",
+              "string",
+              "boolean"
+            ]
+          }
+        },
+        "sources": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/$defs/agentSource"
+            }
+          }
+        },
+        "discrete": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "uniqueItems": true,
+            "items": {
+              "type": [
+                "number",
+                "string",
+                "boolean"
+              ]
+            }
+          }
+        },
+        "constraints": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "properties": {
+              "left": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "op": {
+                "enum": [
+                  "lt",
+                  "le",
+                  "eq",
+                  "ne",
+                  "ge",
+                  "gt"
+                ]
+              },
+              "right": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "left",
+              "op",
+              "right"
+            ]
+          }
+        },
+        "applicability": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/agentScope"
+          }
         }
       }
     },
@@ -372,15 +471,19 @@
           "anyOf": [
             {
               "enum": [
-                "projectile.z",
+                "angles_cm_deg.start",
+                "angles_cm_deg.step",
+                "angles_cm_deg.stop",
+                "energy_cm_mev",
+                "energy_lab_mev",
+                "energy_per_nucleon_mev",
                 "projectile.a",
                 "projectile.kind",
-                "target.z",
+                "projectile.n",
+                "projectile.z",
                 "target.a",
-                "energy_lab_mev",
-                "angles_cm_deg.start",
-                "angles_cm_deg.stop",
-                "angles_cm_deg.step"
+                "target.n",
+                "target.z"
               ]
             },
             {
@@ -408,6 +511,14 @@
               "boolean"
             ]
           }
+        },
+        "precision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "package_file": {
+          "const": true
         }
       },
       "required": [
@@ -471,6 +582,11 @@
         },
         "max": {
           "type": "number"
+        },
+        "precision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
         }
       },
       "required": [
@@ -552,6 +668,121 @@
           "additionalProperties": {
             "$ref": "#/$defs/jsonValue"
           }
+        }
+      ]
+    },
+    "agentScope": {
+      "type": "object",
+      "properties": {
+        "projectile": {
+          "enum": [
+            "n",
+            "p",
+            "d",
+            "t",
+            "he3",
+            "alpha",
+            "ion"
+          ]
+        },
+        "target": {
+          "type": "object",
+          "required": [
+            "z",
+            "a"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "z": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 118
+            },
+            "a": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "energy_lab_mev": {
+          "type": "number"
+        },
+        "energy_lab_min_mev": {
+          "type": "number"
+        },
+        "energy_lab_max_mev": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "agentSource": {
+      "type": "object",
+      "properties": {
+        "when": {
+          "$ref": "#/$defs/agentScope"
+        },
+        "value": {
+          "type": [
+            "number",
+            "string",
+            "boolean"
+          ]
+        },
+        "request": {
+          "enum": [
+            "energy_lab_mev",
+            "energy_cm_mev",
+            "energy_per_nucleon_mev",
+            "projectile.kind",
+            "projectile.z",
+            "projectile.a",
+            "projectile.n",
+            "target.z",
+            "target.a",
+            "target.n"
+          ]
+        },
+        "example": {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pointer": {
+              "type": "string",
+              "pattern": "^/"
+            },
+            "portable": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "file",
+            "pointer",
+            "portable"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "value"
+          ]
+        },
+        {
+          "required": [
+            "request"
+          ]
+        },
+        {
+          "required": [
+            "example"
+          ]
         }
       ]
     }

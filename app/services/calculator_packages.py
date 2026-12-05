@@ -16,9 +16,10 @@ from zipfile import BadZipFile, ZipFile, ZipInfo
 
 from app.config import STORAGE_ROOT
 from app.services.calculator_adapter import (
-    CalculatorError, CalculatorRegistry, PROFILE_ID, Profile, _check_pair, _descriptor,
+    CalculatorError, CalculatorRegistry, PROFILE_ID, Profile, _check_agent, _check_pair, _descriptor,
     _read_json, _safe_native_path,
 )
+from app.services.calculator_profile_sources import read_examples, validate_scope
 from app.services.calculator_container import ContainerRunner
 
 PACKAGES_ROOT = STORAGE_ROOT / "calculator_packages"
@@ -137,7 +138,7 @@ def _string_list(package: dict, key: str) -> list[str]:
     return values
 
 
-def _validate(root: Path, manifest_file: Path, runner: ContainerRunner) -> tuple[dict, str, str]:
+def _validate(root: Path, manifest_file: Path, runner: ContainerRunner, digest: str) -> tuple[dict, str, str, str]:
     if manifest_file.stat().st_size > MAX_DESCRIPTION_BYTES:
         raise CalculatorError("package.json exceeds the metadata size limit")
     manifest = _read_json(manifest_file)
@@ -150,6 +151,30 @@ def _validate(root: Path, manifest_file: Path, runner: ContainerRunner) -> tuple
         raise CalculatorError("A calculator descriptor exceeds the metadata size limit")
     inp, out = _descriptor(inp_path, "input"), _descriptor(out_path, "output")
     _check_pair(inp, out)
+    content_digest = digest
+    compatibility_path = Path(__file__).with_name("calculator_compatibility") / f"{content_digest}.json"
+    compatibility = None
+    if compatibility_path.is_file():
+        compatibility = _read_json(compatibility_path)
+        validate_scope(compatibility["scope"])
+        validate_scope(compatibility.get("fixed_model_domain", {}))
+        _check_agent(inp, compatibility["agent"])
+        digest = hashlib.sha256((digest + json.dumps(compatibility, sort_keys=True)).encode()).hexdigest()
+    agent = compatibility["agent"] if compatibility else inp.get("agent", {})
+    allowed_files = []
+    for binding in inp["input"]["bindings"].values():
+        if binding.get("package_file"):
+            key = binding["source"][8:]
+            spec = inp["options"][key]
+            values = list(spec.get("choices", [])) + list(agent.get("discrete", {}).get(key, []))
+            if "default" in spec:
+                values.append(spec["default"])
+            if key in agent.get("fixed", {}):
+                values.append(agent["fixed"][key])
+            values.extend(start["options"][key] for start in agent.get("starts", []) if key in start["options"])
+            values.extend(rule["value"] for rule in agent.get("sources", {}).get(key, []) if "value" in rule)
+            allowed_files.append((key, values))
+    examples = read_examples(agent, inp["options"], manifest_root, allowed_files)
     programs = manifest.get("programs")
     if not isinstance(programs, dict) or "linux" not in programs:
         raise CalculatorError("This worker needs a Linux version of the calculator")
@@ -171,9 +196,10 @@ def _validate(root: Path, manifest_file: Path, runner: ContainerRunner) -> tuple
     info = {
         "input": inp_path.relative_to(root).as_posix(), "output": out_path.relative_to(root).as_posix(),
         "program": executable.relative_to(root).as_posix(), "architecture": runner.architecture,
-        "python_packages": requirements,
+        "python_packages": requirements, "resource_root": manifest_root.relative_to(root).as_posix(),
+        "examples": examples, "compatibility": compatibility, "content_digest": content_digest,
     }
-    return info, inp["id"], inp["label"]
+    return info, inp["id"], inp["label"], digest
 
 
 def _connect(root: Path) -> sqlite3.Connection:
@@ -205,7 +231,9 @@ def installed_profiles(identifier: str | None = None, revision: str | None = Non
                                 _descriptor(directory / info["output"], "output"),
                                 directory / info["program"], TIMEOUT, package_root=directory,
                                 revision=digest, architecture=info["architecture"],
-                                python_packages=tuple(info["python_packages"])))
+                                python_packages=tuple(info["python_packages"]),
+                                resource_root=directory / info.get("resource_root", str(Path(info["input"]).parent)),
+                                examples=info.get("examples"), compatibility=info.get("compatibility")))
     return profiles
 
 
@@ -216,11 +244,12 @@ def _publish(source: Path, info: dict, identifier: str, digest: str, approval: s
     destination = root / "content" / digest
     with closing(_connect(root)) as connection, connection:
         connection.execute("BEGIN IMMEDIATE")
-        row = connection.execute("SELECT revision FROM packages WHERE id=? AND active=1", (identifier,)).fetchone()
+        row = connection.execute("SELECT revision, metadata FROM packages WHERE id=? AND active=1", (identifier,)).fetchone()
         current = row[0] if row else None
         if current == digest:
             return {"status": "already_added"}
-        if current and (identifier, current, digest) not in approval:
+        same_content = row and info.get("compatibility") and json.loads(row[1]).get("content_digest", current) == info["content_digest"]
+        if current and not same_content and (identifier, current, digest) not in approval:
             return {"status": "conflict", "reason": "A different package with this ID is already installed",
                     "approval": f"{identifier}:{current}:{digest}"}
         if not destination.exists():
@@ -248,9 +277,12 @@ def _one(archive: ZipFile, entries: dict[str, ZipInfo], name: str, runner: Conta
             source = Path(staging) / "package"
             source.mkdir()
             digest = _extract(archive, entries, source)
-            info, identifier, label = _validate(source, source / manifests[0], runner)
-            result.update(id=identifier, label=label)
-            return result | _publish(source, info, identifier, digest, approvals, server_ids)
+            info, identifier, label, revision = _validate(source, source / manifests[0], runner, digest)
+            descriptor = _descriptor(source / info["input"], "input")
+            readiness = Profile(descriptor, {}, source / info["program"], TIMEOUT,
+                                compatibility=info["compatibility"]).public()["readiness"]
+            result.update(id=identifier, label=label, readiness=readiness)
+            return result | _publish(source, info, identifier, revision, approvals, server_ids)
     except (ValueError, OSError, BadZipFile, NotImplementedError, RuntimeError, sqlite3.Error) as exc:
         return result | {"status": "rejected", "reason": str(exc)}
 

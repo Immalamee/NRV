@@ -35,6 +35,7 @@ async function main() {
     await calculate.click();
     await page.locator('#opticalSummary').getByText(/Missing required option/).waitFor();
     assert.equal(await chart.locator('polyline').count(), 0);
+    await page.locator('#calculatorFields details > summary').click();
     for (const [name, value] of Object.entries(options)) {
       await page.locator('#calculator-option-' + name).fill(value);
     }

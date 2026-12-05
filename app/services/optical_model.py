@@ -1316,28 +1316,33 @@ def _scale_alignment_audit(experimental: np.ndarray | None, predicted: np.ndarra
     }
 
 
-def _calculate_external_elastic(inp: OpticalModelInput, selection: CalculatorSelection,
-                                cancel: Callable[[], bool] | None, profile=None) -> dict[str, Any]:
-    from app.services.calculator_adapter import CalculatorRegistry, CalculatorRequest, LIGHT_PROJECTILES, _run, prepare_input
+def _external_calculator_request(inp, selection, profile, system=None):
+    from app.services.calculator_adapter import CalculatorRequest, LIGHT_PROJECTILES
 
-    if inp.fit:
-        raise ValueError("This calculator supports forward elastic scattering only")
-    system = parse_system(inp.projectile, inp.target)
+    system = system or parse_system(inp.projectile, inp.target)
     projectile_za = (system["zp"], system["ap"])
-    if profile is None:
-        profile = CalculatorRegistry().get(selection.calculator_id, selection.profile_revision)
     supported = profile.input["capabilities"]["projectiles"]
     kind = next((name for name, za in LIGHT_PROJECTILES.items() if za == projectile_za), "ion")
     if kind not in supported and "ion" in supported and projectile_za[0] > 0:
         kind = "ion"
-    request = CalculatorRequest.model_validate({
+    return CalculatorRequest.model_validate({
         **selection.model_dump(exclude_none=True),
         "reaction": "elastic_scattering",
         "projectile": {"kind": kind, "z": projectile_za[0], "a": projectile_za[1]},
         "target": {"z": system["zt"], "a": system["at"]},
         "energy_lab_mev": _energy_frames(inp.energy_mev, inp.energy_frame, system)["energy_lab_mev"],
     })
-    actual, native_input = prepare_input(profile, request)
+
+
+def _calculate_external_elastic(inp: OpticalModelInput, selection: CalculatorSelection,
+                                cancel: Callable[[], bool] | None, profile=None, *, prepared=None) -> dict[str, Any]:
+    from app.services.calculator_adapter import CalculatorRegistry, _run, prepare_input
+
+    if inp.fit:
+        raise ValueError("This calculator supports forward elastic scattering only")
+    if profile is None:
+        profile = CalculatorRegistry().get(selection.calculator_id, selection.profile_revision)
+    actual, native_input = prepared or prepare_input(profile, _external_calculator_request(inp, selection, profile))
     result = _run(profile, actual, native_input, cancel)
     angle, value = result["angle"], result["value"]
     return {

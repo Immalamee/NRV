@@ -348,8 +348,13 @@ def submit(kind: str,payload: dict[str,Any],title: str|None=None,parent_id:str|N
         raise ValueError('Legacy agent requests are retired. Prepare and confirm a plan in the NRV chat.')
     selection = payload.get("external_calculator")
     if kind == "optical_workflow" and selection is not None:
+        from app.services.kb_store import read_dataset_frames
         from app.services.profile_optical_workflow import pin_external_selection
-        payload = {**payload, "external_calculator": pin_external_selection(selection), "fit_engine": "nrv_ai"}
+        selected = payload.get("dataset_id")
+        snapshot = next((frame for frame in read_dataset_frames(5000) if str(frame.get("id")) == str(selected)),
+                        None) if selected else None
+        payload = {**payload, "external_calculator": pin_external_selection(selection), "fit_engine": "nrv_ai",
+                   "_external_experiment": {"id": selected, "dataset": snapshot} if selected else None}
     if kind in {"optical_calculation", "optical_workflow"}:
         from app.services.optical_model import DEFAULT_FIT_ENGINE
         engine = payload.get("fit_engine") or ("nrv_ai" if parent_id else DEFAULT_FIT_ENGINE)

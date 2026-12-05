@@ -38,8 +38,8 @@ def descriptions(tmp_path):
 def model(tmp_path, monkeypatch):
     inp, out = descriptions(tmp_path)
     adapter._check_pair(inp, out)
-    profile = SimpleNamespace(input=inp, output=out, revision=REVISION, fingerprint=lambda: REVISION)
-    newer = SimpleNamespace(input=inp, output=out, revision=OTHER_REVISION, fingerprint=lambda: OTHER_REVISION)
+    profile = adapter.Profile(inp, out, tmp_path / "fake", 2, revision=REVISION)
+    newer = adapter.Profile(inp, out, tmp_path / "fake", 2, revision=OTHER_REVISION)
     versions = {REVISION: profile, OTHER_REVISION: newer, None: profile}
 
     def get(identifier, revision=None):
@@ -58,7 +58,7 @@ def model(tmp_path, monkeypatch):
     monkeypatch.setattr(workflow, "calculate_elastic_scattering", native)
     captured = []
 
-    def calculate(request, selection, cancel, current):
+    def calculate(request, selection, cancel, current, *, prepared=None):
         assert current.revision == selection.profile_revision
         assert request.energy_mev == 8
         captured.append((current.revision, copy.deepcopy(selection.options)))
@@ -165,3 +165,19 @@ def test_comparison_respects_angle_frame_and_units(model):
     dataset["angle_frame"] = "unknown"
     with pytest.raises(ValueError, match="reference frame"):
         external.Comparison.from_dataset(dataset, profile, system, 8)
+
+
+def test_two_series_with_same_conditions_keep_different_ids_and_bindings(tmp_path, monkeypatch):
+    from app.services import kb_store
+
+    monkeypatch.setitem(kb_store.PATHS, "datasets", tmp_path / "series.jsonl")
+    first = sample_experiment()
+    first.pop("id")
+    second = copy.deepcopy(first)
+    second["points"][0]["value"] += 1
+    with_points = kb_store.append_dataset_frame(first)["record"]
+    changed = kb_store.append_dataset_frame(second)["record"]
+    replay = kb_store.append_dataset_frame(second)
+    assert with_points["id"] != changed["id"]
+    assert replay["duplicate"] and replay["record"]["id"] == changed["id"]
+    assert external.bind_experiment(with_points)["revision"] != external.bind_experiment(changed)["revision"]

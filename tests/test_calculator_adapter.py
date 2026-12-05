@@ -125,6 +125,34 @@ def test_reconfigure_and_run_in_parallel(registration):
     assert source_hash() == before
 
 
+def test_native_rounding_rechecks_option_constraints(registration):
+    def edit(inp, _):
+        inp["options"]["radius"]["unit"] = "MeV"
+        inp["input"]["bindings"]["radius"].update(unit="MeV", precision=1)
+        inp["agent"] = {
+            "mode": "fixed", "fixed": {"depth": 3},
+            "constraints": [{"left": "radius", "op": "lt", "right": 1.28}],
+        }
+
+    profile = registration(edit=edit).get(REQUEST["calculator_id"])
+    request = adapter.CalculatorRequest.model_validate(REQUEST | {"options": {"radius": 1.26}})
+    with pytest.raises(adapter.CalculatorError, match="radius: constraint"):
+        adapter.prepare_input(profile, request)
+    _, native = adapter.prepare_input(profile, request.model_copy(update={"options": {"radius": 1.24}}))
+    assert json.loads(native)["potential"] == [3, 1.2, True]
+
+
+def test_native_integer_conversion_with_rounding(registration):
+    def edit(inp, _):
+        inp["options"]["depth"]["unit"] = "eV"
+        inp["input"]["bindings"]["depth"].update(unit="keV", precision=2)
+
+    profile = registration(edit=edit).get(REQUEST["calculator_id"])
+    request = adapter.CalculatorRequest.model_validate(REQUEST | {"options": {"depth": 3000}})
+    _, native = adapter.prepare_input(profile, request)
+    assert json.loads(native)["potential"][0] == 3
+
+
 @pytest.mark.parametrize(("mode", "error"), [
     ("timeout", "timed out"), ("exit", "code 4"), ("missing", "Missing calculator output file"),
     ("partial", "row count"), ("invalid", "output row 2"),

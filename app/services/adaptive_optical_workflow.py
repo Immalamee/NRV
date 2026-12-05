@@ -19,7 +19,7 @@ from app.services.fit_protocol import (
     propose_diagnostic_seed,
 )
 from app.services.global_omp import evaluate_global_omp, list_global_omp_candidates
-from app.services.profile_optical_workflow import pin_external_selection, run_profile_stages
+from app.services.profile_optical_workflow import Comparison, ProfileCurves, bind_experiment, pin_external_selection, run_profile_stages
 from app.services.integration_defaults import recommended_integration_parameters
 from app.services.kb_store import read_dataset_frames
 from app.services.localization import bilingual, normalize_locale, tr
@@ -436,7 +436,7 @@ def _state_inputs(**kwargs: Any) -> dict[str, Any]:
     excluded = {
         "workflow_id", "resume", "interventions", "resume_from_stage",
         "save_state", "trace_level", "progress_callback", "cancel_callback",
-        "emit", "check_cancelled", "confirmed", "_native_measurement",
+        "emit", "check_cancelled", "confirmed", "_native_measurement", "_external_experiment",
     }
     # ``locals()`` also contains the nested progress/cancellation helpers.
     # Persist only plain workflow inputs; callbacks and any other callables
@@ -557,6 +557,7 @@ def run_adaptive_optical_workflow(
     cancel_callback: Any | None = None,
     confirmed: ConfirmedOpticalInputs | None = None,
     _native_measurement=None,
+    _external_experiment=None,
 ) -> dict[str, Any]:
     if solver_mode == "external" and external_calculator is None and not workflow_id:
         raise ValueError("An external solver selection is required")
@@ -590,6 +591,10 @@ def run_adaptive_optical_workflow(
         previous_solver = state["inputs"].get("solver_mode") or "numerov"
         changes = dict(interventions or {})
         saved_external = state["inputs"].get("external_calculator")
+        if saved_external and not (set(changes) & {"dataset_id"}):
+            persisted = (state.get("artifacts", {}).get("experiment") or {}).get("dataset")
+            if persisted is not None:
+                _external_experiment = {"id": state["inputs"].get("dataset_id"), "dataset": persisted}
         if saved_external:
             pin_external_selection(saved_external)
             if set(changes) & {"external_calculator", "solver_mode", "fit_engine", "native_binary_sha256"}:
@@ -715,10 +720,26 @@ def run_adaptive_optical_workflow(
         else:
             ranking_energy = _energy_frames(energy_mev, energy_frame, parse_system(projectile, target))["energy_lab_mev"] if external else energy_mev
             dataset, ranked = _rank_datasets(projectile, target, ranking_energy, dataset_id)
-            if external and dataset_id and (not dataset or str(dataset.get("id")) != str(dataset_id)):
-                dataset = next((frame for frame in read_dataset_frames(5000) if str(frame.get("id")) == str(dataset_id)), None)
+            if external:
+                if _external_experiment and _external_experiment["id"] == dataset_id:
+                    dataset = _external_experiment["dataset"]
+                elif dataset_id and (not dataset or str(dataset.get("id")) != str(dataset_id)):
+                    dataset = next((frame for frame in read_dataset_frames(5000) if str(frame.get("id")) == str(dataset_id)), None)
+                elif not dataset_id and ranked:
+                    backend = ProfileCurves(external, inputs, cancel_callback, [])
+                    dataset = None
+                    for row in ranked:
+                        try:
+                            Comparison.from_dataset(row["dataset"], backend.profile, backend.system, backend.lab_energy)
+                        except (ValueError, KeyError, TypeError):
+                            continue
+                        dataset = row["dataset"]
+                        break
         event = _tool_event("dataset_catalog.rank", started, inputs={"projectile": projectile, "target": target, "energy_mev": energy_mev, "requested_dataset_id": dataset_id}, output=ranked)
         artifact = {"dataset": dataset, "ranked_datasets": ranked}
+        if external:
+            artifact["binding"] = bind_experiment(dataset) | {"requested_id": dataset_id}
+            state["experiment_binding"] = artifact["binding"]
         artifacts["experiment"] = artifact
         state["dataset"] = dataset
         state["dataset_candidates"] = ranked
@@ -1416,6 +1437,8 @@ def _finish_optical_workflow(state, save_state, emit):
     accepted_fit = ((artifacts.get("fit") or {}).get("accepted"))
     final_calculation = (artifacts.get("fit") or {}).get("final_calculation") or (accepted_fit or {}).get("calculation") or winner.get("calculation")
     final_parameters = (accepted_fit or {}).get("fitted_parameters") or winner.get("parameters")
+    if final_calculation and final_calculation.get("external_result"):
+        final_parameters = {"external_calculator": final_calculation["input"]["external_calculator"]}
     final_selection = (accepted_fit or {}).get("omp_selection") or winner.get("omp_selection") or {}
     if final_calculation is not None:
         final_calculation = dict(final_calculation)
@@ -1438,7 +1461,8 @@ def _finish_optical_workflow(state, save_state, emit):
                 "parameters_fixed_at_bounds": accepted_fit.get("parameters_fixed_at_bounds") or [],
             }
     final_choice = {
-        "candidate_id": (accepted_fit or {}).get("candidate_id") or winner.get("candidate_id"),
+        "candidate_id": ((final_calculation or {}).get("external_analysis") or {}).get("selected_candidate_id")
+                          or (accepted_fit or {}).get("candidate_id") or winner.get("candidate_id"),
         "name": final_selection.get("name"),
         "source": final_selection.get("source"),
         "reference": final_selection.get("reference"),

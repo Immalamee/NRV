@@ -22,6 +22,10 @@ from jsonschema import Draft202012Validator
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.config import STORAGE_ROOT
+from app.services.calculator_profile_sources import (
+    ENERGY_KEYS, applies, check_effective_options, enforce_options, lookup, option_sources, package_path,
+    read_examples, request_context, validate_scope,
+)
 from app.services.executable_sandbox import RUNS_ROOT
 from app.services.process_lifecycle import owned_calculation
 
@@ -112,8 +116,23 @@ class Profile:
     architecture: str | None = None
     python_packages: tuple[str, ...] = ()
 
+    resource_root: Path | None = None
+    examples: dict | None = None
+    compatibility: dict | None = None
+
+    def effective_agent(self, context) -> dict:
+        if self.compatibility and applies(self.compatibility["scope"], context):
+            return self.compatibility["agent"]
+        return self.input.get("agent") or {}
+
     def public(self) -> dict:
-        return {key: self.input[key] for key in ("id", "label", "capabilities", "options", "agent") if key in self.input}
+        data = {key: self.input[key] for key in ("id", "label", "capabilities", "options", "agent") if key in self.input}
+        agent = self.input.get("agent") or (self.compatibility or {}).get("agent") or {}
+        needed = {key for key, spec in self.input["options"].items() if spec["required"]}
+        data["readiness"] = {"mode": agent.get("mode", "manual"), "automatic": bool(agent) or not needed,
+                             "numeric_fit": bool(agent.get("vary")), "required_options": sorted(needed),
+                             "scope": (self.compatibility or {}).get("scope")}
+        return data
 
     def fingerprint(self) -> str:
         if self.revision:
@@ -215,7 +234,7 @@ def _safe_native_path(name: str) -> None:
 
 
 def _source_unit(source: str, options: dict) -> str | None:
-    if source == "energy_lab_mev":
+    if source in ENERGY_KEYS:
         return "MeV"
     if source.startswith("angles_cm_deg."):
         return "deg"
@@ -236,45 +255,80 @@ PHYSICAL_OPTION_FIELDS = {
 }
 
 
-def _check_agent(profile: dict) -> None:
-    agent = profile.get("agent")
+def _check_agent(profile: dict, agent=None) -> None:
+    agent = agent if agent is not None else profile.get("agent")
     if agent is None:
         return
     specs = profile["options"]
     used = {binding["source"][8:] for binding in profile["input"]["bindings"].values()
             if binding["source"].startswith("options.")}
     starts, vary, mapping = agent.get("starts", []), agent.get("vary", {}), agent.get("physical", {})
-    if agent["mode"] == "named" and not starts:
-        raise CalculatorError("agent.starts is required for named potential sets")
+    fixed, sources, discrete = (agent.get(field, {}) for field in ("fixed", "sources", "discrete"))
+    declared = set(fixed) | set(sources) | set(discrete) | set(vary) | set(mapping)
+    if unknown := declared - used:
+        raise CalculatorError(f"Undeclared or unbound agent options: {', '.join(sorted(unknown))}")
+    if set(fixed) & (set(vary) | set(discrete) | set(mapping)) or set(discrete) & set(vary):
+        raise CalculatorError("Fixed, discrete and continuous option modes must be consistent")
+    if agent["mode"] == "named" and not starts and not discrete:
+        raise CalculatorError("Named potential mode requires agent.starts or agent.discrete")
     if agent["mode"] != "parameters" and (vary or mapping):
         raise CalculatorError("agent.vary and agent.physical require parameters mode")
-    if agent["mode"] == "fixed" and len(starts) > 1:
-        raise CalculatorError("Fixed potential mode allows at most one start")
+    if agent["mode"] == "fixed" and (len(starts) > 1 or discrete):
+        raise CalculatorError("Fixed potential mode allows at most one start and no discrete options")
     if len({item["id"] for item in starts}) != len(starts):
         raise CalculatorError("Duplicate agent start ID")
-    needed = {key for key, spec in specs.items() if spec["required"]}
-    if not starts and needed:
-        raise CalculatorError("Agent profiles with required options need a complete agent.starts entry")
-    for start in starts:
+    for scope in [*agent.get("applicability", []), *(item["when"] for item in starts if "when" in item)]:
+        validate_scope(scope)
+    for name, value in fixed.items():
+        _check_option(name, specs[name], value)
+    for name, values in discrete.items():
+        for value in values:
+            _check_option(name, specs[name], value)
+    for name, rules in sources.items():
+        for rule in rules:
+            if "when" in rule:
+                validate_scope(rule["when"])
+            if "value" in rule:
+                _check_option(name, specs[name], rule["value"])
+            if "request" in rule:
+                source = rule["request"]
+                valid = {"string"} if source.endswith(".kind") else {"number"} if source in ENERGY_KEYS else {"integer","number"}
+                if specs[name]["type"] not in valid:
+                    raise CalculatorError(f"agent.sources.{name}: incompatible request field {source}")
+    needed = {key for key, spec in specs.items() if spec["required"]} - fixed.keys() - sources.keys() - discrete.keys()
+    for start in starts or [{"id":"default", "options":{}}]:
         values = start["options"]
-        if values.keys() - specs.keys() or needed - values.keys():
-            raise CalculatorError(f"agent.starts.{start['id']}: missing required options or unknown option")
+        if extra := values.keys() - specs.keys():
+            raise CalculatorError(f"agent.starts.{start['id']}: unknown options {', '.join(sorted(extra))}")
+        if missing := needed - values.keys():
+            raise CalculatorError(f"agent.starts.{start['id']}: missing required options {', '.join(sorted(missing))}")
         for key, value in values.items():
             _check_option(key, specs[key], value)
+            if key in fixed and fixed[key] != value:
+                raise CalculatorError(f"agent.starts.{start['id']}: {key} overrides a fixed option")
     for key, rule in vary.items():
-        spec = specs.get(key, {})
-        if key not in used or "unit" not in spec or spec.get("type") != "number" or "choices" in spec:
+        spec = specs[key]
+        if "unit" not in spec or spec["type"] != "number" or "choices" in spec:
             raise CalculatorError(f"agent.vary.{key}: expected a bound numerical option with a unit and no choices")
         lower, upper, step = rule["min"], rule["max"], rule["step"]
         if not (spec.get("min", -math.inf) <= lower < upper <= spec.get("max", math.inf) and step <= upper - lower):
             raise CalculatorError(f"agent.vary.{key}: invalid bounds or probe step")
-        for start in starts or [{"options": {}}]:
-            if not lower <= start["options"].get(key, spec.get("default")) <= upper:
+        seed_values = [start["options"][key] for start in starts if key in start["options"]]
+        seed_values.extend(rule["value"] for rule in sources.get(key, []) if "value" in rule)
+        if "default" in spec:
+            seed_values.append(spec["default"])
+        for value in seed_values:
+            if not lower <= value <= upper:
                 raise CalculatorError(f"agent.vary.{key}: starting value is outside fit bounds")
     for key, physical in mapping.items():
-        spec = specs.get(key, {})
-        if key not in used or spec.get("type") != "number" or spec.get("unit") != PHYSICAL_OPTION_FIELDS[physical][1]:
+        spec = specs[key]
+        if spec["type"] != "number" or spec.get("unit") != PHYSICAL_OPTION_FIELDS[physical][1]:
             raise CalculatorError(f"agent.physical.{key}: incompatible type or unit")
+    for condition in agent.get("constraints", []):
+        lhs, rhs = condition["left"], condition["right"]
+        fields = (lhs, rhs) if isinstance(rhs, str) else (lhs,)
+        if any(name not in specs or specs[name]["type"] not in {"number", "integer"} for name in fields):
+            raise CalculatorError(f"agent.constraints.{lhs}: expected declared numerical options")
     for target in agent.get("targets", []):
         Nuclide.model_validate(target)
     if agent.get("energy_lab_min_mev", 0) > agent.get("energy_lab_max_mev", math.inf):
@@ -289,6 +343,8 @@ def _check_pair(inp: dict, out: dict) -> None:
         if "min" in option or "max" in option:
             if option["type"] not in ("integer", "number") or option.get("min", -math.inf) > option.get("max", math.inf):
                 raise CalculatorError(f"options.{name}: invalid numeric range")
+        if "precision" in option and option["type"] not in {"number", "integer"}:
+            raise CalculatorError(f"options.{name}: precision requires a numerical option")
         for value in option.get("choices", []):
             _check_option(name, option, value, check_choices=False)
         if "default" in option:
@@ -301,6 +357,13 @@ def _check_pair(inp: dict, out: dict) -> None:
             raise CalculatorError(f"{field}: undeclared source {source}")
         if source.startswith("angles_cm_deg.") and not requested_grid:
             raise CalculatorError(f"{field}: calculator-defined grid cannot use {source}")
+        if binding.get("package_file") and (
+                not source.startswith("options.") or options[source[8:]]["type"] != "string"
+                or any(k in binding for k in ("map","unit","precision"))):
+            raise CalculatorError(f"{field}: a package file must bind a string option")
+        if "precision" in binding and _source_unit(source, options) is None and (
+                source == "projectile.kind" or source.startswith("options.") and options[source[8:]]["type"] not in {"integer","number"}):
+            raise CalculatorError(f"{field}: precision requires a numerical source")
         if "unit" in binding:
             base = _source_unit(source, options)
             if base not in UNITS or UNITS[base][0] != UNITS[binding["unit"]][0]:
@@ -362,7 +425,9 @@ class CalculatorRegistry:
             executable_id = inp["launch"]["executable_id"]
             if executable_id not in executables:
                 raise CalculatorError(f"{identifier}: unregistered executable ID {executable_id}")
-            self.profiles[identifier] = Profile(inp, out, executables[executable_id], files.timeout_seconds)
+            examples = read_examples(inp.get("agent", {}), inp["options"], (path.parent / files.input).parent)
+            self.profiles[identifier] = Profile(inp, out, executables[executable_id], files.timeout_seconds,
+                                                resource_root=(path.parent / files.input).parent, examples=examples)
 
     def get(self, identifier: str, revision: str | None = None) -> Profile:
         if revision is not None:
@@ -370,9 +435,12 @@ class CalculatorRegistry:
             if current and (current.revision == revision or not current.revision and current.fingerprint() == revision):
                 return current
             from app.services.calculator_packages import installed_profiles
-            candidates = installed_profiles(identifier, revision)
-            if not candidates:
-                raise CalculatorError(f"Unknown installed revision for {identifier}")
+            try:
+                candidates = installed_profiles(identifier, revision)
+            except CalculatorError as exc:
+                raise CalculatorError(f"Unavailable installed revision {revision} for {identifier}: {exc}") from exc
+            if not candidates or not candidates[0].executable.is_file():
+                raise CalculatorError(f"Unavailable installed revision {revision} for {identifier}")
             return candidates[0]
         try:
             return self.profiles[identifier]
@@ -388,7 +456,12 @@ class CalculatorRegistry:
 
 def prepare_input(profile: Profile, request: CalculatorRequest) -> tuple[dict, str]:
     inp = profile.input
-    agent = inp.get("agent", {})
+    context = request_context(request)
+    agent = profile.effective_agent(context)
+    if agent.get("applicability") and not any(applies(scope, context) for scope in agent["applicability"]):
+        raise CalculatorError("Reaction is outside the calculator profile domain")
+    if profile.compatibility and not applies(profile.compatibility.get("fixed_model_domain"), context):
+        raise CalculatorError("Reaction is outside the domain of the fixed model constants in this package")
     if agent.get("targets") and request.target.model_dump() not in agent["targets"]:
         raise CalculatorError("Target is outside the calculator profile domain")
     if not agent.get("energy_lab_min_mev", 0) <= request.energy_lab_mev <= agent.get("energy_lab_max_mev", math.inf):
@@ -403,19 +476,20 @@ def prepare_input(profile: Profile, request: CalculatorRequest) -> tuple[dict, s
     if unknown:
         raise CalculatorError(f"Unknown options: {', '.join(sorted(unknown))}")
     actual = request.model_dump(exclude_none=True)
-    actual["options"] = {}
-    for name, option in options.items():
-        if name not in request.options and option["required"]:
-            raise CalculatorError(f"Missing required option: {name}")
-        value = request.options.get(name, option.get("default"))
-        _check_option(name, option, value)
-        actual["options"][name] = value
+    configured, _ = option_sources(options, agent, profile.examples or {}, context, request.options)
+    actual["options"] = enforce_options(configured, options, agent)
+    binding_context = actual | context
     values = {}
+    rounded_options = []
     for field, binding in spec["bindings"].items():
-        value = actual
         source = binding["source"]
-        for key in source.split("."):
-            value = value[key]
+        value = lookup(binding_context, source)
+        scale = 1
+        if binding.get("package_file"):
+            if not profile.package_root or not profile.resource_root:
+                raise CalculatorError(f"{field}: package_files require an imported ZIP")
+            path = package_path(profile.resource_root, value, label=field)
+            value = "/package/" + path.relative_to(profile.package_root.resolve()).as_posix()
         if "map" in binding:
             key = json.dumps(value, ensure_ascii=False) if isinstance(value, bool) else str(value)
             if key not in binding["map"]:
@@ -424,10 +498,25 @@ def prepare_input(profile: Profile, request: CalculatorRequest) -> tuple[dict, s
         if "unit" in binding:
             unit = _source_unit(source, options)
             if unit != binding["unit"]:
-                value *= UNITS[unit][1] / UNITS[binding["unit"]][1]
+                scale = UNITS[unit][1] / UNITS[binding["unit"]][1]
+                value *= scale
             if not math.isfinite(value):
                 raise CalculatorError(f"{field}: unit conversion overflows")
+        if "precision" in binding:
+            if not isinstance(value, (int, float)) or isinstance(value, bool):
+                raise CalculatorError(f"{field}: cannot round a non-numerical value")
+            value = round(value, binding["precision"])
+            if source.startswith("options.") and "map" not in binding:
+                name = source[8:]
+                effective = value / scale if scale != 1 else value
+                if options[name]["type"] == "integer" and isinstance(effective, float) and effective.is_integer():
+                    effective = int(effective)
+                rounded_options.append((name, effective))
         values[field] = value
+    if rounded_options:
+        effective = actual["options"] | dict(rounded_options)
+        for option, value in rounded_options:
+            check_effective_options(effective | {option: value}, options, agent)
 
     def get_field(field):
         value = values[field]

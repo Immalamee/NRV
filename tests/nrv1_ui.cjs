@@ -1,4 +1,6 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
 const { chromium } = require(process.env.NRV_PLAYWRIGHT_MODULE || 'playwright');
 
 async function main() {
@@ -277,8 +279,33 @@ async function main() {
     assert.equal(postArchiveResponse.request().postDataJSON().payload.solver_mode, 'nrv_original');
     const postArchiveJob = (await postArchiveResponse.json()).id;
     await page.waitForFunction(() => state.opticalResult?.backend_id === 'nrv_original' && !state.activeOpticalJob);
+    let postExternalJob;
+    const acceptance = process.env.NRV_NATIVE_ACCEPTANCE;
+    if (acceptance) {
+      await page.locator('#wsDataset').selectOption(dataset.id);
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#addCalculator').click()]);
+      await chooser.setFiles(path.join(acceptance, '01_CoH3.zip'));
+      await page.waitForFunction(() => document.getElementById('solverMode').value === 'external:coh3_neutron');
+      assert.equal(await page.locator('#wsDataset').inputValue(),dataset.id);
+      await selector.selectOption('nrv_original');
+      assert.equal(await page.locator('#wsDataset').inputValue(),dataset.id);
+      await page.waitForFunction(n => document.querySelectorAll('#opticalCrossChart .chart-experimental-point').length===n,dataset.points.length);
+      const compared = page.waitForResponse(r => r.url().endsWith('/api/jobs') && r.request().method()==='POST');
+      await page.locator('.es-top-controls [onclick="runOMPWorkflow(false)"]').click();
+      const returned = await compared;
+      assert.ok(returned.ok(),await returned.text());
+      assert.equal(returned.request().postDataJSON().payload.dataset_id,dataset.id);
+      postExternalJob = (await returned.json()).id;
+      await page.waitForFunction(() => !state.opticalSubmitting && !state.activeOpticalJob);
+      const comparison = await (await page.request.get(`${base}/api/jobs/${postExternalJob}`)).json();
+      assert.equal(comparison.status,'completed',comparison.error);
+      assert.equal(comparison.result.dataset.id,dataset.id);
+      assert.equal(comparison.result.final_calculation.backend_id,'nrv_original');
+      await page.screenshot({path:path.join(acceptance,'T10-opticmod-return.png')});
+      await fs.writeFile(path.join(acceptance,'T10-opticmod-return.json'),JSON.stringify(comparison,null,2));
+    }
     assert.deepEqual(errors, []);
-    console.log(JSON.stringify({ job: job.id, fitJob: fitJob.id, adaptiveJob, aiAdaptiveJob, numerovJob, postArchiveJob,
+    console.log(JSON.stringify({ job: job.id, fitJob: fitJob.id, adaptiveJob, aiAdaptiveJob, numerovJob, postArchiveJob, postExternalJob,
       archive: archive.workflow_id, fitTrials: fit.fit.native_trials.length,
       points: result.series.total_mb_sr.length, pageErrors: errors }));
   } finally {

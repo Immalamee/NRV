@@ -238,7 +238,7 @@ html[lang=ru] #optical .es-chart-card>.chart:empty:after{content:'Нет дан�
 }
 
 
-#optical .calculator-fields:not([hidden]){
+#optical .calculator-option-grid{
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));
   gap:8px;
@@ -277,3 +277,16 @@ html[lang=ru] #optical .es-chart-card>.chart:empty:after{content:'Нет дан�
 #optical #calculatorImportReport button{display:block;margin-block-start:.25rem}
 
 #optical.external-calculator :is(#legacyResultTable,#parameterComparison):empty{display:none}
+
+
+#optical .calculator-readiness{margin:0 0 .45rem}
+#optical .calculator-option-grid{margin-top:.55rem}
+#optical #externalExperimentPanel{margin-top:.65rem}
+#optical #externalExperimentChart{min-height:240px;height:240px}
+#optical #externalTrialDetails{margin-top:.55rem}
+#optical #externalTrialDetails :is(ul,ol){padding-inline-start:1.2rem}
+#optical #externalTrialDetails li{overflow-wrap:anywhere;margin:.32rem 0}
+#optical .external-parameter-changes{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.2rem .8rem;margin:.5rem 0}
+#optical .external-parameter-changes dd{margin:0;overflow-wrap:anywhere}
+#optical #externalTrialDetails ol table{width:auto;margin:.4rem 0;table-layout:fixed}
+#optical #externalTrialDetails ol th{text-align:left}
