@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import math
 import os
@@ -112,7 +113,18 @@ class Profile:
     python_packages: tuple[str, ...] = ()
 
     def public(self) -> dict:
-        return {key: self.input[key] for key in ("id", "label", "capabilities", "options")}
+        return {key: self.input[key] for key in ("id", "label", "capabilities", "options", "agent") if key in self.input}
+
+    def fingerprint(self) -> str:
+        if self.revision:
+            return self.revision
+        if not self.executable.is_file():
+            raise CalculatorError(f"Executable is missing: {self.input['launch']['executable_id']}")
+        with self.executable.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256")
+        digest.update(json.dumps([self.input, self.output, str(self.executable), self.timeout],
+                                 sort_keys=True, ensure_ascii=False).encode())
+        return digest.hexdigest()
 
 
 def _unique_pairs(pairs: list[tuple]) -> dict:
@@ -214,6 +226,61 @@ def _source_unit(source: str, options: dict) -> str | None:
     return None
 
 
+PHYSICAL_OPTION_FIELDS = {
+    "woods_saxon_volume_real_depth_mev": ("v0", "MeV"),
+    "woods_saxon_volume_absorption_depth_mev": ("w0", "MeV"),
+    "woods_saxon_volume_real_reduced_radius_fm": ("r0", "fm"),
+    "woods_saxon_volume_absorption_reduced_radius_fm": ("imag_r0", "fm"),
+    "woods_saxon_volume_real_diffuseness_fm": ("a", "fm"),
+    "woods_saxon_volume_absorption_diffuseness_fm": ("imag_a", "fm"),
+}
+
+
+def _check_agent(profile: dict) -> None:
+    agent = profile.get("agent")
+    if agent is None:
+        return
+    specs = profile["options"]
+    used = {binding["source"][8:] for binding in profile["input"]["bindings"].values()
+            if binding["source"].startswith("options.")}
+    starts, vary, mapping = agent.get("starts", []), agent.get("vary", {}), agent.get("physical", {})
+    if agent["mode"] == "named" and not starts:
+        raise CalculatorError("agent.starts is required for named potential sets")
+    if agent["mode"] != "parameters" and (vary or mapping):
+        raise CalculatorError("agent.vary and agent.physical require parameters mode")
+    if agent["mode"] == "fixed" and len(starts) > 1:
+        raise CalculatorError("Fixed potential mode allows at most one start")
+    if len({item["id"] for item in starts}) != len(starts):
+        raise CalculatorError("Duplicate agent start ID")
+    needed = {key for key, spec in specs.items() if spec["required"]}
+    if not starts and needed:
+        raise CalculatorError("Agent profiles with required options need a complete agent.starts entry")
+    for start in starts:
+        values = start["options"]
+        if values.keys() - specs.keys() or needed - values.keys():
+            raise CalculatorError(f"agent.starts.{start['id']}: missing required options or unknown option")
+        for key, value in values.items():
+            _check_option(key, specs[key], value)
+    for key, rule in vary.items():
+        spec = specs.get(key, {})
+        if key not in used or "unit" not in spec or spec.get("type") != "number" or "choices" in spec:
+            raise CalculatorError(f"agent.vary.{key}: expected a bound numerical option with a unit and no choices")
+        lower, upper, step = rule["min"], rule["max"], rule["step"]
+        if not (spec.get("min", -math.inf) <= lower < upper <= spec.get("max", math.inf) and step <= upper - lower):
+            raise CalculatorError(f"agent.vary.{key}: invalid bounds or probe step")
+        for start in starts or [{"options": {}}]:
+            if not lower <= start["options"].get(key, spec.get("default")) <= upper:
+                raise CalculatorError(f"agent.vary.{key}: starting value is outside fit bounds")
+    for key, physical in mapping.items():
+        spec = specs.get(key, {})
+        if key not in used or spec.get("type") != "number" or spec.get("unit") != PHYSICAL_OPTION_FIELDS[physical][1]:
+            raise CalculatorError(f"agent.physical.{key}: incompatible type or unit")
+    for target in agent.get("targets", []):
+        Nuclide.model_validate(target)
+    if agent.get("energy_lab_min_mev", 0) > agent.get("energy_lab_max_mev", math.inf):
+        raise CalculatorError("agent: invalid LAB energy interval")
+
+
 def _check_pair(inp: dict, out: dict) -> None:
     if (inp["id"], inp["tested_version"]) != (out["calculator_id"], out["tested_version"]):
         raise CalculatorError("Input and output descriptors refer to different calculator IDs or tested versions")
@@ -226,6 +293,7 @@ def _check_pair(inp: dict, out: dict) -> None:
             _check_option(name, option, value, check_choices=False)
         if "default" in option:
             _check_option(name, option, option["default"])
+    _check_agent(inp)
     requested_grid = inp["capabilities"]["angle_grid"] == "requested"
     for field, binding in spec["bindings"].items():
         source = binding["source"]
@@ -299,7 +367,7 @@ class CalculatorRegistry:
     def get(self, identifier: str, revision: str | None = None) -> Profile:
         if revision is not None:
             current = self.profiles.get(identifier)
-            if current and current.revision == revision:
+            if current and (current.revision == revision or not current.revision and current.fingerprint() == revision):
                 return current
             from app.services.calculator_packages import installed_profiles
             candidates = installed_profiles(identifier, revision)
@@ -320,6 +388,11 @@ class CalculatorRegistry:
 
 def prepare_input(profile: Profile, request: CalculatorRequest) -> tuple[dict, str]:
     inp = profile.input
+    agent = inp.get("agent", {})
+    if agent.get("targets") and request.target.model_dump() not in agent["targets"]:
+        raise CalculatorError("Target is outside the calculator profile domain")
+    if not agent.get("energy_lab_min_mev", 0) <= request.energy_lab_mev <= agent.get("energy_lab_max_mev", math.inf):
+        raise CalculatorError("LAB energy is outside the calculator profile domain")
     caps, options, spec = inp["capabilities"], inp["options"], inp["input"]
     if request.projectile.kind not in caps["projectiles"]:
         raise CalculatorError(f"Unsupported projectile: {request.projectile.kind}")

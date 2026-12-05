@@ -9,11 +9,10 @@ from typing import Any, Callable, Literal
 
 import numpy as np
 from pydantic import BaseModel, Field, field_validator, model_validator
-from scipy.optimize import least_squares
 from scipy.special import eval_legendre, loggamma, spherical_jn, spherical_yn
 
 from app.services.calculator_adapter import CalculatorSelection
-from app.services.fit_quality import compare_fit_quality, evaluate_fit_quality
+from app.services.fit_quality import compare_fit_quality, evaluate_fit_quality, solve_curve_fit
 from app.services.fit_protocol import (
     assess_parameter_drift,
     assess_physical_result,
@@ -1318,26 +1317,28 @@ def _scale_alignment_audit(experimental: np.ndarray | None, predicted: np.ndarra
 
 
 def _calculate_external_elastic(inp: OpticalModelInput, selection: CalculatorSelection,
-                                cancel: Callable[[], bool] | None) -> dict[str, Any]:
-    from app.services.calculator_adapter import CalculatorRegistry, LIGHT_PROJECTILES
+                                cancel: Callable[[], bool] | None, profile=None) -> dict[str, Any]:
+    from app.services.calculator_adapter import CalculatorRegistry, CalculatorRequest, LIGHT_PROJECTILES, _run, prepare_input
 
     if inp.fit:
         raise ValueError("This calculator supports forward elastic scattering only")
     system = parse_system(inp.projectile, inp.target)
     projectile_za = (system["zp"], system["ap"])
-    registry = CalculatorRegistry()
-    profile = registry.get(selection.calculator_id, selection.profile_revision)
+    if profile is None:
+        profile = CalculatorRegistry().get(selection.calculator_id, selection.profile_revision)
     supported = profile.input["capabilities"]["projectiles"]
     kind = next((name for name, za in LIGHT_PROJECTILES.items() if za == projectile_za), "ion")
     if kind not in supported and "ion" in supported and projectile_za[0] > 0:
         kind = "ion"
-    result = registry.calculate({
+    request = CalculatorRequest.model_validate({
         **selection.model_dump(exclude_none=True),
         "reaction": "elastic_scattering",
         "projectile": {"kind": kind, "z": projectile_za[0], "a": projectile_za[1]},
         "target": {"z": system["zt"], "a": system["at"]},
         "energy_lab_mev": _energy_frames(inp.energy_mev, inp.energy_frame, system)["energy_lab_mev"],
-    }, cancel=cancel)
+    })
+    actual, native_input = prepare_input(profile, request)
+    result = _run(profile, actual, native_input, cancel)
     angle, value = result["angle"], result["value"]
     return {
         "input": {
@@ -2047,7 +2048,7 @@ def calculate_elastic_scattering(inp: OpticalModelInput, *, cancel: Callable[[],
         best_seed_score = seed_scores[best_index] if seed_scores else math.inf
 
         remaining_budget = max(2, evaluation_budget - len(seed_trials))
-        fit = least_squares(
+        fit = solve_curve_fit(
             residual,
             jac=parallel_jacobian,
             x0=best_seed,
@@ -2056,9 +2057,6 @@ def calculate_elastic_scattering(inp: OpticalModelInput, *, cancel: Callable[[],
             ftol=tolerance,
             xtol=tolerance,
             gtol=tolerance,
-            x_scale="jac",
-            loss="soft_l1",
-            f_scale=1.0,
         )
         fit_search = {
             "objective": "hybrid uncertainty-weighted linear and logarithmic residual",

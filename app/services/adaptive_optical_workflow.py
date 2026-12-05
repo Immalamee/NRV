@@ -19,6 +19,7 @@ from app.services.fit_protocol import (
     propose_diagnostic_seed,
 )
 from app.services.global_omp import evaluate_global_omp, list_global_omp_candidates
+from app.services.profile_optical_workflow import pin_external_selection, run_profile_stages
 from app.services.integration_defaults import recommended_integration_parameters
 from app.services.kb_store import read_dataset_frames
 from app.services.localization import bilingual, normalize_locale, tr
@@ -529,6 +530,7 @@ def run_adaptive_optical_workflow(
     source_mode: str = "auto",
     candidate_id: str | None = None,
     manual_parameters: dict[str, Any] | None = None,
+    external_calculator: dict[str, Any] | None = None,
     solver_mode: str | None = None,
     candidate_limit: int = 4,
     auto_fit: bool = True,
@@ -556,6 +558,8 @@ def run_adaptive_optical_workflow(
     confirmed: ConfirmedOpticalInputs | None = None,
     _native_measurement=None,
 ) -> dict[str, Any]:
+    if solver_mode == "external" and external_calculator is None and not workflow_id:
+        raise ValueError("An external solver selection is required")
     if confirmed is not None and not isinstance(confirmed, ConfirmedOpticalInputs):
         raise ValueError("Invalid confirmed optical inputs.")
     locale = normalize_locale(locale)
@@ -585,6 +589,19 @@ def run_adaptive_optical_workflow(
         artifacts_before = set((state.get("artifacts") or {}).keys())
         previous_solver = state["inputs"].get("solver_mode") or "numerov"
         changes = dict(interventions or {})
+        saved_external = state["inputs"].get("external_calculator")
+        if saved_external:
+            pin_external_selection(saved_external)
+            if set(changes) & {"external_calculator", "solver_mode", "fit_engine", "native_binary_sha256"}:
+                raise ValueError("A resumed external workflow keeps its pinned solver and fitting engine")
+            call_inputs["external_calculator"] = saved_external
+            call_inputs["fit_engine"] = "nrv_ai"
+            call_inputs["solver_mode"] = "external"
+            for field in changes:
+                call_inputs.pop(field, None)
+            fit_engine, solver_mode = None, None
+        elif external_calculator or "external_calculator" in changes:
+            raise ValueError("Use a new workflow to change the calculation backend")
         state["inputs"].setdefault("fit_engine", "nrv_ai")
         for field, value in (("fit_engine", fit_engine), ("legacy_fit_steps", legacy_fit_steps),
                              ("legacy_fit_accuracy", legacy_fit_accuracy)):
@@ -597,7 +614,7 @@ def run_adaptive_optical_workflow(
         if "solver_mode" in changes:
             call_inputs["solver_mode"] = changes["solver_mode"]
         effective_solver = changes.get("solver_mode") or previous_solver
-        if effective_solver == "nrv_original":
+        if not saved_external and effective_solver == "nrv_original":
             fingerprint = native_status().get("binary_sha256")
             call_inputs["native_binary_sha256"] = fingerprint
             if state["inputs"].get("native_binary_sha256") != fingerprint:
@@ -642,6 +659,10 @@ def run_adaptive_optical_workflow(
     else:
         call_inputs["solver_mode"] = solver_mode or "nrv_original"
         call_inputs["fit_engine"] = fit_engine or DEFAULT_FIT_ENGINE
+        if external_calculator is not None:
+            call_inputs["external_calculator"] = pin_external_selection(external_calculator)
+            call_inputs["fit_engine"] = "nrv_ai"
+            call_inputs["solver_mode"] = "external"
         if call_inputs["solver_mode"] == "nrv_original":
             call_inputs["native_binary_sha256"] = native_status().get("binary_sha256")
         state = new_workflow(call_inputs, locale=locale)
@@ -651,6 +672,7 @@ def run_adaptive_optical_workflow(
     emit(1.0, "preparation", "Preparing the optical workflow", workflow_id=state.get("workflow_id"))
     check_cancelled()
     inputs = state["inputs"]
+    external = inputs.get("external_calculator")
     projectile = str(inputs.get("projectile") or projectile)
     target = str(inputs.get("target") or target)
     energy_mev = float(inputs.get("energy_mev") or energy_mev)
@@ -691,7 +713,10 @@ def run_adaptive_optical_workflow(
             dataset = confirmed.dataset
             ranked = []
         else:
-            dataset, ranked = _rank_datasets(projectile, target, energy_mev, dataset_id)
+            ranking_energy = _energy_frames(energy_mev, energy_frame, parse_system(projectile, target))["energy_lab_mev"] if external else energy_mev
+            dataset, ranked = _rank_datasets(projectile, target, ranking_energy, dataset_id)
+            if external and dataset_id and (not dataset or str(dataset.get("id")) != str(dataset_id)):
+                dataset = next((frame for frame in read_dataset_frames(5000) if str(frame.get("id")) == str(dataset_id)), None)
         event = _tool_event("dataset_catalog.rank", started, inputs={"projectile": projectile, "target": target, "energy_mev": energy_mev, "requested_dataset_id": dataset_id}, output=ranked)
         artifact = {"dataset": dataset, "ranked_datasets": ranked}
         artifacts["experiment"] = artifact
@@ -714,13 +739,26 @@ def run_adaptive_optical_workflow(
 
     dataset = (artifacts.get("experiment") or {}).get("dataset")
     requested_energy, requested_frame = energy_mev, energy_frame
-    if fit_engine == "nrv_ai":
+    if fit_engine == "nrv_ai" and not external:
         system = parse_system(projectile, target)
         requested_lab = _energy_frames(energy_mev, energy_frame, system)["energy_lab_mev"]
         omp_energy = requested_lab
         if auto_fit and dataset and dataset.get("energy_mev") and dataset.get("energy_frame") in {"lab", "cm", "per_nucleon"}:
             energy_mev, energy_frame = float(dataset["energy_mev"]), dataset["energy_frame"]
             omp_energy = _energy_frames(energy_mev, energy_frame, system)["energy_lab_mev"]
+    if external:
+        def compatible_catalog(backend):
+            response = list_global_omp_candidates(projectile, target, backend.lab_energy, limit=100)
+            selected, _ = shortlist(response["items"], target, backend.lab_energy, source_mode, candidate_limit)
+            return selected
+
+        if run_profile_stages(state, start_index, stop_after_stage, save_state, emit, cancel_callback,
+                              pause=_pause_or_continue, trace_event=_trace, rank=rank_omp_baselines,
+                              catalog=compatible_catalog,
+                              evaluate=lambda cid, backend: _candidate_payload(cid, projectile, target, backend.lab_energy)[0]):
+            return state
+        return _finish_optical_workflow(state, save_state, emit)
+
     baseline_started, baseline_calls = time.monotonic(), len(_native_measurement[1])
 
     if start_index <= 1:
@@ -1365,8 +1403,18 @@ def run_adaptive_optical_workflow(
         if _pause_or_continue(state, "fit", stop_after_stage, save_state):
             return state
 
+    return _finish_optical_workflow(state, save_state, emit)
+
+
+def _finish_optical_workflow(state, save_state, emit):
+    artifacts = state["artifacts"]
+    dataset = (artifacts.get("experiment") or {}).get("dataset")
+    candidates = (artifacts.get("global_omp") or {}).get("candidates") or []
+    baseline_artifact = artifacts.get("baseline") or {}
+    screened = baseline_artifact.get("screening") or []
+    winner = baseline_artifact.get("selected") or {}
     accepted_fit = ((artifacts.get("fit") or {}).get("accepted"))
-    final_calculation = (accepted_fit or {}).get("calculation") or winner.get("calculation")
+    final_calculation = (artifacts.get("fit") or {}).get("final_calculation") or (accepted_fit or {}).get("calculation") or winner.get("calculation")
     final_parameters = (accepted_fit or {}).get("fitted_parameters") or winner.get("parameters")
     final_selection = (accepted_fit or {}).get("omp_selection") or winner.get("omp_selection") or {}
     if final_calculation is not None:

@@ -287,31 +287,20 @@ def _handler(kind: str) -> Callable[[dict[str,Any],JobContext],Any]:
             def progress(cur,total,msg): ctx.update(5+90*cur/max(total,1),'applicability map',msg)
             return build_applicability_map(**payload,progress_callback=progress,cancel_callback=ctx.cancelled)
         return sysmap
-    if kind=='workflow_resume':
-        def workflow_resume(payload,ctx):
-            from app.api.routes import OpticalWorkflowRequest, optical_workflow_resume
-            ctx.update(0,'resume','Resuming the existing persisted workflow')
-            ctx.check()
-            result=optical_workflow_resume(payload['workflow_id'],OpticalWorkflowRequest(**payload['request']))
-            ctx.check()
-            return result
-        return workflow_resume
-    if kind=='optical_workflow':
+    if kind in {"workflow_resume", "optical_workflow"}:
         def optical_workflow(payload,ctx):
             from app.services.adaptive_optical_workflow import run_adaptive_optical_workflow
             def progress(event):
                 ctx.check()
-                ctx.update(
-                    event.get('progress'),
-                    str(event.get('stage') or 'optical workflow'),
-                    str(event.get('message') or ''),
-                    result_preview=event,
-                )
-            return run_adaptive_optical_workflow(
-                **{"fit_engine": "nrv_ai", **payload},
-                progress_callback=progress,
-                cancel_callback=ctx.cancelled,
-            )
+                ctx.update(event.get("progress"), str(event.get("stage") or "optical workflow"),
+                           str(event.get("message") or ""), result_preview=event)
+            if kind == "workflow_resume":
+                from app.api.routes import OpticalWorkflowRequest, _resume_optical_workflow
+                ctx.check()
+                return _resume_optical_workflow(payload["workflow_id"], OpticalWorkflowRequest(**payload["request"]),
+                                                progress_callback=progress, cancel_callback=ctx.cancelled)
+            return run_adaptive_optical_workflow(**{"fit_engine": "nrv_ai", **payload}, progress_callback=progress,
+                                                 cancel_callback=ctx.cancelled)
         return optical_workflow
     if kind=='optical_calculation':
         def optical(payload,ctx):
@@ -357,6 +346,10 @@ def _handler(kind: str) -> Callable[[dict[str,Any],JobContext],Any]:
 def submit(kind: str,payload: dict[str,Any],title: str|None=None,parent_id:str|None=None,*,idempotency_key:str|None=None)->dict[str,Any]:
     if kind == 'agent_request':
         raise ValueError('Legacy agent requests are retired. Prepare and confirm a plan in the NRV chat.')
+    selection = payload.get("external_calculator")
+    if kind == "optical_workflow" and selection is not None:
+        from app.services.profile_optical_workflow import pin_external_selection
+        payload = {**payload, "external_calculator": pin_external_selection(selection), "fit_engine": "nrv_ai"}
     if kind in {"optical_calculation", "optical_workflow"}:
         from app.services.optical_model import DEFAULT_FIT_ENGINE
         engine = payload.get("fit_engine") or ("nrv_ai" if parent_id else DEFAULT_FIT_ENGINE)
@@ -366,7 +359,6 @@ def submit(kind: str,payload: dict[str,Any],title: str|None=None,parent_id:str|N
         if fitting and engine == "nrv_legacy" and (payload.get("solver_mode") or "nrv_original") != "nrv_original":
             raise ValueError("NRV Legacy requires the NRV1 (OpticMod) solver. Choose NRV1 or select NRV-AI.")
         payload = {**payload, "fit_engine": engine}
-    selection = payload.get("external_calculator")
     if kind == "optical_calculation" and isinstance(selection, dict) and not selection.get("profile_revision"):
         from app.services.calculator_adapter import CalculatorRegistry
         identifier = selection.get("calculator_id")

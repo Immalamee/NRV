@@ -4,6 +4,13 @@ import math
 from typing import Any
 
 import numpy as np
+from scipy.optimize import least_squares
+
+
+def solve_curve_fit(residual, *, jac, x0, bounds, max_nfev, ftol, xtol, gtol):
+    """Solve a bounded NRV-AI curve fit with the common robust objective."""
+    return least_squares(residual, jac=jac, x0=x0, bounds=bounds, max_nfev=max_nfev,
+                         ftol=ftol, xtol=xtol, gtol=gtol, x_scale="jac", loss="soft_l1", f_scale=1.0)
 
 
 def _safe_array(values: list[float] | np.ndarray | None) -> np.ndarray | None:

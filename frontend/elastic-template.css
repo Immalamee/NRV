@@ -243,10 +243,11 @@ html[lang=ru] #optical .es-chart-card>.chart:empty:after{content:'Нет дан�
   grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));
   gap:8px;
 }
-#optical.external-calculator :is(.es-form-pair,.es-spin-orbit,.es-integration,.elastic-omp-actions,.es-middle .fit-panel,
-  .es-dataset-panel,.es-reaction label:has([id$="RadiusR0"],[id$="RadiusR"]),
-  .es-chart-card:has(#opticalPotentialChart),#chiBadge,
-  .parameter-panel,.dataset-field,.fit-panel :is(.fit-options,.fit-checks,.preset-buttons)){
+#optical.external-calculator :is(.es-form-pair,.es-spin-orbit,.es-integration,.es-middle .fit-panel,
+  .elastic-omp-actions > button[onclick="openGlobalOMP()"],.elastic-omp-title,
+  .es-reaction label:has([id$="RadiusR0"],[id$="RadiusR"]),
+  .es-chart-card:has(#opticalPotentialChart),
+  .parameter-panel,.fit-panel :is(.fit-options,.fit-checks,.preset-buttons)){
   display:none;
 }
 #optical.external-calculator .es-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
@@ -258,7 +259,7 @@ html[lang=ru] #optical .es-chart-card>.chart:empty:after{content:'Нет дан�
 #optical.external-calculator .es-chart-card>.chart{min-height:300px}
 #optical.external-calculator .es-results{grid-column:1/-1;grid-row:3}
 #optical.external-calculator .es-extras{grid-column:1/-1;grid-row:4}
-#optical.external-calculator .es-top-controls{grid-template-columns:1fr}
+#optical.external-calculator .es-top-controls{grid-template-columns:minmax(0,1fr) 93px}
 #optical.external-calculator .es-top-info{grid-template-columns:minmax(0,1fr) minmax(0,.65fr)}
 @media(max-width:850px){
   #optical.external-calculator .es-layout{grid-template-columns:minmax(0,1fr)}

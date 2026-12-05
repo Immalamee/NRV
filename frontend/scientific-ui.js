@@ -338,7 +338,7 @@ function openOmpComparison(){
 
 function updateScientificFitAvailability(){
   const selected=selectedDatasetForCalculation(),busy=Boolean(state.opticalSubmitting||state.managedAgentSubmitting||state.activeOpticalJob);
-  const legacy=$('fitEngine')?.value==='nrv_legacy';
+  const legacy=!selectedCalculator()&&$('fitEngine')?.value==='nrv_legacy';
   const incompatible=legacy&&$('solverMode')?.value!=='nrv_original';
   for(const id of ['fitEngine','legacyFitSteps','legacyFitAccuracy']){
     const control=$(id);

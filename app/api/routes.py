@@ -16,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.config import PALETTE
+from app.services.calculator_adapter import CalculatorSelection
 from app.services.adaptive_optical_workflow import run_adaptive_optical_workflow, get_optical_workflow
 from app.services.article_agent import parse_article_file, parse_article_text
 from app.services.omp_article_parser import extract_omp_systematics, read_omp_systematic_extractions
@@ -297,7 +298,8 @@ class OpticalWorkflowRequest(BaseModel):
     source_mode: str = Field("auto", pattern="^(auto|ripl|formula|manual)$")
     candidate_id: str | None = None
     manual_parameters: dict = Field(default_factory=dict)
-    solver_mode: str | None = Field(None, pattern="^(nrv_original|numerov|fast)$")
+    external_calculator: CalculatorSelection | None = None
+    solver_mode: str | None = Field(None, pattern="^(nrv_original|numerov|fast|external)$")
     candidate_limit: int = Field(4, ge=1, le=12)
     auto_fit: bool = True
     fit_engine: FitEngine | None = None
@@ -1223,6 +1225,8 @@ def optical_workflow(req: OpticalWorkflowRequest):
         # NRV 2.5.14: observable scaling is no longer a fit option.  Keep the
         # legacy API field readable for old workspaces, but never execute it.
         payload["fit_profile_normalization"] = False
+        if req.external_calculator is not None:
+            return submit_job("optical_workflow", payload)
         result = run_adaptive_optical_workflow(**payload)
         result["research_run"] = _run_reference(_safe_create_run(kind="optical_workflow", inputs=payload, result=result))
         return result
@@ -1246,15 +1250,22 @@ def optical_workflow_get(workflow_id: str):
 @router.post("/optical/workflows/{workflow_id}/resume")
 def optical_workflow_resume(workflow_id: str, req: OpticalWorkflowRequest):
     try:
-        payload = req.model_dump()
-        payload.update({"workflow_id": workflow_id, "resume": True, "fit_profile_normalization": False})
-        result = run_adaptive_optical_workflow(**payload)
-        result["research_run"] = _run_reference(_safe_create_run(kind="optical_workflow_resume", inputs=payload, result=result))
-        return result
+        saved = get_optical_workflow(workflow_id)
+        if saved["inputs"].get("external_calculator"):
+            return submit_job("workflow_resume", {"workflow_id": workflow_id, "request": req.model_dump()})
+        return _resume_optical_workflow(workflow_id, req)
     except OriginalBackendError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except (ValueError, RIPL4Error, WorkflowStateError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+def _resume_optical_workflow(workflow_id: str, req: OpticalWorkflowRequest, **callbacks):
+    payload = req.model_dump()
+    payload.update({"workflow_id": workflow_id, "resume": True, "fit_profile_normalization": False})
+    result = run_adaptive_optical_workflow(**payload, **callbacks)
+    result["research_run"] = _run_reference(_safe_create_run(kind="optical_workflow_resume", inputs=payload, result=result))
+    return result
 
 
 @router.get("/modules")

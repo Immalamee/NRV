@@ -82,7 +82,7 @@ def test_native_fit_uses_original_process_for_every_probe(native, monkeypatch):
 
 
 def test_legacy_fit_uses_native_outputs_and_checks_drift(native, monkeypatch):
-    monkeypatch.setattr(optical_model, "least_squares", _fail_python_solver)
+    monkeypatch.setattr(optical_model, "solve_curve_fit", _fail_python_solver)
     source = optical_model.OpticalModelInput(
         v0=50, auto_integration_grid=False, output_angle_min_deg=10,
         output_angle_max_deg=60, output_angle_step_deg=1,

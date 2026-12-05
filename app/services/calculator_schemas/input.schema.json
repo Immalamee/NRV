@@ -1,6 +1,127 @@
 {
   "type": "object",
   "properties": {
+    "agent": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "fixed",
+            "named",
+            "parameters"
+          ]
+        },
+        "starts": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label",
+              "options"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "options": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "vary": {
+          "type": "object",
+          "maxProperties": 5,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "min",
+              "max",
+              "step"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "step": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          }
+        },
+        "physical": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "enum": [
+              "woods_saxon_volume_real_depth_mev",
+              "woods_saxon_volume_absorption_depth_mev",
+              "woods_saxon_volume_real_reduced_radius_fm",
+              "woods_saxon_volume_absorption_reduced_radius_fm",
+              "woods_saxon_volume_real_diffuseness_fm",
+              "woods_saxon_volume_absorption_diffuseness_fm"
+            ]
+          }
+        },
+        "targets": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1000,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "required": [
+              "z",
+              "a"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "z": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 118
+              },
+              "a": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "energy_lab_min_mev": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "energy_lab_max_mev": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
     "schema_version": {
       "const": "1.0"
     },

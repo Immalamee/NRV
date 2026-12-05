@@ -59,6 +59,7 @@ const I18N = {
     "fit_engine": "Fitting module",
     "external_calculators": "External calculators",
     "calculator_add": "Add calculator",
+    "calculator_template": "ZIP template",
     "calculator_choose": "Choose another ZIP",
     "calculator_uploading": "Uploading ZIP…",
     "calculator_checking": "Checking the package…",
@@ -447,7 +448,7 @@ const I18N = {
     "fit_policy": "Начните с небольшого набора параметров. Поле ограничения задаёт допустимое относительное изменение; значение 0 включает широкие физические границы.",
     "calculate_no_fit": "Рассчитать",
     "fit_selected": "Подогнать по параметрам",
-    "auto_workflow": "Сравнить OMP и подогнать",
+    "auto_workflow": "Сравнить потенциалы и подогнать",
     "agent_decisions": "Решения агента",
     "stage_inspector": "Просмотр этапа",
     "external_modules": "Внешние исполняемые модули",
@@ -519,6 +520,7 @@ const I18N = {
     "fit_engine": "Модуль фитирования",
     "external_calculators": "Внешние калькуляторы",
     "calculator_add": "Добавить калькулятор",
+    "calculator_template": "Шаблон ZIP",
     "calculator_choose": "Выбрать другой архив",
     "calculator_uploading": "Загружаем архив…",
     "calculator_checking": "Проверяем калькулятор…",
@@ -1193,7 +1195,7 @@ function calculatorPayload(profile,fit){
       [name,$("calculator-angle-"+name).valueAsNumber]));
   }
   return {projectile:val("wsProjectile"),target:val("wsTarget"),energy_mev:num("wsEnergy"),
-    energy_frame:val("wsEnergyFrame"),external_calculator,fit};
+    energy_frame:val("wsEnergyFrame"),dataset_frame_id:selectedDatasetForCalculation()?.id||null,external_calculator,fit};
 }
 
 function manualSolverMode(value){
@@ -1807,7 +1809,6 @@ function opticalInputSnapshot(){
   return JSON.stringify([...document.querySelectorAll('#optical input:not([type="file"]),#optical select')].map(el=>[el.id,el.type==='checkbox'?el.checked:el.value]));
 }
 async function runOMPWorkflow(autoFit=true){
-  if(selectedCalculator())return;
   if(state.opticalSubmitting||state.managedAgentSubmitting||state.activeOpticalJob)return toast(tr("workflow_running"));
   state.opticalSubmitting=true;
   updateScientificFitAvailability();
@@ -1827,7 +1828,7 @@ async function runOMPWorkflow(autoFit=true){
     updateAgentProgress({status:"running",current_stage:"experiment",progress:1});
     const p=opticalPayload(false),selected=selectedFitParams();
     snapshot=opticalInputSnapshot();
-    const payload={projectile:p.projectile,target:p.target,energy_mev:p.energy_mev,energy_frame:p.energy_frame,dataset_id:p.dataset_frame_id||null,source_mode:val("sourceMode"),solver_mode:p.solver_mode,...fittingPreferences(),candidate_limit:8,auto_fit:Boolean(autoFit),fit_parameter_sets:selected.length?[selected]:null,fit_max_steps:Math.min(50,num("fitSteps")),fit_stop_relative:num("fitStop"),max_parameter_change:Math.max(0,num("fitDrift")),limit_parameter_drift:Boolean($("fitLimitDrift")?.checked),enforce_physical_bounds:Boolean($("fitPhysicalBounds")?.checked),agent_parameter_control:Boolean($("agentParameterControl")?.checked),manual_parameters:p,locale:state.lang,save_state:true,trace_level:"full"};
+    const payload={projectile:p.projectile,target:p.target,energy_mev:p.energy_mev,energy_frame:p.energy_frame,dataset_id:p.dataset_frame_id||null,source_mode:p.external_calculator?"auto":val("sourceMode"),solver_mode:p.solver_mode,...fittingPreferences(),external_calculator:p.external_calculator,candidate_limit:8,auto_fit:Boolean(autoFit),fit_parameter_sets:selected.length?[selected]:null,fit_max_steps:Math.min(50,num("fitSteps")),fit_stop_relative:num("fitStop"),max_parameter_change:Math.max(0,num("fitDrift")),limit_parameter_drift:Boolean($("fitLimitDrift")?.checked),enforce_physical_bounds:Boolean($("fitPhysicalBounds")?.checked),agent_parameter_control:Boolean($("agentParameterControl")?.checked),manual_parameters:p,locale:state.lang,save_state:true,trace_level:"full"};
     state.autofitTrials=[];state.selectedAutofitTrial=null;
     $("opticalSummary").innerHTML=`<b>${esc(tr("comparing_omp"))}</b>${p.dataset_frame_id?"":`<div class="notice">${esc(tr("auto_dataset_selection"))}</div>`}`;
     const submitted=await api("/jobs",{method:"POST",body:JSON.stringify({kind:"optical_workflow",title:`OMP ${p.projectile} + ${p.target}`,payload})});
@@ -1846,8 +1847,8 @@ async function runOMPWorkflow(autoFit=true){
         consumeWorkflow(workflow);
         const dataset=workflow.dataset||workflow.artifacts?.experiment?.dataset;
         const fitStage=workflow.execution_trace?.find(stage=>stage.id==='fit');
-        if(!dataset)$('opticalSummary').insertAdjacentHTML('beforeend',`<p class="notice">${esc(state.lang==='ru'?'Совместимые экспериментальные данные не найдены. Выбор OMP выполнен без оценки по χ²; фитирование не выполнялось.':'No compatible experimental data found. OMP selection has no χ² assessment; no fitting was performed.')}</p>`);
-        else if(autoFit&&!workflow.accepted_fit)$('opticalSummary').insertAdjacentHTML('beforeend',`<p class="notice">${esc(localizedText(fitStage?.decision||(state.lang==='ru'?'Принятая подгонка отсутствует; сохранён исходный OMP.':'No fit was accepted; the baseline OMP was retained.')))}</p>`);
+        if(!p.external_calculator&&!dataset)$('opticalSummary').insertAdjacentHTML('beforeend',`<p class="notice">${esc(state.lang==='ru'?'Совместимые экспериментальные данные не найдены. Выбор OMP выполнен без оценки по χ²; фитирование не выполнялось.':'No compatible experimental data found. OMP selection has no χ² assessment; no fitting was performed.')}</p>`);
+        else if(!p.external_calculator&&autoFit&&!workflow.accepted_fit)$('opticalSummary').insertAdjacentHTML('beforeend',`<p class="notice">${esc(localizedText(fitStage?.decision||(state.lang==='ru'?'Принятая подгонка отсутствует; сохранён исходный OMP.':'No fit was accepted; the baseline OMP was retained.')))}</p>`);
         await applyWorkspace({quiet:true});break;
       }
       if(job.status==="failed")throw new Error(job.error||job.message);
@@ -2000,22 +2001,38 @@ function bindPhysicalFitProbeChart(decision){
   draw();
 }
 function renderCalculatorResult(result){
-  const {external_result:curve,series}=result;
+  const {external_result:curve,series,external_analysis:analysis}=result;
   const labels=[series.angle_label,series.value_label];
-  drawCrossSection("opticalCrossChart",series.angles,[],[],[],series.calculated,{
-    xLabel:labels[0],yLabel:labels[1],afterLabel:tr("calculator_result"),externalCurve:true,
-    angleUnit:curve.angle.unit
-  });
+  const before=analysis?.fit_applied?series.calculated_before||[]:[];
+  drawCrossSection("opticalCrossChart",series.angles,series.experimental||[],series.experimental_uncertainty||[],
+    before,series.calculated,{
+      xLabel:labels[0],yLabel:labels[1],afterLabel:tr(analysis?.fit_applied?"after_fit":"calculator_result"),
+      externalCurve:true,angleUnit:series.angle_unit||curve.angle.unit,
+      beforeAngles:before.length?series.before_angles:undefined,experimentalAngles:series.experimental_angles
+    });
+  const quality=result.quality_after||result.quality_before;
   $("opticalSummary").textContent=curve.label;
-  $("chiBadge").textContent="χ² —";
+  if(analysis){
+    const note=document.createElement("p");
+    note.textContent=analysis.reason;
+    $("opticalSummary").append(note);
+    if(quality?.available){
+      const metric=document.createElement("span");
+      metric.textContent=`χ² ${opticalNumber(result.quality_before?.chi2)} → ${opticalNumber(quality.chi2)}`;
+      $("opticalSummary").append(metric);
+    }
+  }
+  $("chiBadge").textContent=quality?.available?"χ²/N "+opticalNumber(quality.chi2_per_point):"χ² —";
   $("fitBadge").classList.add("hidden");
   window.syncOpticalDiagnostics?.();
   renderSolverComparison(null);
   $("parameterComparison")?.replaceChildren();
   $("legacyResultTable")?.replaceChildren();
   const header=labels.map(label=>`<th scope="col">${esc(label)}</th>`).join("");
-  const rows=curve.points.map(({angle,value})=>`<tr><td>${esc(angle)}</td><td>${esc(value)}</td></tr>`).join("");
-  state.resultDetailHtml=`<div class="table-scroll"><table><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  const rows=series.angles.map((angle,index)=>`<tr><td>${esc(angle)}</td><td>${esc(series.calculated[index])}</td></tr>`).join("");
+  const options=Object.entries(curve.input.options).map(([name,value])=>`<tr><th scope="row">${esc(name)}</th><td>${esc(value)}</td></tr>`).join("");
+  state.resultDetailHtml=(analysis&&options?`<table><tbody>${options}</tbody></table>`:"")+
+    `<div class="table-scroll"><table><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function renderOpticalResult(r){
@@ -2409,11 +2426,15 @@ function drawCrossSection(id,angles,exp,errors,before,after,opts={}){
     const snapshot={angles:[...theoryXs],exp:[...(exp||[])],errors:[...(errors||[])],before:[...(before||[])],after:[...(after||[])],opts:{...opts,experimentalAngles:[...experimentalXs]}};
     chartRenderers.set(id,target=>drawCrossSection(target,snapshot.angles,snapshot.exp,snapshot.errors,snapshot.before,snapshot.after,snapshot.opts));
   }
-  const uniqueAngles=[...new Set([...theoryXs,...experimentalXs].filter(Number.isFinite))].sort((a,b)=>a-b);
+  const beforeXs=opts.beforeAngles||theoryXs;
+  const uniqueAngles=[...new Set([...theoryXs,...beforeXs,...experimentalXs].filter(Number.isFinite))].sort((a,b)=>a-b);
   const mapSeries=(xs,values)=>{const out=new Map();xs.forEach((x,i)=>out.set(x,values?.[i]));return out;};
   const errorValues=(errors||[]).map(value=>reportedUncertainty(value)||null);
-  const expMap=mapSeries(experimentalXs,exp),errMap=mapSeries(experimentalXs,errorValues),beforeMap=mapSeries(theoryXs,before),afterMap=mapSeries(theoryXs,after);
-  registerChartExport(id,opts.externalCurve
+  const expMap=mapSeries(experimentalXs,exp),errMap=mapSeries(experimentalXs,errorValues),beforeMap=mapSeries(beforeXs,before),afterMap=mapSeries(theoryXs,after);
+  registerChartExport(id,opts.externalCurve&&(exp?.length||before?.length)
+    ?{title:chartTitle(id),columns:[opts.xLabel,opts.yLabel,"experiment","uncertainty","before_fit","calculated"],
+      rows:uniqueAngles.map(x=>[x,opts.yLabel,expMap.get(x)??"",errMap.get(x)??"",beforeMap.get(x)??"",afterMap.get(x)??""])}
+    :opts.externalCurve
     ?{title:chartTitle(id),columns:[opts.xLabel,opts.yLabel],rows:theoryXs.map((x,i)=>[x,after[i]])}
     :{title:chartTitle(id),columns:["theta_deg","experimental","uncertainty","calculated_before","calculated_after"],rows:uniqueAngles.map(x=>[x,expMap.get(x)??"",errMap.get(x)??"",beforeMap.get(x)??"",afterMap.get(x)??""])});
   const chart=$(id);
@@ -2422,7 +2443,7 @@ function drawCrossSection(id,angles,exp,errors,before,after,opts={}){
   if(!chart.clientWidth||!chart.clientHeight){chart.dataset.redrawOnShow="1";delete chart.dataset.renderSize;return;}
   delete chart.dataset.redrawOnShow;
   const {root,w,h,m,font}=svgBase(id);const allX=uniqueAngles;
-  const linear=opts.externalCurve&&after.some(value=>value===0);
+  const linear=opts.externalCurve&&[...before,...after,...exp].some(value=>value===0);
   const allY=[...(exp||[]),...(before||[]),...(after||[]),...(exp||[]).flatMap((y,i)=>errorValues[i]!=null?[Number(y)+errorValues[i],Number(y)-errorValues[i]]:[])].map(Number).filter(x=>(linear?x>=0:x>0)&&Number.isFinite(x));
   if(!allX.length||!allY.length){root.innerHTML=`<div class="empty">${esc(tr("no_data"))}</div>`;return}
   const angleMin=allX[0],angleMax=allX.at(-1),padding=angleMin===angleMax?(opts.angleUnit==="rad"?.01:.5):0;
@@ -2455,18 +2476,18 @@ function drawCrossSection(id,angles,exp,errors,before,after,opts={}){
     gaps.sort((a,b)=>a-b);
     gapLimit=Math.max(15,(gaps[Math.floor(gaps.length/2)]||0)*5);
   }
-  function path(values,color,dash=""){
+  function path(xs,values,color,dash=""){
     const numeric=(values||[]).map(Number);
     const chunks=[],tooltips=[];
     let cur=[];
-    for(let i=0;i<theoryXs.length;i++){
-      const y=numeric[i],previous=numeric[i-1];const invalid=!(Number.isFinite(y)&&(linear?y>=0:y>0));const angularGap=i>0&&(theoryXs[i]-theoryXs[i-1]>gapLimit);const jump=!opts.externalCurve&&i>0&&Number.isFinite(previous)&&previous>0&&Number.isFinite(y)&&y>0&&Math.max(y/previous,previous/y)>1e4;
+    for(let i=0;i<xs.length;i++){
+      const y=numeric[i],previous=numeric[i-1];const invalid=!(Number.isFinite(y)&&(linear?y>=0:y>0));const angularGap=i>0&&(xs[i]-xs[i-1]>gapLimit);const jump=!opts.externalCurve&&i>0&&Number.isFinite(previous)&&previous>0&&Number.isFinite(y)&&y>0&&Math.max(y/previous,previous/y)>1e4;
       if(invalid||angularGap||jump){if(cur.length){chunks.push(cur);cur=[]}if(invalid)continue}
-      cur.push(`${X(theoryXs[i])},${Y(y)}`);tooltips.push(`<circle cx="${X(theoryXs[i])}" cy="${Y(y)}" r="3" fill="${opts.externalCurve&&theoryXs.length===1?color:"transparent"}"><title>${esc(dash?(opts.beforeLabel||tr("before_fit")):(opts.afterLabel||tr("after_fit")))}: ${esc(opts.xLabel||"θ_cm, deg")} = ${theoryXs[i]}; ${esc(opts.yLabel||"dσ/dΩ")} = ${y}</title></circle>`);
+      cur.push(`${X(xs[i])},${Y(y)}`);tooltips.push(`<circle cx="${X(xs[i])}" cy="${Y(y)}" r="3" fill="${opts.externalCurve&&xs.length===1?color:"transparent"}"><title>${esc(dash?(opts.beforeLabel||tr("before_fit")):(opts.afterLabel||tr("after_fit")))}: ${esc(opts.xLabel||"θ_cm, deg")} = ${xs[i]}; ${esc(opts.yLabel||"dσ/dΩ")} = ${y}</title></circle>`);
     }
     if(cur.length)chunks.push(cur);chunks.forEach(c=>{if(c.length>1)svg+=`<polyline fill="none" stroke="${color}" stroke-width="2" ${dash?`stroke-dasharray="${dash}"`:""} points="${c.join(" ")}"/>`});svg+=tooltips.join("");
   }
-  if(before?.length)path(before,palette.deep,"5 3");if(after?.length)path(after,palette.green,"");
+  if(before?.length)path(beforeXs,before,palette.deep,"5 3");if(after?.length)path(theoryXs,after,palette.green,"");
   if(exp?.length){
     const positions=[...expMap.keys()].filter(x=>Number.isFinite(x)&&Number(expMap.get(x))>0).sort((a,b)=>a-b).map(X);
     const radii=new Map(positions.map((x,i)=>{
@@ -2477,7 +2498,7 @@ function drawCrossSection(id,angles,exp,errors,before,after,opts={}){
       const y=Number(exp[i]),error=errorValues[i];
       if(!Number.isFinite(x)||!Number.isFinite(y)||y<=0)return;
       const px=X(x),radius=radii.get(px)??3;
-      svg+=uncertaintyBarSvg(px,y,error,Y,Math.max(Number.MIN_VALUE,10**logMin),palette.deep,radius+1);
+      svg+=uncertaintyBarSvg(px,y,error,Y,linear?0:Math.max(Number.MIN_VALUE,10**logMin),palette.deep,radius+1);
       svg+=`<circle class="chart-experimental-point" cx="${px}" cy="${Y(y)}" r="${radius}" fill="${palette.laurel}" stroke="${palette.deep}"><title>${esc(tr("experimental_points"))}: ${x} deg; ${esc(opts.yLabel||"dσ/dΩ")} = ${fmt(y)}${esc(uncertaintyCaption(error))}</title></circle>`;
     });
   }
@@ -2724,6 +2745,14 @@ function numericalProtocolHtml(trial){
 }
 function opticalInputMap(){return {real_form:"realForm",imaginary_form:"imagForm",solver_mode:"solverMode",v0:"v0",r0:"r0",a:"a0",surface_v0:"surfaceV0",surface_w0:"surfaceW0",surface_real_r0:"surfaceRealR0",surface_real_a:"surfaceRealA",surface_imag_r0:"surfaceImagR0",surface_imag_a:"surfaceImagA",w0:"w0",imag_r0:"imagR0",imag_a:"imagA",projectile_radius_r0:"projectileRadiusR0",target_radius_r0:"targetRadiusR0",coulomb_r0:"coulombR0",projectile_spin:"projectileSpin",spin_orbit_v0:"soV0",spin_orbit_w0:"soW0",spin_orbit_real_r0:"soR0",spin_orbit_real_a:"soA",rmax:"rmax",radial_step:"radialStep",lcut:"lcut",lmax:"lmax",output_angle_min_deg:"angleMin",output_angle_max_deg:"angleMax",output_angle_step_deg:"angleStep"};}
 function applyOpticalPayloadToCalculator(payload,{preview=true}={}){
+  if(payload?.external_calculator){
+    const solver="external:"+payload.external_calculator.calculator_id;
+    if(calculatorProfiles.has(solver)){
+      $("solverMode").value=solver;
+      renderCalculatorFields(payload.external_calculator);
+    }
+    return;
+  }
   // Optional radii/diffuseness use the same fallback values as the solver.
   const fallback={imag_r0:'r0',imag_a:'a',surface_real_r0:'surface_r0',surface_real_a:'surface_a',surface_imag_r0:'surface_r0',surface_imag_a:'surface_a',spin_orbit_real_r0:'spin_orbit_r0',spin_orbit_real_a:'spin_orbit_a'};
   Object.entries(opticalInputMap()).forEach(([key,id])=>{const value=payload?.[key]??(fallback[key]?payload?.[fallback[key]]:payload?.[key]);if(value!==undefined&&$(id))$(id).value=id==="solverMode"?manualSolverMode(value):value??""});
