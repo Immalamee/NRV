@@ -110,6 +110,25 @@ def test_incompatible_data_still_returns_a_curve_without_fit(model, monkeypatch)
     assert result["external_probes"][-1]["stage"] == "final"
 
 
+def test_unavailable_exfor_keeps_theory_with_no_local_fallback(model, monkeypatch):
+    query = {key: value for key, value in IDENTITY.items() if key != "dataset_id"}
+    calls = []
+
+    def unavailable(backend, cancelled):
+        calls.append(backend.lab_energy)
+        return None, [], {"status": "unavailable", "reason": "EXFOR unavailable"}
+
+    monkeypatch.setattr(external, "search_profile_experiment", unavailable)
+    result = workflow.run_adaptive_optical_workflow(**query, external_calculator=SELECTED, save_state=False)
+    calc = result["final_calculation"]
+    assert calls == [8]
+    assert result["artifacts"]["experiment"]["dataset"] is None
+    assert result["artifacts"]["experiment"]["exfor"]["status"] == "unavailable"
+    assert calc["series"]["calculated"] and not calc["series"].get("experimental")
+    assert not calc["external_analysis"]["available_comparison"]
+    assert calc["external_analysis"]["reason"] == "EXFOR unavailable"
+
+
 def test_cancel_is_saved_and_resume_can_recalculate(model):
     _, _, _, captured = model
     reported = []

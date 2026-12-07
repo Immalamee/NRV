@@ -10,6 +10,34 @@ from typing import Any
 OPERATORS = {"lt":operator.lt, "le":operator.le, "eq":operator.eq, "ne":operator.ne,
              "ge":operator.ge, "gt":operator.gt}
 ENERGY_KEYS = ("energy_lab_mev", "energy_cm_mev", "energy_per_nucleon_mev")
+DERIVATIONS = {"sum": operator.add, "difference": operator.sub, "product": operator.mul,
+               "quotient": operator.truediv, "min": min, "max": max}
+
+
+def catalog_option(mapping, option, payload, context):
+    from app.services.calculator_adapter import PHYSICAL_OPTION_FIELDS, UNITS
+
+    rule = mapping if isinstance(mapping, dict) else {"field": mapping}
+    field = rule["field"]
+    key, unit = PHYSICAL_OPTION_FIELDS[field]
+    if payload.get("potential_mode", "woods_saxon") != "woods_saxon":
+        raise ValueError("The catalog potential is not Woods–Saxon")
+    if "_volume_" in field:
+        form = "imaginary_form" if "_absorption_" in field else "real_form"
+        if payload.get(form, "superposition") not in {"volume", "superposition"}:
+            raise ValueError(f"{key} does not describe a volume Woods–Saxon component")
+    value = payload.get(key)
+    if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+        raise ValueError(f"Missing compatible positive-convention value for {key}")
+    radius = rule.get("radius", "reduced")
+    if radius in {"target", "sum"}:
+        factor = context["target"]["a"] ** (1 / 3)
+        if radius == "sum":
+            factor += context["projectile"]["a"] ** (1 / 3)
+        value *= factor
+    if option["unit"] != unit:
+        value *= UNITS[unit][1] / UNITS[option["unit"]][1]
+    return value * rule.get("sign", 1), key
 
 
 def request_context(request) -> dict:
@@ -112,7 +140,6 @@ def option_sources(options, agent, examples, context, supplied) -> tuple[dict, d
             elif "request" in rule:
                 values[name], origins[name] = lookup(context, rule["request"]), f"request:{rule['request']}"
             elif "model" in rule:
-                from app.services.calculator_adapter import PHYSICAL_OPTION_FIELDS
                 from app.services.nuclear_utils import SYMBOL_BY_Z
                 from app.services.omp_presets import choose_preset
 
@@ -120,10 +147,11 @@ def option_sources(options, agent, examples, context, supplied) -> tuple[dict, d
                     particles = ["n" if p["z"] == 0 else f"{SYMBOL_BY_Z[p['z']]}-{p['a']}"
                                  for p in (context["projectile"], context["target"])]
                     preset = choose_preset(*particles, context["energy_lab_mev"])
-                key, _ = PHYSICAL_OPTION_FIELDS[agent["physical"][name]]
-                if key not in preset:
+                try:
+                    value, key = catalog_option(agent["physical"][name], spec, preset, context)
+                except ValueError:
                     continue
-                values[name], origins[name] = preset[key], f"NRV model:{preset['id']}/{key}"
+                values[name], origins[name] = value, f"NRV model:{preset['id']}/{key}"
             else:
                 example = rule["example"]
                 values[name] = examples[f"{name}:{index}"]
@@ -138,19 +166,33 @@ def option_sources(options, agent, examples, context, supplied) -> tuple[dict, d
 
 
 def enforce_options(values, options, agent, needed):
-    from app.services.calculator_adapter import CalculatorError, _check_option
+    from app.services.calculator_adapter import CalculatorError, _check_option, derived_option_order
     actual = values | agent.get("fixed", {})
-    missing = needed - actual.keys()
+    derived = agent.get("derived", {})
+    operands = {name for rule in derived.values() for name in rule["operands"]}
+    missing = (needed | operands) - actual.keys() - derived.keys()
     if missing:
         fields = ", ".join(sorted(missing))
         raise CalculatorError(f"Missing required option: {fields}. Declare options.<name>.default, agent.sources, agent.fixed or agent.starts.")
     for name, spec in options.items():
-        if name not in actual:
+        if name not in actual or name in derived:
             continue
         _check_option(name, spec, actual[name])
         if "precision" in spec:
             value = float(actual[name]) if spec["type"] == "number" else actual[name]
             actual[name] = round(value, spec["precision"])
+            if actual[name] == 0 and spec["type"] == "number":
+                actual[name] = 0.0
+    for name in derived_option_order(derived):
+        rule, spec = derived[name], options[name]
+        try:
+            value = DERIVATIONS[rule["op"]](*(actual[key] for key in rule["operands"]))
+            _check_option(name, spec, value)
+        except (ValueError, ArithmeticError, TypeError) as exc:
+            raise CalculatorError(f"agent.derived.{name}: {exc}") from exc
+        actual[name] = round(value, spec["precision"]) if "precision" in spec else value
+        if actual[name] == 0 and spec["type"] == "number" and "precision" in spec:
+            actual[name] = 0.0
     check_effective_options(actual, options, agent)
     return actual
 

@@ -40,6 +40,7 @@ def evaluate_fit_quality(
     fitted_parameter_count: int = 0,
     parameter_changes: dict[str, float] | None = None,
     max_allowed_parameter_change: float | None = 0.10,
+    normalization_penalty: float = 0.0,
 ) -> dict[str, Any]:
     exp = _safe_array(experimental)
     pred = _safe_array(predicted)
@@ -58,9 +59,9 @@ def evaluate_fit_quality(
     z = np.clip(z, -1e100, 1e100)
     abs_z = np.abs(z)
     z2 = np.square(z)
-    chi2_sum = float(np.sum(z2))
+    chi2_sum = float(np.sum(z2)) + normalization_penalty
     dof = len(exp) - max(0, int(fitted_parameter_count))
-    chi2_per_point = float(np.mean(z2))
+    chi2_per_point = chi2_sum / len(exp)
     reduced_chi2 = chi2_sum / dof if dof > 0 else None
     ratios = np.maximum(pred, 1e-300) / np.maximum(exp, 1e-300)
     ratios = np.nan_to_num(ratios, nan=1e300, posinf=1e300, neginf=1e-300)

@@ -1336,13 +1336,13 @@ def _external_calculator_request(inp, selection, profile, system=None):
 
 def _calculate_external_elastic(inp: OpticalModelInput, selection: CalculatorSelection,
                                 cancel: Callable[[], bool] | None, profile=None, *, prepared=None) -> dict[str, Any]:
-    from app.services.calculator_adapter import CalculatorRegistry, _run, prepare_input
+    from app.services.calculator_adapter import CalculatorRegistry, _run, prepare_single_input
 
     if inp.fit:
         raise ValueError("This calculator supports forward elastic scattering only")
     if profile is None:
         profile = CalculatorRegistry().get(selection.calculator_id, selection.profile_revision)
-    actual, native_input = prepared or prepare_input(profile, _external_calculator_request(inp, selection, profile))
+    actual, native_input = prepared or prepare_single_input(profile, _external_calculator_request(inp, selection, profile))
     result = _run(profile, actual, native_input, cancel)
     angle, value = result["angle"], result["value"]
     return {

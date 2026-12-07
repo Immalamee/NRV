@@ -8,6 +8,24 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "operations": {
+          "type": "object",
+          "additionalProperties": {"type": "array", "uniqueItems": true,
+            "items": {"enum": ["read", "manual", "discrete", "scan", "fit"]}}
+        },
+        "allow_mixed_catalog": {"type": "boolean"},
+        "derived": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "op": {"enum": ["sum", "difference", "product", "quotient", "min", "max"]},
+              "operands": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string"}}
+            },
+            "required": ["op", "operands"],
+            "additionalProperties": false
+          }
+        },
         "mode": {
           "enum": [
             "fixed",
@@ -84,13 +102,20 @@
             "pattern": "^[a-z][a-z0-9_]*$"
           },
           "additionalProperties": {
-            "enum": [
+            "oneOf": [
+              {"type": "object", "properties": {
+                "field": {"type": "string"},
+                "sign": {"enum": [1, -1]},
+                "radius": {"enum": ["reduced", "target", "sum"]}
+              }, "required": ["field"], "additionalProperties": false},
+              {"enum": [
               "woods_saxon_volume_real_depth_mev",
               "woods_saxon_volume_absorption_depth_mev",
               "woods_saxon_volume_real_reduced_radius_fm",
               "woods_saxon_volume_absorption_reduced_radius_fm",
               "woods_saxon_volume_real_diffuseness_fm",
               "woods_saxon_volume_absorption_diffuseness_fm"
+              ]}
             ]
           }
         },
@@ -222,7 +247,7 @@
       }
     },
     "schema_version": {
-      "const": "1.0"
+      "enum": ["1.0", "1.1"]
     },
     "id": {
       "type": "string",
@@ -375,6 +400,12 @@
               },
               {
                 "type": "object",
+                "properties": {"field": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}},
+                "required": ["field"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
                 "properties": {
                   "ref": {
                     "const": "input_path"
@@ -391,7 +422,8 @@
         "delivery": {
           "enum": [
             "stdin",
-            "file"
+            "file",
+            "argv"
           ]
         },
         "filename": {
@@ -445,7 +477,7 @@
             "properties": {
               "argv": {
                 "items": {
-                  "type": "string"
+                  "not": {"required": ["ref"], "type": "object"}
                 }
               }
             }
@@ -474,8 +506,7 @@
           ]
         },
         "template": {
-          "type": "string",
-          "minLength": 1
+          "type": "string"
         },
         "body": {
           "$ref": "#/$defs/jsonValue"
@@ -573,7 +604,9 @@
             "keV",
             "MeV",
             "deg",
-            "rad"
+            "rad",
+            "fm",
+            "pm"
           ]
         },
         "map": {

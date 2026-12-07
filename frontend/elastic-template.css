@@ -281,6 +281,10 @@ html[lang=ru] #optical .es-chart-card>.chart:empty:after{content:'Нет дан�
 
 #optical .calculator-readiness{margin:0 0 .45rem}
 #optical .calculator-readiness p{margin:.25rem 0;overflow-wrap:anywhere}
+#optical .calculator-experiment{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .7rem;margin-bottom:.6rem}
+#optical .calculator-experiment a{font-weight:600}
+#optical.external-calculator .elastic-calculate{background:transparent!important;color:var(--green)!important;font-size:12px}
+#optical.external-calculator .elastic-omp-buttons button:last-child:not(:disabled){background:var(--green);border-color:var(--green);color:white}
 #optical .calculator-option-grid{margin-top:.55rem}
 #optical #externalExperimentPanel{margin-top:.65rem}
 #optical #externalExperimentChart{min-height:240px;height:240px}

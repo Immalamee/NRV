@@ -32,11 +32,12 @@ def open_output(path):
 
 
 def main():
-    seconds, input_name, output_name, executable, *args = sys.argv[1:]
+    seconds, delivery, input_name, output_name, executable, *args = sys.argv[1:]
     if input_name:
         shutil.copyfile("/nrv-input", Path("/work") / input_name)
     with open("/nrv-input", "rb") as native_input, TemporaryFile(dir="/tmp") as stdout, TemporaryFile(dir="/tmp") as stderr:
-        code = calculate(seconds, input_name, executable, args, native_input, stdout, stderr)
+        code = calculate(seconds, executable, args, native_input if delivery == "stdin" else subprocess.DEVNULL,
+                         stdout, stderr)
         with zipfile.ZipFile(sys.stdout.buffer, "w") as archive:
             archive.writestr("exit-code.txt", str(code) + "\n")
             for name, stream in (("stdout.txt", stdout), ("stderr.txt", stderr)):
@@ -50,12 +51,12 @@ def main():
                         shutil.copyfileobj(output, entry)
 
 
-def calculate(seconds, input_name, executable, args, native_input, stdout, stderr):
+def calculate(seconds, executable, args, native_input, stdout, stderr):
     resource.setrlimit(resource.RLIMIT_FSIZE, (16 << 20, 16 << 20))
     try:
         process = subprocess.Popen(
             [executable, *args], cwd="/work", start_new_session=True,
-            stdin=subprocess.DEVNULL if input_name else native_input, stdout=stdout, stderr=stderr,
+            stdin=native_input, stdout=stdout, stderr=stderr,
         )
     except OSError as exc:
         stderr.write(str(exc).encode(errors="replace"))

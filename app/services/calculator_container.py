@@ -117,7 +117,7 @@ def _bind(path: Path, target: str) -> list[str]:
     return ["--mount", f"type=bind,src={path},dst={target},readonly"]
 
 
-def run_imported(profile, work: Path, native_input: Path, cancel) -> Path:
+def run_imported(profile, work: Path, native_input: Path, native_arguments, cancel) -> Path:
     from app.services.calculator_adapter import _execute
 
     if not os.environ.get("NRV_ORIGINAL_PARENT_JOB_ID"):
@@ -135,13 +135,13 @@ def run_imported(profile, work: Path, native_input: Path, cancel) -> Path:
     input_name = launch.get("filename", "")
     output_name = out["source"].get("path", "")
     filename = "/work/" + input_name
-    args = [filename if isinstance(arg, dict) else arg for arg in launch["argv"]]
+    args = [filename if isinstance(arg, dict) else arg for arg in native_arguments]
     name = "nrv-" + run_dir.name
     command = runner.command() + ["--name", name,
         *_bind(root, "/package"), *_bind(native_input, "/nrv-input"),
         *_bind(Path(__file__).with_name("calculator_worker.py"), "/nrv-runner.py"),
         "--entrypoint=python3", runner.image, "-I", "/nrv-runner.py",
-        str(profile.timeout), input_name, output_name,
+        str(profile.timeout), launch["delivery"], input_name, output_name,
         "/package/" + profile.executable.relative_to(root).as_posix(), *args]
     with TemporaryDirectory(prefix="worker-", dir=run_dir) as temporary:
         capture = Path(temporary)
