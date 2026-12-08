@@ -24,7 +24,7 @@ from app.services.integration_defaults import recommended_integration_parameters
 from app.services.kb_store import read_dataset_frames
 from app.services.localization import bilingual, normalize_locale, tr
 from app.services.nrv1_elastic import FIT_CODES, screening_cache
-from app.services.optical_model import DEFAULT_FIT_ENGINE, FitEngine, OpticalModelInput, calculate_elastic_scattering, parse_system, _energy_frames
+from app.services.optical_model import DEFAULT_FIT_ENGINE, DEFAULT_FIT_TOLERANCE, FitEngine, OpticalModelInput, calculate_elastic_scattering, parse_system, _energy_frames
 from app.services import physical_fit_decision
 from app.services.workflow_store import (
     STAGE_ORDER,
@@ -539,7 +539,7 @@ def run_adaptive_optical_workflow(
     legacy_fit_accuracy: float | None = None,
     fit_parameter_sets: list[list[str]] | None = None,
     fit_max_steps: int = 50,
-    fit_stop_relative: float = 1e-5,
+    fit_stop_relative: float = DEFAULT_FIT_TOLERANCE,
     max_parameter_change: float = 0.10,
     fit_profile_normalization: bool = False,
     limit_parameter_drift: bool = False,
@@ -704,7 +704,7 @@ def run_adaptive_optical_workflow(
     # exactly the same researcher-selected fitting stages.
     inputs["fit_parameter_sets"] = fit_parameter_sets
     fit_max_steps = int(inputs.get("fit_max_steps") or fit_max_steps)
-    fit_stop_relative = float(inputs.get("fit_stop_relative") or fit_stop_relative)
+    fit_stop_relative = max(DEFAULT_FIT_TOLERANCE, float(inputs.get("fit_stop_relative") or fit_stop_relative))
     max_parameter_change = float(inputs["max_parameter_change"]) if "max_parameter_change" in inputs else float(max_parameter_change)
     if confirmed and confirmed.resumable:
         limit_parameter_drift = bool(inputs.get("limit_parameter_drift", limit_parameter_drift))
@@ -1145,7 +1145,7 @@ def run_adaptive_optical_workflow(
                                 legacy_fit_accuracy=inputs.get("legacy_fit_accuracy") or 0.001,
                                 experimental_energy_mev=dataset.get("energy_mev"),
                                 experimental_energy_frame=dataset.get("energy_frame"),
-                                fit_max_nfev=min(50, max(1, fit_max_steps)), fit_relative_tolerance=max(1e-9, fit_stop_relative),
+                                fit_max_nfev=min(50, max(1, fit_max_steps)), fit_relative_tolerance=fit_stop_relative,
                                 fit_max_relative_change=max(0.0, max_parameter_change),
                                 fit_limit_parameter_drift=bool(limit_parameter_drift),
                                 fit_profile_normalization=bool(fit_profile_normalization),

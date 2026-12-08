@@ -36,6 +36,7 @@ COULOMB_MIN_ANGLE_DEG = 0.1
 
 FitEngine = Literal["nrv_ai", "nrv_legacy"]
 DEFAULT_FIT_ENGINE: FitEngine = "nrv_legacy"
+DEFAULT_FIT_TOLERANCE = 1.0e-3
 
 
 class OpticalModelInput(BaseModel):
@@ -129,14 +130,14 @@ class OpticalModelInput(BaseModel):
     fit: bool = False
     fit_engine: FitEngine = DEFAULT_FIT_ENGINE
     legacy_fit_steps: int = Field(50, ge=1, le=100)
-    legacy_fit_accuracy: float = Field(0.001, ge=0.001, le=1)
+    legacy_fit_accuracy: float = Field(DEFAULT_FIT_TOLERANCE, ge=DEFAULT_FIT_TOLERANCE, le=1)
     experimental_energy_mev: float | None = Field(None, gt=0)
     experimental_energy_frame: Literal["lab", "cm", "per_nucleon"] | None = None
     fit_max_nfev: int = Field(40, ge=1, le=50)
     # 0 selects an automatic CPU-aware worker count. The workers are used for
     # deterministic seed screening and finite-difference Jacobian columns.
     fit_parallel_workers: int = Field(0, ge=0, le=16)
-    fit_relative_tolerance: float = Field(1e-5, gt=0.0, le=0.1)
+    fit_relative_tolerance: float = Field(DEFAULT_FIT_TOLERANCE, gt=0.0, le=0.1)
     fit_max_relative_change: float = Field(0.10, ge=0.0, le=5.0)
     fit_parameter_limit: int = Field(5, ge=1, le=5)
     fit_angle_min_deg: float | None = Field(None, ge=0, le=180)
@@ -148,6 +149,12 @@ class OpticalModelInput(BaseModel):
     # Optional per-parameter bounds supplied by the researcher. Keys must be
     # supported fit parameters and values are [lower, upper].
     fit_bounds: dict[str, list[float]] | None = None
+
+    @field_validator("fit_relative_tolerance")
+    @classmethod
+    def limit_fit_tolerance(cls, value: float) -> float:
+        # Older inputs can be replayed with the current minimum tolerance.
+        return max(DEFAULT_FIT_TOLERANCE, value)
 
     @field_validator("energy_frame", mode="before")
     @classmethod
@@ -1345,9 +1352,9 @@ def _calculate_external_elastic(inp: OpticalModelInput, selection: CalculatorSel
     actual, native_input = prepared or prepare_single_input(profile, _external_calculator_request(inp, selection, profile))
     result = _run(profile, actual, native_input, cancel)
     angle, value = result["angle"], result["value"]
-    return {
+    calculation = {
         "input": {
-            **inp.model_dump(include={"projectile", "target", "energy_mev", "energy_frame"}),
+            **inp.model_dump(include={"projectile", "target", "energy_mev", "energy_frame", "dataset_frame_id"}),
             "external_calculator": {key: result["input"][key] for key in CalculatorSelection.model_fields
                                     if key in result["input"]},
         },
@@ -1359,6 +1366,13 @@ def _calculate_external_elastic(inp: OpticalModelInput, selection: CalculatorSel
             "value_label": ("σ/σᵣ" if value["quantity"] == "rutherford_ratio" else f"dσ/dΩ, {value['unit']}"),
         },
     }
+    if prepared is None and inp.dataset_frame_id:
+        from app.services.profile_optical_workflow import attach_external_experiment, read_external_experiment
+
+        dataset = read_external_experiment(inp.dataset_frame_id)
+        attach_external_experiment(calculation, dataset, profile, parse_system(inp.projectile, inp.target),
+                                   actual["energy_lab_mev"])
+    return calculation
 
 
 def calculate_elastic_scattering(inp: OpticalModelInput, *, cancel: Callable[[], bool] | None = None) -> dict[str, Any]:
@@ -2007,7 +2021,7 @@ def calculate_elastic_scattering(inp: OpticalModelInput, *, cancel: Callable[[],
                 columns.append((shifted_residual - base) / delta if abs(delta) > 1e-15 else np.zeros_like(base))
             return np.column_stack(columns)
 
-        tolerance = max(1e-12, float(inp.fit_relative_tolerance))
+        tolerance = max(DEFAULT_FIT_TOLERANCE, float(inp.fit_relative_tolerance))
         evaluation_budget = min(50, max(1, int(inp.fit_max_nfev)))
 
         # A single local least-squares start can stall on oscillatory angular

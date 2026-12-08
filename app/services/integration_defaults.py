@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from app.services.optical_model import HBARC, OpticalModelInput, _energy_frames, _geometry, parse_system
+from app.services.optical_model import DEFAULT_FIT_TOLERANCE, HBARC, OpticalModelInput, _energy_frames, _geometry, parse_system
 
 
 def recommended_integration_parameters(projectile: str, target: str, energy_mev: float, **overrides: Any) -> dict[str, Any]:
@@ -42,8 +42,8 @@ def recommended_integration_parameters(projectile: str, target: str, energy_mev:
         "radial_step_fm": round(float(radial_step), 6),
         "radial_intervals": int(math.ceil(rmax / radial_step)),
         "fit_max_steps": 50,
-        "fit_stop_relative": 1e-5,
-        "fit_stop_percent": 0.001,
+        "fit_stop_relative": DEFAULT_FIT_TOLERANCE,
+        "fit_stop_percent": 100 * DEFAULT_FIT_TOLERANCE,
         "convergence_check": {
             "step_multiplier": 0.5,
             "maximum_relative_curve_change": 0.01,

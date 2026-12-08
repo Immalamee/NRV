@@ -39,7 +39,7 @@ async function main() {
     await chooser.setFiles(path.join(artifacts, file));
     await page.waitForFunction(calculator => document.getElementById('solverMode').value === 'external:' + calculator, calculator);
   }
-  async function run(id, fit, showExperiment = true) {
+  async function run(id, fit) {
     const [submission] = await Promise.all([
       page.waitForResponse(r => r.url().endsWith('/api/jobs') && r.request().method() === 'POST'),
       page.locator(`#optical [onclick="runOMPWorkflow(${fit})"]`).click({ timeout: 30000 }),
@@ -56,7 +56,7 @@ async function main() {
     assert.equal(experiment.dataset.source, 'exfor_api');
     assert.match(experiment.exfor.selected.raw_sha256, /^[a-f0-9]{64}$/);
     assert.ok(experiment.dataset.points.every(point => point.id));
-    if (showExperiment) await page.locator('#optical .chart-experimental-point').first().waitFor();
+    await page.locator('#optical .chart-experimental-point').first().waitFor();
     await page.locator('.calculator-experiment a', { hasText: 'EXFOR' }).waitFor();
     await page.screenshot({ path: path.join(artifacts, id + '.png') });
     console.log(id, jobId, experiment.exfor.selected);
@@ -78,6 +78,11 @@ async function main() {
     const first = await run('E01', false);
     assert.equal(first.inputs.external_calculator.profile_revision, ready.revision);
     assert.equal(await el('wsDataset').inputValue(), '');
+    const automaticId = first.artifacts.experiment.dataset.id;
+    await page.locator('.elastic-calculate').click();
+    await page.waitForFunction(id => !state.opticalSubmitting && state.opticalResult?.input?.dataset_frame_id === id, automaticId);
+    assert.equal(await el('wsDataset').inputValue(), '');
+    assert.equal(await page.locator('#opticalCrossChart .chart-experimental-point').count(), 10);
     const control = await page.request.post(base + '/api/kb/datasets', { data: {
       source: 'manual', frame: {
         id: 'control-not-published', projectile: 'n', target: 'V-51', reaction_type: 'elastic',
@@ -127,6 +132,11 @@ async function main() {
     const seriesId = fitted.artifacts.experiment.dataset.id;
     await page.locator('.calculator-experiment button', { hasText: /Pin dataset|Закрепить серию/ }).click();
     await page.waitForFunction(id => document.getElementById('wsDataset').value === id, seriesId);
+    await page.locator('.elastic-calculate').click();
+    await page.waitForFunction(() => !state.opticalSubmitting && state.opticalResult?.series.experimental?.length);
+    assert.equal(await page.locator('#opticalCrossChart .chart-experimental-point').count(), 10);
+    assert.ok(await page.locator('#opticalCrossChart polyline').count());
+    assert.equal(await page.locator('#externalExperimentPanel').count(), 0);
     await page.reload();
     await page.locator('[data-page="optical"]').click();
     await page.waitForFunction(id => document.getElementById('wsDataset').value === id, seriesId);
@@ -136,6 +146,10 @@ async function main() {
     await field('wsEnergy', '10.07');
     await el('calculatorReadiness').getByText(/Different LAB energies|энергии LAB/i).first().waitFor();
     assert.equal(await el('wsDataset').inputValue(), seriesId);
+    await page.locator('.elastic-calculate').click();
+    await el('externalPlotToggle').waitFor();
+    assert.equal(await page.locator('#opticalCrossChart .chart-experimental-point').count(), 10);
+    assert.equal(await page.locator('#externalExperimentPanel').count(), 0);
     await field('wsEnergy', '1.03');
     const [submission] = await Promise.all([
       page.waitForResponse(r => r.url().endsWith('/api/jobs') && r.request().method() === 'POST'),
@@ -159,11 +173,11 @@ async function main() {
     assert.ok(journal.some(p => p.stage === 'final' && p.status === 'completed'));
     assert.ok(!stressed.artifacts.fit.accepted?.free_parameters.includes('dormant'));
     await upload('short.zip', 'legendre_angular_short');
-    const short = await run('F03-short-coverage', true, false);
+    const short = await run('F03-short-coverage', true);
     assert.equal(short.final_calculation.external_analysis.fit_applied, false);
     assert.equal(short.final_calculation.external_analysis.available_comparison, false);
     assert.equal(short.final_calculation.series.calculated.length, 12);
-    assert.equal(short.final_calculation.series.experimental, undefined);
+    assert.equal(short.final_calculation.series.experimental.length, 10);
     await page.setViewportSize({ width: 800, height: 900 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await page.screenshot({ path: path.join(artifacts, 'R03-800.png') });

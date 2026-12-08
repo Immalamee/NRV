@@ -647,6 +647,10 @@
     "option": {
       "type": "object",
       "properties": {
+        "label_en": {"type": "string", "minLength": 1},
+        "label_ru": {"type": "string", "minLength": 1},
+        "group": {"enum": ["real_volume", "real_surface", "imag_volume", "imag_surface",
+          "spin_orbit", "coulomb", "numerical", "other"]},
         "label": {
           "type": "string",
           "minLength": 1

@@ -10,6 +10,7 @@ from app.services import calculator_adapter as adapter
 from app.services.calculator_profile_sources import catalog_option
 from app.services.exfor import ExforClient, _rows_from_table, format_exfor_subentry
 from app.services import exfor_tables
+from app.services import global_omp, optical_model, profile_optical_workflow
 from app.services.profile_optical_workflow import Comparison, search_profile_experiment
 from app.services.optical_model import parse_system
 
@@ -116,6 +117,86 @@ def test_comparison_does_not_apply_canonicalized_relative_error_twice(descriptor
                           for theta in (20, 50, 80)]}
     comparison = Comparison.from_dataset(dataset, profile, parse_system("n", "V-51"), 1.03)
     assert comparison.errors.tolist() == [25, 25, 25]
+
+
+def test_pinned_absolute_legacy_record_can_be_compared_to_rutherford_ratio(descriptors):
+    profile = SimpleNamespace(output=descriptors[1])
+    profile.output["value"].update(quantity="rutherford_ratio", unit="1")
+    system = parse_system("p", "V-51")
+    record = {"projectile": "p", "target": "V-51", "reaction_type": "elastic", "energy_mev": 12,
+              "energy_frame": "lab", "observable": "dsigma_domega", "angle_frame": "cm", "value_frame": "cm",
+              "y_unit": "b/sr", "source": "exfor_api", "points": [
+                  {"angle_deg": 60, "value": .32, "uncertainty": .016}]}
+    weighted = Comparison.from_dataset(record, profile, system, 12, allow_rutherford=True)
+    plotted = Comparison.from_dataset(record, profile, system, 12, for_display=True)
+    energy_cm = 12 * 51 / 52
+    rutherford = 10 * (optical_model.E2 * 23 / (4 * energy_cm * .25)) ** 2
+    assert weighted.values.tolist() == pytest.approx([320 / rutherford])
+    assert weighted.errors.tolist() == pytest.approx([16 / rutherford])
+    assert plotted.values.tolist() == weighted.values.tolist()
+    with pytest.raises(ValueError, match="experimental reaction does not match"):
+        Comparison.from_dataset(record | {"projectile": "n"}, profile, system, 12, allow_rutherford=True)
+
+
+def test_missing_mapped_options_use_a_single_compatible_reference(descriptors, tmp_path, monkeypatch):
+    inp, out = descriptors
+    inp["capabilities"]["projectiles"] = ["n"]
+    fields = {"depth": ("MeV", "woods_saxon_volume_absorption_depth_mev"),
+              "radius": ("fm", "woods_saxon_volume_absorption_reduced_radius_fm")}
+    inp["schema_version"] = "1.1"
+    inp["options"] = {name: {"type": "number", "unit": unit, "required": True, "label": name, "description": name}
+                      for name, (unit, _) in fields.items()}
+    inp["input"] = {"format": "json", "bindings": {name: {"source": f"options.{name}"} for name in fields},
+                    "body": {name: {"$field": name} for name in fields}}
+    inp["agent"] = {"mode": "fixed", "physical": {name: field for name, (_, field) in fields.items()},
+                    "operations": {"radius": ["manual"]}}
+    adapter._check_pair(inp, out)
+    profile = adapter.Profile(inp, out, tmp_path / "engine", 1)
+    sources = [{"id": name, "name": label, "calculation_kind": "published_formula", "adapter_status": "native"}
+               for name, label in (("bad", "Wrong shape"), ("ripl:401", "Wilmore–Hodgson"))]
+    monkeypatch.setattr(global_omp, "list_global_omp_candidates", lambda *args, **kwargs: {"items": sources})
+
+    def evaluate(identifier, projectile, target, energy, **kwargs):
+        assert (projectile, target, energy) == ("n", "Ca-48", 12)
+        form = "surface" if identifier == "bad" else "superposition"
+        return {"payload": {"imaginary_form": form, "w0": 4.5, "imag_r0": 1.28}}
+
+    monkeypatch.setattr(global_omp, "evaluate_global_omp", evaluate)
+    request = adapter.CalculatorRequest(calculator_id=inp["id"], reaction=inp["reaction"], energy_lab_mev=12,
+                                        projectile={"kind": "n", "z": 0, "a": 1}, target={"z": 20, "a": 48})
+    actual, _ = adapter.prepare_single_input(profile, request)
+    assert actual["options"] == {"depth": 4.5, "radius": 1.28}
+    assert "Wilmore–Hodgson" in actual["option_provenance"]["depth"]["source"]
+    actual, _ = adapter.prepare_single_input(profile, request.model_copy(update={"options": {"radius": 1.42}}))
+    assert actual["options"] == {"depth": 4.5, "radius": 1.42}
+    assert actual["option_provenance"]["radius"]["source"] == "workspace"
+    inp["agent"]["starts"] = [{"id": "given", "options": {"depth": 6, "radius": 1.33}}]
+    actual, _ = adapter.prepare_single_input(profile, request)
+    assert actual["options"] == {"depth": 6, "radius": 1.33}
+    assert actual["option_provenance"]["depth"]["source"] == "profile start:given"
+
+
+def test_single_calculation_keeps_experimental_points_without_published_errors(descriptors, tmp_path, monkeypatch):
+    inp, out = descriptors
+    out["value"]["unit"] = "b/sr"
+    profile = adapter.Profile(inp, out, tmp_path / "engine", 1)
+    monkeypatch.setattr(adapter, "_run", lambda profile, request, body, cancel: {
+        "angle": {"frame": "CM", "unit": "deg"}, "value": out["value"], "input": request,
+        "points": [{"angle": 30, "value": 0.4}, {"angle": 90, "value": 0.3}],
+    })
+    series = {"source": "exfor_api", "projectile": "p", "target": "V-51", "reaction_type": "elastic",
+              "energy_mev": 12, "energy_frame": "lab", "observable": "differential_cross_section",
+              "angle_frame": "cm", "value_frame": "cm", "y_unit": "mb/sr",
+              "points": [{"angle_deg": 20, "value": 470}, {"angle_deg": 100, "value": 260, "uncertainty": 13}]}
+    monkeypatch.setattr(profile_optical_workflow, "read_external_experiment", lambda identifier: series)
+    selection = adapter.CalculatorSelection(calculator_id=inp["id"])
+    job = optical_model.OpticalModelInput(projectile="p", target="V-51", energy_mev=12, dataset_frame_id="published")
+    result = optical_model._calculate_external_elastic(job, selection, None, profile=profile)
+    assert result["series"]["angles"] == [30, 90]
+    assert result["series"]["experimental_angles"] == [20, 100]
+    assert result["series"]["experimental"] == pytest.approx([0.47, 0.26])
+    missing, reported = result["series"]["experimental_uncertainty"]
+    assert missing is None and reported == pytest.approx(0.013)
 
 
 def test_official_multienergy_rows_keep_two_distinct_series(monkeypatch):

@@ -129,7 +129,7 @@ async function main() {
       await check('T01',async()=>{
         const data=await dataset('numeric');
         await upload('numeric.zip','numeric');
-        assert.equal(await page.locator('#calculatorFields details[open]').count(),0);
+        assert.equal(await page.locator('#calculatorFields details').count(),0);
         const first=await run(false,'T01-compare');
         assert.equal(probes(first,'baseline').length,2);
         await el('ompCurvesButton').click();
@@ -214,7 +214,6 @@ async function main() {
         await upload('grid.zip','grid');
         const first=await run(false,'T05-default-grid');
         assert.deepEqual(first.final_calculation.external_result.points.map(p=>p.angle),[15,30,45,60,75,90,105,120,135]);
-        await page.locator('#calculatorFields details > summary').click();
         await field('calculator-angle-step',30);
         const next=await run(false,'T05-alternate-grid');
         assert.deepEqual(next.final_calculation.external_result.points.map(p=>p.angle),[15,45,75,105,135]);
@@ -254,6 +253,10 @@ async function main() {
           assert.equal(await choice.inputValue(),selected.id);
           assert.ok(!flow.final_calculation.quality_after?.available);
           assert.match(flow.artifacts.baseline.comparison_reason,reason);
+          await points(7);
+          await el('externalPlotToggle').click();
+          await points(0);
+          await el('externalPlotToggle').click();
           await points(7);
         }
         await dataset('partial');

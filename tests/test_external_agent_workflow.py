@@ -100,13 +100,14 @@ def test_fit_reuses_the_pinned_profile_and_shared_workflow(model):
 
 def test_incompatible_data_still_returns_a_curve_without_fit(model, monkeypatch):
     monkeypatch.setattr(workflow, "_rank_datasets",
-        lambda *args: (sample_experiment("differential_cross_section_ratio_to_rutherford"), []))
+        lambda *args: (sample_experiment("differential_cross_section_ratio_to_mott"), []))
     result = workflow.run_adaptive_optical_workflow(**IDENTITY, external_calculator=SELECTED, save_state=False)
     calc = result["final_calculation"]
     assert not calc["external_analysis"]["available_comparison"]
     assert "Incompatible observable" in calc["external_analysis"]["reason"]
     assert not result["accepted_fit"]
     assert "experimental" not in calc["series"]
+    assert calc["experimental_reference"]["id"] == IDENTITY["dataset_id"]
     assert result["external_probes"][-1]["stage"] == "final"
 
 
@@ -127,6 +128,16 @@ def test_unavailable_exfor_keeps_theory_with_no_local_fallback(model, monkeypatc
     assert calc["series"]["calculated"] and not calc["series"].get("experimental")
     assert not calc["external_analysis"]["available_comparison"]
     assert calc["external_analysis"]["reason"] == "EXFOR unavailable"
+
+
+def test_legacy_profile_with_manual_numbers_and_matching_experiment_can_fit(model, monkeypatch):
+    inp, _, _, _ = model
+    inp.pop("agent")
+    monkeypatch.setattr(external, "read_external_experiment", lambda identifier: sample_experiment())
+    inputs = {**IDENTITY, "energy_frame": "lab", "external_calculator": SELECTED | {"options": {"strength": 4.0}}}
+    assert external.profile_task_readiness(inputs)["fit"]
+    inp["agent"] = {"mode": "fixed"}
+    assert not external.profile_task_readiness(inputs)["fit"]
 
 
 def test_cancel_is_saved_and_resume_can_recalculate(model):

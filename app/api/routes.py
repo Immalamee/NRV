@@ -71,7 +71,7 @@ from app.services.local_llm import status as llm_status, generate_json, LocalLLM
 from app.services.nuclides import nuclide_card
 from app.services.decay_data import evaluated_decay_card
 from app.services.omp_presets import choose_preset, list_presets
-from app.services.optical_model import FitEngine, OpticalModelInput, calculate_elastic_scattering, calculate_potential_preview
+from app.services.optical_model import DEFAULT_FIT_TOLERANCE, FitEngine, OpticalModelInput, calculate_elastic_scattering, calculate_potential_preview
 from nrv_opticmod.runner import OriginalBackendError
 from app.services.sample_case import ensure_sample_dataset, sample_dataset, sample_profile
 from app.services.q_value import fusion_estimate, q_value_estimate, fusion_analysis, reaction_calculation, reaction_from_input, discover_reaction_channels
@@ -310,7 +310,7 @@ class OpticalWorkflowRequest(BaseModel):
     # silently discarded it at the HTTP boundary.
     fit_parameter_sets: list[list[str]] | None = None
     fit_max_steps: int = Field(50, ge=1, le=50)
-    fit_stop_relative: float = Field(1e-5, gt=0, le=0.1)
+    fit_stop_relative: float = Field(DEFAULT_FIT_TOLERANCE, gt=0, le=0.1)
     max_parameter_change: float = Field(0.10, ge=0, le=5.0)
     fit_profile_normalization: bool = False
     limit_parameter_drift: bool = False

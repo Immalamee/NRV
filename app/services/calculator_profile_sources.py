@@ -26,6 +26,10 @@ def catalog_option(mapping, option, payload, context):
         form = "imaginary_form" if "_absorption_" in field else "real_form"
         if payload.get(form, "superposition") not in {"volume", "superposition"}:
             raise ValueError(f"{key} does not describe a volume Woods–Saxon component")
+    elif "_surface_" in field and "_depth_" in field:
+        form = "imaginary_form" if "_absorption_" in field else "real_form"
+        if payload.get(form, "superposition") not in {"surface", "superposition"}:
+            raise ValueError(f"{key} does not describe a surface Woods–Saxon component")
     value = payload.get(key)
     if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
         raise ValueError(f"Missing compatible positive-convention value for {key}")
@@ -128,7 +132,46 @@ def read_examples(agent, options, root: Path | None, allowed_files=()) -> dict:
     return result
 
 
-def option_sources(options, agent, examples, context, supplied) -> tuple[dict, dict]:
+def reference_options(options, agent, context, missing):
+    from app.services.calculator_adapter import _check_option
+    from app.services.global_omp import evaluate_global_omp, list_global_omp_candidates
+    from app.services.nuclear_utils import SYMBOL_BY_Z
+    from app.services.ripl4 import RIPL4Error
+
+    projectile, target = ("n" if p["z"] == 0 else f"{SYMBOL_BY_Z[p['z']]}-{p['a']}"
+                          for p in (context["projectile"], context["target"]))
+    energy = context["energy_lab_mev"]
+    catalog = list_global_omp_candidates(projectile, target, energy, limit=30, include_external=False)
+    best = {}
+    for entry in catalog["items"]:
+        if (entry.get("hard_incompatible") or entry.get("projectile_match") is False
+                or entry.get("applicability_match") == "projectile_analogue"
+                or entry.get("adapter_status") not in {"native", "adapted"}
+                or not str(entry.get("calculation_kind", "")).startswith(("published", "verified_reference"))):
+            continue
+        try:
+            result = evaluate_global_omp(entry["id"], projectile, target, energy, preview_points=0)
+        except (ValueError, RIPL4Error):
+            continue
+        compatible = {}
+        for name in sorted(missing):
+            try:
+                value, key = catalog_option(agent["physical"][name], options[name], result["payload"], context)
+                _check_option(name, options[name], value)
+                vary = agent.get("vary", {}).get(name)
+                if vary and not vary["min"] <= value <= vary["max"]:
+                    continue
+            except ValueError:
+                continue
+            compatible[name] = (value, f"catalog:{entry['id']}/{key}", entry["name"])
+        if len(compatible) > len(best):
+            best = compatible
+            if best.keys() == missing:
+                break
+    return best
+
+
+def option_sources(options, agent, examples, context, supplied, *, start=None) -> tuple[dict, dict]:
     values, origins = {}, {}
     preset = None
     for name, spec in options.items():
@@ -162,6 +205,14 @@ def option_sources(options, agent, examples, context, supplied) -> tuple[dict, d
     for name, value in supplied.items():
         if not origins.get(name, "").startswith("request:"):
             values[name], origins[name] = value, "workspace"
+    if start:
+        for name, value in start["options"].items():
+            if name not in supplied and not origins.get(name, "").startswith("request:"):
+                values[name], origins[name] = value, f"profile start:{start['id']}"
+    missing = agent.get("physical", {}).keys() - values.keys()
+    if missing:
+        for name, (value, source, label) in reference_options(options, agent, context, missing).items():
+            values[name], origins[name] = value, f"{source} ({label})"
     return values, origins
 
 

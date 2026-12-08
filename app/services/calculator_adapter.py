@@ -393,8 +393,8 @@ def _check_agent(profile: dict, agent=None) -> None:
         raise CalculatorError("Fixed, discrete and continuous option modes must be consistent")
     if agent["mode"] == "named" and not starts and not discrete:
         raise CalculatorError("Named potential mode requires agent.starts or agent.discrete")
-    if agent["mode"] != "parameters" and (vary or mapping):
-        raise CalculatorError("agent.vary and agent.physical require parameters mode")
+    if agent["mode"] != "parameters" and vary:
+        raise CalculatorError("agent.vary requires parameters mode")
     if agent["mode"] == "fixed" and (len(starts) > 1 or discrete):
         raise CalculatorError("Fixed potential mode allows at most one start and no discrete options")
     if len({item["id"] for item in starts}) != len(starts):
@@ -424,7 +424,7 @@ def _check_agent(profile: dict, agent=None) -> None:
             if "model" in rule and name not in mapping:
                 raise CalculatorError(f"agent.sources.{name}: a model source requires agent.physical")
     needed = ((required_options(profile) | vary.keys()) - fixed.keys() - sources.keys() - discrete.keys()
-              - derived.keys() - {name for name, spec in specs.items() if "default" in spec})
+              - derived.keys() - mapping.keys() - {name for name, spec in specs.items() if "default" in spec})
     for start in starts or [{"id":"default", "options":{}}]:
         values = start["options"]
         if extra := values.keys() - specs.keys():
@@ -664,17 +664,18 @@ def validate_profile_context(profile: Profile, request: CalculatorRequest):
     return context, agent
 
 
-def prepare_single_input(profile: Profile, request: CalculatorRequest) -> tuple[dict, str]:
+def resolve_single_options(profile: Profile, request: CalculatorRequest) -> tuple[dict, dict]:
     check_workspace_options(profile.input, request.options)
-    if profile.input["schema_version"] == "1.1":
-        context, agent = validate_profile_context(profile, request)
-        for start in agent.get("starts", []):
-            if applies(start.get("when"), context):
-                return prepare_input(profile, request, start=start)
-    return prepare_input(profile, request)
+    context, agent = validate_profile_context(profile, request)
+    start = next((item for item in agent.get("starts", []) if applies(item.get("when"), context)), None)
+    return option_sources(profile.input["options"], agent, profile.examples or {}, context, request.options, start=start)
 
 
-def prepare_input(profile: Profile, request: CalculatorRequest, *, start=None) -> tuple[dict, str]:
+def prepare_single_input(profile: Profile, request: CalculatorRequest) -> tuple[dict, str]:
+    return prepare_input(profile, request, resolved=resolve_single_options(profile, request))
+
+
+def prepare_input(profile: Profile, request: CalculatorRequest, *, resolved=None) -> tuple[dict, str]:
     context, agent = validate_profile_context(profile, request)
     caps, options, spec = (profile.input[key] for key in ("capabilities", "options", "input"))
     if caps["angle_grid"] == "requested":
@@ -690,13 +691,10 @@ def prepare_input(profile: Profile, request: CalculatorRequest, *, start=None) -
     if unknown:
         raise CalculatorError(f"Unknown options: {', '.join(sorted(unknown))}")
     actual = request.model_dump(exclude_none=True)
-    configured, origins = option_sources(options, agent, profile.examples or {}, context, request.options)
-    if start:
-        for name, value in start["options"].items():
-            if name not in request.options and not origins.get(name, "").startswith("request:"):
-                configured[name], origins[name] = value, f"profile start:{start['id']}"
+    configured, origins = resolved if resolved is not None else option_sources(
+        options, agent, profile.examples or {}, context, request.options)
     actual["options"] = enforce_options(configured, options, agent, required_options(profile.input) | agent.get("vary", {}).keys())
-    if profile.input["schema_version"] != "1.0":
+    if profile.input["schema_version"] != "1.0" or agent.get("physical"):
         actual["option_provenance"] = {
             key: {"source": "fixed by profile" if key in agent.get("fixed", {}) else
                   "derived" if key in agent.get("derived", {}) else origins.get(key),

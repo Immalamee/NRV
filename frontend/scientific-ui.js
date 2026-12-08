@@ -375,7 +375,7 @@ function updateScientificFitAvailability(){
     b.disabled=busy||incompatible||external&&!available?.fit;
     b.title=incompatible?tr('legacy_fit_incompatible'):external?available?.fit_reason||'':'';
   });
-  let hint=$('fitAvailability');if(!hint){hint=document.createElement('div');hint.id='fitAvailability';hint.className='muted';document.querySelector('.fit-panel .toolbar.vertical')?.before(hint)}
+  let hint=$('fitAvailability');if(!hint){hint=document.createElement('div');hint.id='fitAvailability';hint.className='muted';document.querySelector('.fit-panel :is(.es-fit-actions,.toolbar.vertical)')?.before(hint)}
   if(hint)hint.textContent=reason;
 }
 const scientificSelectTrial=selectAutofitTrial;
@@ -449,8 +449,6 @@ showPage=function(id){
   }
   if(id!=='hub'){document.getElementById('nrvAlphaNavButton')?.classList.remove('active');document.getElementById('nrvBetaNavButton')?.classList.remove('active')}
 };
-const fitNote=document.querySelector('.fit-panel > p');
-if(fitNote){const box=document.createElement('details');box.className='fit-method-note';box.innerHTML='<summary>Method / constraints</summary>';fitNote.before(box);box.append(fitNote)}
 const fitAdvanced=document.createElement('details');fitAdvanced.id='fitAdvanced';fitAdvanced.innerHTML='<summary>Advanced fitting parameters</summary><div class="form-row"></div>';
 for(const id of ['fitSteps','fitStop','fitDrift']){const label=$(id)?.closest('label');if(label)fitAdvanced.querySelector('div').append(label)}
 document.querySelector('.fit-panel .toolbar.vertical')?.before(fitAdvanced);
