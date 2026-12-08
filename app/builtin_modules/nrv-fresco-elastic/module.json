@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "nrv-fresco-elastic",
   "name": "NRV FRESCO elastic-scattering adapter",
-  "description": "Generates a FRESCO namelist input from NRV parameters and optionally runs a user-supplied FRESCO/FRESCOX executable.",
+  "description": "Generates a FRESCO namelist input from NRV parameters and optionally runs a operator-configured FRESCO/FRESCOX executable.",
   "version": "1.0.0",
   "runtime": "python",
   "entrypoint": "main.py",
@@ -13,7 +13,7 @@
     "target": "Nuclide string or object with name/A/Z/spin",
     "energy_mev": "Laboratory beam energy",
     "potential": "Woods-Saxon real/imaginary parameters",
-    "run_fresco": "false generates input only; true runs an attached/local executable"
+    "run_fresco": "false generates input only; true runs the operator-configured executable"
   },
   "output_contract": {
     "fresco.in": "Generated FRESCO namelist",

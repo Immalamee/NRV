@@ -9,7 +9,8 @@ async def kiosk_boundaries(request, call_next):
     # Installing/running arbitrary module bundles is outside the kiosk boundary.
     if path in {"/docs", "/redoc", "/openapi.json"} or (
         request.method not in {"GET", "HEAD", "OPTIONS"}
-        and (path.startswith("/api/modules") or path.startswith("/api/optman"))
+        and (path.startswith("/api/modules") or path.startswith("/api/optman")
+             or path == "/api/optical/calculators/import")
     ):
         return JSONResponse({"detail": "Disabled in the NRV kiosk account"}, status_code=403)
     response = await call_next(request)

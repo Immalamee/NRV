@@ -263,7 +263,7 @@ def test_spin_zero_legacy_after_wave_request_uses_fitted_potential(native):
 
 
 @pytest.mark.parametrize('library_id', [4418, 5405, 5410, 5411, 5501])
-def test_ripl_extended_forms_feed_native_solver(library_id):
+def test_ripl_extended_forms_feed_native_solver(library_id, native):
     from app.services.hub_plans import _with_grid
     from app.services.ripl4 import RIPL4Library
 

@@ -10,6 +10,8 @@ import sys
 from tempfile import TemporaryFile
 import zipfile
 
+MAX_FILE_BYTES = 16 << 20
+
 
 def open_output(path):
     flags = os.O_DIRECTORY | os.O_NOFOLLOW
@@ -47,12 +49,14 @@ def main():
             if code == 0 and output_name:
                 output = open_output(output_name)
                 if output:
-                    with output, archive.open("output", "w") as entry:
-                        shutil.copyfileobj(output, entry)
+                    with output:
+                        content = output.read(MAX_FILE_BYTES + 1)
+                    if len(content) <= MAX_FILE_BYTES:
+                        archive.writestr("output", content)
 
 
 def calculate(seconds, executable, args, native_input, stdout, stderr):
-    resource.setrlimit(resource.RLIMIT_FSIZE, (16 << 20, 16 << 20))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE_BYTES, MAX_FILE_BYTES))
     try:
         process = subprocess.Popen(
             [executable, *args], cwd="/work", start_new_session=True,

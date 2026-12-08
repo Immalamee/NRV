@@ -1,6 +1,6 @@
 # External executable module example
 
-1. Copy this folder to `app/storage/modules/my-physics-calculator/`.
+1. Set `NRV_TRUSTED_MODULES_ROOT` to a separate operator-managed directory outside NRV storage. After reviewing the code, copy this folder there as `my-physics-calculator`. Legacy browser ZIP uploads are disabled.
 2. Put the trusted executable in that folder as `calculator.exe`.
 3. The executable receives two command-line arguments: the absolute path to `input.json` and the absolute path where it must write `output.json`.
 4. Open **Modules** in NRV and press **Refresh**.

@@ -38,6 +38,7 @@ FIELD = re.compile(r"\{\{\s*([a-z][a-z0-9_]*)\s*\}\}")
 TYPES = {"string": (str,), "integer": (int,), "number": (int, float), "boolean": (bool,)}
 PROFILE_ID = re.compile(r"[a-z][a-z0-9_]*")
 OMIT = object()
+MAX_OUTPUT_POINTS = 20_000
 
 
 class CalculatorError(ValueError):
@@ -533,6 +534,8 @@ def _check_pair(inp: dict, out: dict) -> None:
             base = _source_unit(source, options)
             if base not in UNITS or UNITS[base][0] != UNITS[binding["unit"]][0]:
                 raise CalculatorError(f"{field}: incompatible unit {binding['unit']} for {source}")
+    if any(checks.get(key, 1) > MAX_OUTPUT_POINTS for key in ("exact_rows", "min_rows")):
+        raise CalculatorError(f"Output point count exceeds {MAX_OUTPUT_POINTS}")
     if grid := out["checks"].get("grid"):
         high = math.pi if out["angle"]["unit"] == "rad" else 180
         last = grid["start"] + (out["checks"]["exact_rows"] - 1) * grid["step"]
@@ -921,6 +924,8 @@ def _points(rows, x: str | int, y: str | int, out: dict, request: dict) -> list[
     points = []
     previous = -1
     for i, row in enumerate(rows):
+        if i >= min(expected_rows if expected_rows is not None else MAX_OUTPUT_POINTS, MAX_OUTPUT_POINTS):
+            raise CalculatorError("Unexpected output row count: too many points")
         try:
             angle, value = _table_number(row[x]), _table_number(row[y])
         except (ValueError, IndexError, KeyError, TypeError, OverflowError) as exc:
@@ -988,13 +993,19 @@ def _run(profile: Profile, request: dict, native_input: str, cancel: Callable[[]
 
 
 def _execute(args: list[str], work: Path, stdin_path: Path | None, timeout: float,
-             cancel: Callable[[], bool] | None, *, capture_dir: Path | None = None) -> None:
+             cancel: Callable[[], bool] | None, *, capture_dir: Path | None = None,
+             capture_limits: tuple[int, int] | None = None) -> None:
     if cancel and cancel():
         raise InterruptedError("Calculator run cancelled")
     directory = capture_dir or work.parent
     input_stream = stdin_path.open("rb") if stdin_path else None
     try:
         with (directory / "stdout.txt").open("wb") as stdout, (directory / "stderr.txt").open("wb") as stderr:
+            def check_capture_size():
+                if capture_limits and any(os.fstat(stream.fileno()).st_size > limit
+                                          for stream, limit in zip((stdout, stderr), capture_limits)):
+                    raise CalculatorError("Calculator runner output exceeds its capture limit")
+
             process = subprocess.Popen(args, cwd=work, shell=False, stdin=input_stream or subprocess.DEVNULL,
                                        stdout=stdout, stderr=stderr, start_new_session=os.name != "nt",
                                        creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
@@ -1002,13 +1013,15 @@ def _execute(args: list[str], work: Path, stdin_path: Path | None, timeout: floa
                 with owned_calculation(process):
                     deadline = time.monotonic() + timeout
                     while process.poll() is None:
+                        check_capture_size()
                         if cancel and cancel():
                             raise InterruptedError("Calculator run cancelled")
                         remaining = deadline - time.monotonic()
                         if remaining <= 0:
                             raise CalculatorError(f"Calculator timed out after {timeout:g} seconds")
                         with suppress(subprocess.TimeoutExpired):
-                            process.wait(timeout=min(remaining, 0.1) if cancel else remaining)
+                            process.wait(timeout=min(remaining, 0.1) if cancel or capture_limits else remaining)
+                    check_capture_size()
             finally:
                 if os.name != "nt":
                     with suppress(ProcessLookupError):

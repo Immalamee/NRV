@@ -14,6 +14,8 @@ from app.config import PROJECT_ROOT
 from app.services.calculator_adapter import CalculatorError, _path_in
 
 MAX_ARTIFACT_BYTES = 16 << 20
+MAX_RESULT_BYTES = 3 * MAX_ARTIFACT_BYTES + (64 << 10)
+MAX_RUNNER_ERROR_BYTES = 128 << 10
 DESKTOP_IMAGE = "nrv-calculator-runner:local"
 _DESKTOP_SETUP_LOCK = Lock()
 
@@ -146,12 +148,14 @@ def run_imported(profile, work: Path, native_input: Path, native_arguments, canc
     with TemporaryDirectory(prefix="worker-", dir=run_dir) as temporary:
         capture = Path(temporary)
         try:
-            _execute(command, work, None, profile.timeout + 12, cancel, capture_dir=capture)
+            _execute(command, work, None, profile.timeout + 12, cancel, capture_dir=capture,
+                     capture_limits=(MAX_RESULT_BYTES, MAX_RUNNER_ERROR_BYTES))
         except CalculatorError as exc:
             for filename in ("stderr.txt", "exit-code.txt"):
                 artifact = capture / filename
                 if artifact.exists():
-                    shutil.copyfile(artifact, run_dir / filename)
+                    with artifact.open("rb") as source:
+                        (run_dir / filename).write_bytes(source.read(MAX_RUNNER_ERROR_BYTES))
             raise CalculatorRunnerUnavailable(f"Isolated runner failed: {exc}") from exc
         finally:
             # The trusted worker also enforces its own deadline if the Docker client stops.
@@ -166,7 +170,15 @@ def _collect_result(capture: Path, work: Path, output_name: str, timeout: float)
     run_dir = work.parent
     output = run_dir / "stdout.txt"
     try:
-        with ZipFile(capture / "stdout.txt") as result:
+        bundle = capture / "stdout.txt"
+        if bundle.stat().st_size > MAX_RESULT_BYTES:
+            raise CalculatorError("Calculator result exceeds the worker output limit")
+        with ZipFile(bundle) as result:
+            required = {"stdout.txt", "stderr.txt", "exit-code.txt"}
+            allowed = required | ({"output"} if output_name else set())
+            members = result.namelist()
+            if not required <= set(members) <= allowed or len(members) != len(set(members)):
+                raise CalculatorError("Unexpected or duplicate calculator result artifacts")
             for member in ("stdout.txt", "stderr.txt", "exit-code.txt"):
                 _copy_artifact(result, member, run_dir / member)
             code = (run_dir / "exit-code.txt").read_text(encoding="ascii").strip()
@@ -186,7 +198,7 @@ def _collect_result(capture: Path, work: Path, output_name: str, timeout: float)
 
 
 def _copy_artifact(archive: ZipFile, member: str, destination: Path) -> None:
-    if archive.getinfo(member).file_size > MAX_ARTIFACT_BYTES:
+    if archive.getinfo(member).file_size > (32 if member == "exit-code.txt" else MAX_ARTIFACT_BYTES):
         raise CalculatorError("Calculator artifact exceeds the worker output limit")
     with archive.open(member) as source, destination.open("wb") as target:
         shutil.copyfileobj(source, target)

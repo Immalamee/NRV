@@ -203,7 +203,10 @@ def nuclide_chart(*, z_min: int = 0, z_max: int = 118, include_estimated: bool =
     from app.services.chart_decay import enrich, metadata, nrv1_map
     palette, palette_source = nrv1_map() if nrv1_display else (None, None)
     records = []
-    for item in _load().values():
+    masses = _load()
+    if not masses:
+        raise ValueError("AME2020 mass table unavailable. Install the reference data or synchronize the mass table.")
+    for item in masses.values():
         if item.z < z_min or item.z > z_max:
             continue
         if palette is not None:

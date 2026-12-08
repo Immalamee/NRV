@@ -3,9 +3,9 @@ from functools import lru_cache
 import hashlib
 import json
 import re
-from pathlib import Path
+from app.config import STORAGE_ROOT
 
-SOURCE_PATH = Path(__file__).resolve().parents[1] / 'storage/external/nubase2020/nubase_3.mas20.txt'
+SOURCE_PATH = STORAGE_ROOT / 'external/nubase2020/nubase_3.mas20.txt'
 SCHEMA = 8
 NRV1_MAP_PATH = SOURCE_PATH.parent.parent / 'nrv1/decay_map.json'
 ALIASES = {'A': 'alpha', 'ALPHA': 'alpha', 'B-': 'beta-minus', 'BETA-': 'beta-minus',
@@ -170,7 +170,10 @@ def metadata():
 
 @lru_cache(maxsize=1)
 def nrv1_map():
-    content = NRV1_MAP_PATH.read_bytes()
+    try:
+        content = NRV1_MAP_PATH.read_bytes()
+    except FileNotFoundError:
+        return None, {'name': 'NUBASE2020 fallback', 'available': False, 'version': 'missing'}
     bands = json.loads(content)
     return bands, {'name': 'NRV1 + NRV2 reference', 'version': hashlib.sha256(content).hexdigest()}
 

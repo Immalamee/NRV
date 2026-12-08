@@ -4,7 +4,6 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import shutil
 import sqlite3
 import stat
 from contextlib import closing
@@ -29,8 +28,11 @@ MAX_FILES = 4000
 MAX_DEPTH = 16
 MAX_DESCRIPTION_BYTES = 1 << 20
 MAX_PACKAGES = 20
+MAX_STORED_REVISIONS = 128
+MAX_STORED_BYTES = 4 << 30
 TIMEOUT = 120
 DIGEST = re.compile(r"[a-f0-9]{64}")
+
 
 
 @dataclass
@@ -86,11 +88,17 @@ def _entries(archive: ZipFile, budget: ArchiveBudget) -> dict[str, ZipInfo]:
     return paths
 
 
-def _copy(source: BinaryIO, target: BinaryIO) -> str:
+def _copy(source: BinaryIO, target: BinaryIO, expected: int) -> str:
     digest = hashlib.sha256()
-    for chunk in iter(lambda: source.read(1 << 20), b""):
+    remaining = expected
+    for chunk in iter(lambda: source.read(min(1 << 20, remaining + 1)), b""):
+        remaining -= len(chunk)
+        if remaining < 0:
+            raise CalculatorError("Archive entry exceeds the declared size")
         target.write(chunk)
         digest.update(chunk)
+    if remaining:
+        raise CalculatorError("Archive entry is shorter than its declared size")
     return digest.hexdigest()
 
 
@@ -103,7 +111,7 @@ def _extract(archive: ZipFile, entries: dict[str, ZipInfo], root: Path) -> str:
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
         with archive.open(entry) as source, path.open("xb") as target:
-            fingerprints[name] = _copy(source, target)
+            fingerprints[name] = _copy(source, target, entry.file_size)
     data = json.dumps(fingerprints, sort_keys=True, ensure_ascii=False).encode()
     return hashlib.sha256(data).hexdigest()
 
@@ -259,6 +267,14 @@ def _publish(source: Path, info: dict, identifier: str, digest: str, approval: s
             return {"status": "conflict", "reason": "A different package with this ID is already installed",
                     "approval": f"{identifier}:{current}:{digest}"}
         if not destination.exists():
+            # Count the on-disk contents, including older revisions and orphan directories.
+            directories = [path for path in destination.parent.iterdir() if path.is_dir()]
+            if len(directories) >= MAX_STORED_REVISIONS:
+                raise CalculatorError("Calculator package storage has reached its revision limit")
+            stored_bytes = sum(file.stat().st_size for folder in directories for file in folder.rglob("*") if file.is_file())
+            staged_bytes = sum(file.stat().st_size for file in source.rglob("*") if file.is_file())
+            if stored_bytes + staged_bytes > MAX_STORED_BYTES:
+                raise CalculatorError("Calculator package storage is full")
             source.rename(destination)
         connection.execute("UPDATE packages SET active=0 WHERE id=?", (identifier,))
         connection.execute("""INSERT INTO packages VALUES (?, ?, ?, 1)
@@ -326,7 +342,7 @@ def import_archive(stream: BinaryIO, name: str, replace: list[str]) -> dict:
                     nested_path = Path(staging) / str(index)
                     try:
                         with archive.open(entry) as source, nested_path.open("wb") as target:
-                            _copy(source, target)
+                            _copy(source, target, entry.file_size)
                         with ZipFile(nested_path) as nested:
                             budget.charge(nested.infolist())
                         batches.append((label, nested_path))
