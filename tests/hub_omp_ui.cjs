@@ -46,6 +46,39 @@ async function main() {
     const catalog = plan.steps.find(step => step.action === "potential").output.shortlist;
     assert.equal(catalog.length, 8);
     assert.ok(catalog.every(row => row.screening_level === 4));
+    await card.locator('[data-hub-action="plan-step"]').filter({hasText: /Select potential/i}).click();
+    const previewButton = card.locator('[data-hub-action="research-omp-preview"][aria-pressed="false"]').first();
+    const preview = card.locator(".hub-omp-inline");
+    const previewChart = preview.locator("[data-omp-chart]");
+    await previewChart.locator("svg").waitFor();
+    assert.equal(await previewChart.locator("svg path").count(), 2);
+    assert.equal(await previewChart.locator("svg path").filter({hasText:"Imaginary"}).getAttribute("stroke"), "#2563b6");
+    assert.equal(await card.getByRole("button", {name: "Graph", exact: true}).count(), 0);
+    assert.equal(await card.getByRole("link", {name: "Graph link"}).count(), 0);
+    assert.doesNotMatch(await preview.innerText(), /in the lab frame|Within declared scope|Trial analogue/);
+    assert.doesNotMatch(await card.locator(".hub-plan-step-body:has(.hub-omp-view)").innerText(), /Starting OMP —/);
+    const candidates = card.locator(".hub-omp-options");
+    assert.match(await candidates.innerText(), /Trial analogue/);
+    assert.ok((await candidates.boundingBox()).x < (await preview.boundingBox()).x);
+    assert.equal(await card.locator('[data-hub-action="research-omp-preview"][aria-pressed="true"]')
+      .getAttribute("data-candidate-id"), plan.steps.find(step => step.action === "potential").output.id);
+    const newCandidate = await previewButton.getAttribute("data-candidate-id");
+    const requested = page.waitForResponse(response => response.ok() &&
+      decodeURIComponent(new URL(response.url()).pathname).endsWith('/evaluate/' + newCandidate));
+    await previewButton.click();
+    await requested;
+    await previewChart.locator("svg").waitFor();
+    assert.equal(await candidates.locator('[aria-pressed="true"]').getAttribute("data-candidate-id"), newCandidate);
+    assert.match(await preview.getByRole("link", {name: "RIPL-4 ↗"}).getAttribute("href"), /IAEA-NDS\/RIPL-4/);
+    assert.equal(jobs.length, 0);
+    if (process.env.NRV_UI_SCREENSHOTS) {
+      await card.locator(".hub-omp-view").screenshot({path: path.join(process.env.NRV_UI_SCREENSHOTS, "00-potential-preview.png")});
+    }
+    await preview.locator("[data-omp-chart]").click();
+    const zoom = page.locator("#chartModal");
+    await zoom.locator("#chartModalContent svg").waitFor();
+    await zoom.locator('button[onclick="closeModal(\'chartModal\')"]').click();
+    assert.equal(await preview.locator("[data-omp-chart] svg").isVisible(), true);
     await button("Confirm and run").click();
     const list = card.locator("[data-research-selection]");
     await list.waitFor({timeout: 180000});
@@ -75,7 +108,7 @@ async function main() {
     await page.locator("#optical.active").waitFor();
     for (const [field, value] of Object.entries({wsProjectile: calculation.input.projectile,
       wsTarget: calculation.input.target, wsEnergy: 60, solverMode: calculation.input.solver_mode,
-      v0: calculation.input.v0})) {
+      v0: await page.evaluate(value => nrvNumberValue(value), calculation.input.v0)})) {
       assert.equal(await page.locator("#" + field).inputValue(), String(value));
     }
     assert.equal(jobs.length, before);

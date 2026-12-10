@@ -427,7 +427,7 @@ def list_global_omp_candidates(projectile: str, target: str, energy_mev: float, 
     rows.sort(key=lambda item: float(item.get("score") or -1e9), reverse=True)
     return {
         "query": {"projectile": projectile, "target": target, "energy_mev": energy_mev},
-        "items": rows[: max(1, limit)],
+        "items": [{**row, **_reference_links(row)} for row in rows[:max(1, limit)]],
         "selection_policy": [
             "exact reaction/energy benchmark",
             "published RIPL-4 applicability and native adapter support",
@@ -442,6 +442,25 @@ def list_global_omp_candidates(projectile: str, target: str, energy_mev: float, 
         ],
         "diagnostics": diagnostics,
     }
+
+
+_PUBLICATION_URLS = {
+    "becchetti-greenlees-1969": "https://doi.org/10.1103/PhysRev.182.1190",
+    "koning-delaroche-2003": "https://doi.org/10.1016/S0375-9474(02)01321-0",
+    "varner-ch89-1991": "https://doi.org/10.1016/0370-1573(91)90039-O",
+    "builtin:cook-1982-li6": "https://www.sciencedirect.com/science/article/pii/0375947482905139",
+    "builtin:cook-1982-li7": "https://www.sciencedirect.com/science/article/pii/0375947482905139",
+    "rose:rose-kd-global": "https://doi.org/10.1016/S0375-9474(02)01321-0",
+    "rose:rose-wlh-global": "https://doi.org/10.1103/PhysRevLett.127.182502",
+}
+_RIPL_CATALOG_URL = "https://github.com/IAEA-NDS/RIPL-4/blob/main/optical/om-data/om-index.txt"
+
+
+def _reference_links(candidate):
+    if candidate["source"] == "RIPL-4":
+        return {"reference_url": _RIPL_CATALOG_URL, "reference_kind": "catalog"}
+    publication = _PUBLICATION_URLS.get(candidate.get("reference_article_id") or candidate["id"])
+    return {"reference_url": publication, "reference_kind": "publication"} if publication else {}
 
 
 def evaluate_global_omp(candidate_id: str, projectile: str, target: str, energy_mev: float, *,
@@ -510,6 +529,8 @@ def evaluate_global_omp(candidate_id: str, projectile: str, target: str, energy_
         warnings = calculated.get("warnings") or []
     else:
         raise ValueError("candidate_id must start with ripl:, ripl-analogue:, rose:, or builtin:")
+
+    source.update(_reference_links(source))
 
     fields = {k: v for k, v in payload.items() if k in OpticalModelInput.model_fields}
     if preview_points == 0:

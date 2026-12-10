@@ -125,7 +125,7 @@ chartTitle=function(id){
   let context='';
   if(id.startsWith('alpha'))context=state.alphaDecay.last?.process||'';
   else if(id.startsWith('beta'))context=state.betaDecay.last?.nucleus?.notation||'';
-  else if(id==='ompComparisonChart'&&$(id)?.dataset.exportTitle)return $(id).dataset.exportTitle;
+  else if((id==='ompComparisonChart'||id.startsWith('hubOmpPreviewChart')||id.startsWith('hubDatasetPreview'))&&$(id)?.dataset.exportTitle)return $(id).dataset.exportTitle;
   else if(id==='experimentChart'&&state.currentExperiment){const frame=state.currentExperiment;context=`${datasetSystem(frame)} · ${frame.energy_mev} MeV · ${frame.angle_frame} · ${frame.source_id||frame.id}`}
   else if(/^hubDataset\d+_\d+$/.test(id)){
     const indices=id.match(/\d+/g),frame=hubDatasets(state.hub.messages[Number(indices[0])])[Number(indices[1])];

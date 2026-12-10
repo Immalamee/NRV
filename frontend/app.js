@@ -1,5 +1,6 @@
 const API = "/api";
-const palette = {deep:"#0D3A35", green:"#276152", laurel:"#B1B7AB", cream:"#FBF6F0", gray:"#71817b"};
+const palette = {deep:"#0D3A35", green:"#276152", laurel:"#B1B7AB", cream:"#FBF6F0", gray:"#71817b",
+  imaginary:"#2563b6", imaginaryStart:"#5687bf"};
 const state = {
   lang:"en", datasets:[], currentDataset:null, currentExperiment:null,
   opticalResult:null, workflow:null, workflowId:null, trace:[], selectedTrace:null, traceView:"decision",
@@ -2848,7 +2849,13 @@ function opticalNumber(value,digits=2){
   return (opticalFormats[state.lang]||opticalFormats.en)[digits===3?1:0].format(n);
 }
 function fmt(v){if(v===null||v===undefined||v==='')return '—';const n=Number(v);if(!Number.isFinite(n))return "—";if(Math.abs(n)>=1000||Math.abs(n)<.001&&n!==0)return n.toExponential(3);return Number(n.toPrecision(5)).toString();}
-function svgBase(id){const root=$(id);const w=Math.max(root.clientWidth,320),h=Math.max(root.clientHeight,220),large=root.classList.contains("enlarged")||w>=900;return {root,w,h,m:{l:large?88:70,r:large?24:18,t:large?24:18,b:large?58:48},font:{tick:large?16:12,exponent:large?12:9,axis:large?17:13,legend:large?14:11}};}
+function svgBase(id){
+  const root=$(id),compact=root.matches("[data-omp-chart],[data-dataset-chart]")&&root.clientWidth<320;
+  const w=Math.max(root.clientWidth,compact?160:320),h=Math.max(root.clientHeight,220);
+  if(compact)return {root,w,h,m:{l:42,r:12,t:15,b:40},font:{tick:10,exponent:8,axis:11,legend:10}};
+  const large=root.classList.contains("enlarged")||w>=900;
+  return {root,w,h,m:{l:large?88:70,r:large?24:18,t:large?24:18,b:large?58:48},font:{tick:large?16:12,exponent:large?12:9,axis:large?17:13,legend:large?14:11}};
+}
 function niceTickStep(range,target=6,base=1){
   const safe=Math.max(Math.abs(Number(range))||0.000001,0.000001),rough=safe/Math.max(2,target),power=Math.floor(Math.log10(rough/base)),unit=base*Math.pow(10,power),ratio=rough/unit;
   const choices=base===15?[1,2,3,5,10]:[1,2,2.5,5,10];return unit*choices.find(x=>ratio<=x)||unit*10;
@@ -2971,12 +2978,12 @@ function drawCrossSection(id,angles,exp,errors,before,after,opts={}){
 function drawPotential(id,before,after){
   if(id!=="chartModalContent")chartRenderers.set(id,target=>drawPotential(target,before,after));
   if(!before?.r_fm){$(id).innerHTML=`<div class="empty">${esc(tr("no_potential"))}</div>`;registerChartExport(id,{title:chartTitle(id)});return}
-  const series=[{r:before.r_fm,y:before.central_real_total||before.real_total,label:"V start",color:palette.deep,dash:"5 3"},{r:before.r_fm,y:before.imag_total,label:"W start",color:palette.laurel,dash:"5 3"}];if(after?.r_fm){series.push({r:after.r_fm,y:after.central_real_total||after.real_total,label:"V fit",color:palette.green});series.push({r:after.r_fm,y:after.imag_total,label:"W fit",color:palette.gray})}drawLinearSeries(id,series,"r, fm","V, W, MeV",{optical:true,radiusX:true});
+  const series=[{r:before.r_fm,y:before.central_real_total||before.real_total,label:"V start",color:palette.deep,dash:"5 3"},{r:before.r_fm,y:before.imag_total,label:"W start",color:after?.r_fm?palette.imaginaryStart:palette.imaginary,dash:"5 3"}];if(after?.r_fm){series.push({r:after.r_fm,y:after.central_real_total||after.real_total,label:"V fit",color:palette.green});series.push({r:after.r_fm,y:after.imag_total,label:"W fit",color:palette.imaginary})}drawLinearSeries(id,series,"r, fm","V, W, MeV",{optical:true,radiusX:true});
 }
 function drawPotentialPreview(id,p){
   if(id!=="chartModalContent")chartRenderers.set(id,target=>drawPotentialPreview(target,p));
   if(!p){$(id).innerHTML=`<div class="empty">${esc(tr("no_preview"))}</div>`;registerChartExport(id,{title:chartTitle(id)});return}
-  const series=[{r:p.r_fm,y:p.central_real_total||p.real_total,label:tr("real"),color:palette.deep},{r:p.r_fm,y:p.imag_total,label:tr("imaginary"),color:palette.green}];drawLinearSeries(id,series,"r, fm","V, W, MeV",{optical:true,radiusX:true});
+  const series=[{r:p.r_fm,y:p.central_real_total||p.real_total,label:tr("real"),color:palette.deep},{r:p.r_fm,y:p.imag_total,label:tr("imaginary"),color:palette.imaginary}];drawLinearSeries(id,series,"r, fm","V, W, MeV",{optical:true,radiusX:true});
 }
 function drawLinearSeries(id,series,xLabel,yLabel){
   const {root,w,h,m,font}=svgBase(id);const xs=series.flatMap(s=>s.r||[]).map(Number),ys=series.flatMap(s=>s.y||[]).map(Number).filter(Number.isFinite);
@@ -3386,6 +3393,9 @@ function bindHubEvents(){
       case "confirm-plan": void (message.plan?.standard?confirmHubResearch(message):confirmHubPlan(message)); break;
       case "research-mode": void updateHubResearchChoice(message,"mode",{mode:button.dataset.mode}); break;
       case "research-omp-choice": void updateHubResearchChoice(message,"omp-choice",{candidate_id:button.dataset.candidateId}); break;
+      case "research-omp-preview": showHubPlanOmpPreview(message,button.closest(".hub-omp-view"),button.dataset.candidateId); break;
+      case "research-dataset-preview": void paintHubPlanDataset(message,button.closest(".hub-dataset-view"),button.dataset.datasetKey); break;
+      case "research-dataset-choice": void chooseHubResearchDataset(message,button); break;
       case "research-continue": void continueHubResearch(message); break;
       case "research-channel": void sendHubMessage(button.textContent.trim()); break;
       case "research-calculator": void openHubResearchCalculator(message,button); break;
@@ -3403,8 +3413,7 @@ function bindHubEvents(){
         break;
       }
       case "plan-dataset":
-        if(message.plan?.standard)void showHubResearchDataset(message,button.dataset.datasetKey).catch(error=>toast(error.message));
-        else void openHubPlanDataset(message,button);
+        void openHubPlanDataset(message,button);
         break;
       case "plan-step":
         message.planOpenStep=button.getAttribute("aria-expanded")==="true"?"":button.dataset.planStep;
@@ -3486,7 +3495,7 @@ function saveHubMessages(){
   state.hub.conversationId||=crypto.randomUUID();
 }
 function hubDatasets(message){
-  if(message.plan?.standard){const frame=hubResearchState(message).frame;return frame?[frame]:[];}
+  if(message.plan?.standard)return [];
   return message.data?.datasets||message.data?.exfor?.dataset_frames||[];
 }
 const hubMessageNodes=new WeakMap();
@@ -3514,6 +3523,8 @@ function renderHubMessages({scrollToEnd=false}={}){
     const focusInsideDetails=node.contains(focused)&&focused.closest(".hub-plan-step-body");
     const planDetails=[...node.querySelectorAll("details:not([data-hub-frame])")].map(card=>card.open);
     const frameDetails=new Map([...node.querySelectorAll("details[data-hub-frame]")].map(card=>[card.dataset.hubFrame,card.open]));
+    clearHubOmpPreview(node.querySelector(".hub-omp-inline"));
+    clearHubPlanDatasetCharts(node);
     node.innerHTML=hubMessageHtml(m,i);
     if(focusedStep!==undefined||focusInsideDetails){
       const key=focusedStep??m.planOpenStep;
@@ -3523,6 +3534,9 @@ function renderHubMessages({scrollToEnd=false}={}){
     node.querySelectorAll("details:not([data-hub-frame])").forEach((card,j)=>{if(planDetails[j]!==undefined)card.open=planDetails[j];});
     node.querySelectorAll("details[data-hub-frame]").forEach(card=>{if(frameDetails.has(card.dataset.hubFrame))card.open=frameDetails.get(card.dataset.hubFrame);});
     if(m.plan?.standard)void paintHubResearch(m,node,i);
+    bindHubPlanDatasetViews(m,node);
+    const ompView=node.querySelector(".hub-omp-view");
+    if(ompView)showHubPlanOmpPreview(m,ompView);
     hubDatasets(m).forEach((frame,j)=>{
       const id="hubDataset"+i+"_"+j;
       const chart=$(id);
@@ -3532,7 +3546,11 @@ function renderHubMessages({scrollToEnd=false}={}){
         {yLabel:frame.y_unit,xLabel:"θ_"+(frame.angle_frame||"unknown")+", deg"});
     });
   });
-  while(root.children.length>state.hub.messages.length)root.lastElementChild.remove();
+  while(root.children.length>state.hub.messages.length){
+    clearHubOmpPreview(root.lastElementChild.querySelector(".hub-omp-inline"));
+    clearHubPlanDatasetCharts(root.lastElementChild);
+    root.lastElementChild.remove();
+  }
   if(!state.hub.messages.length)root.innerHTML=`<p class="hub-chat-empty">${esc(tr("hub_greeting"))}</p>`;
   root.scrollTop=follow?root.scrollHeight:top;
   bindChartExpansion();
@@ -3626,40 +3644,21 @@ function hubExforLink(value){
   }catch{}
   return "";
 }
-function hubPlanDataHtml(out,standard=false,group=""){
+function hubPlanDataHtml(out,view=null){
+  if(view)return hubPlanDatasetPicker(out,view);
   const external="https://www-nds.iaea.org/exfor/";
   const renderRow=item=>{
     const selected=item.dataset_key===out.selected?.dataset_key;
     const source=item.source==="exfor_api"?"EXFOR":alphaText("Набор измерений","Measurement dataset");
-    const title=[group?[source,item.source_id||item.id].filter(Boolean).join(" "):source,
-      item.energy_mev==null?"":hubResultEnergy(item.energy_mev,item.energy_frame)].filter(Boolean).join(", ");
-    const limitation={
-      energy_tolerance:alphaText("За пределами допуска по энергии","Outside the energy tolerance"),
-      observable_incompatible:alphaText("Несовместимая наблюдаемая","Incompatible observable"),
-      units_incompatible:alphaText("Несовместимые единицы","Incompatible units"),
-      frame_incompatible:alphaText("Несовместимая система отсчёта","Incompatible reference frame"),
-      unusable_points:alphaText("Набор точек не подходит для подгонки","Point set is unsuitable for fitting"),
-    }[item.selection_issue];
-    const description=group?`<label class="hub-dataset-choice"><input type="radio" name="${esc(group)}"
-      data-hub-action="research-dataset-choice" data-dataset-key="${esc(item.dataset_key)}"${selected&&item.can_select?" checked":""}
-      ${item.can_select?"":" disabled"}><span>${esc(title)}${limitation?`<small>${esc(limitation)}</small>`:""}</span></label>`:
-      (selected?`<b>${esc(alphaText("Выбран","Selected"))}</b>, `:"")+esc(title);
+    const title=[source,hubResultEnergy(item.energy_mev,item.energy_frame)].filter(Boolean).join(", ");
+    const description=(selected?`<b>${esc(alphaText("Выбран","Selected"))}</b>, `:"")+esc(title);
     return `<li>${description}
       <div class="hub-msg-actions"><button type="button" data-hub-action="plan-dataset" data-dataset-key="${esc(item.dataset_key)}">
-      ${esc(group?alphaText("Просмотр","Preview"):alphaText("Открыть набор данных","Open dataset"))}</button>
+      ${esc(alphaText("Открыть набор данных","Open dataset"))}</button>
       ${hubExforLink(item.source_url)?`<a href="${esc(hubExforLink(item.source_url))}" target="_blank" rel="noopener noreferrer">EXFOR</a>`:""}</div></li>`;
   };
   const candidates=out.candidates||[];
-  if(group){
-    const options=out.selected&&!candidates.some(row=>row.dataset_key===out.selected.dataset_key)?[out.selected,...candidates]:candidates;
-    return `<fieldset class="hub-dataset-picker"><legend>${esc(alphaText("Набор для подгонки","Dataset for fitting"))}</legend>
-      <ul class="hub-research-dataset hub-dataset-options">${options.map(renderRow).join("")}</ul></fieldset>`;
-  }
   const openExfor=`<a href="${external}" target="_blank" rel="noopener noreferrer">${esc(alphaText("Открыть базу EXFOR","Open EXFOR database"))}</a>`;
-  if(standard&&out.selected){
-    const other=candidates.filter(row=>row.dataset_key!==out.selected.dataset_key);
-    return `<ul class="hub-research-dataset">${renderRow(out.selected)}</ul>${other.length?`<details><summary>${esc(alphaText("Другие наборы","Other datasets"))}</summary><ul>${other.map(renderRow).join("")}</ul></details>`:""}`;
-  }
   return `${candidates.length?`<ol>${candidates.map(renderRow).join("")}</ol>`:""}${openExfor}`;
 }
 function hubScientificOutput(action,out){
@@ -3959,8 +3958,8 @@ function hubPlanDiagram(message,index,describeOptions){
   const available=entries.filter(({step})=>step.input||step.output);
   const datasetEntry=available.find(({step})=>step.action==="data"&&
     (step.output?.candidates?.some(row=>Object.hasOwn(row,"can_select"))||step.output?.selected?.can_select));
-  const datasetGroup=entry=>!message.planSuperseded&&!message.planDismissed&&!plan.branches&&entry===datasetEntry
-    ?`hub-datasets-${index}-${entry.key}`:"";
+  const canChooseDataset=entry=>!message.planSuperseded&&!message.planDismissed&&!plan.branches&&entry===datasetEntry;
+  const datasetView=entry=>plan.standard?{index,stepKey:entry.key,editable:canChooseDataset(entry)}:null;
   const scientificActions=["q_value","kinematics","channels","fusion"];
   const defaultAction=(stage==="potential"?"potential":stage==="baseline"?"calculate":plan.standard&&!plan.job_id?"data":null);
   const initial=available.find(({step})=>step.action==="potential"&&step.output?.failure_reason)
@@ -4039,15 +4038,9 @@ function hubPlanDiagram(message,index,describeOptions){
     const outcome=results.get(hubPlanStepIdentity(step));
     const editable=!message.planSuperseded&&!message.planDismissed&&
       (plan.execution_mode!=="semi_automatic"||!plan.job_id||message.planStatus==="review_baseline");
-    const data=step.action==="data"?hubPlanDataHtml(step.output||{},plan.standard,datasetGroup(active))
+    const data=step.action==="data"?hubPlanDataHtml(step.output||{},datasetView(active))
       :scientificActions.includes(step.action)&&!step.output?.error&&step.output?.ok!==false?hubScientificOutput(step.action,step.output):"";
-    const options=step.output?.options||step.output?.shortlist||[];
-    const ompOptions=step.action==="potential"&&options.length?
-      '<ul class="hub-research-dataset hub-omp-options">'+options.map(row=>'<li><span>'+
-        esc(hubPotentialDisplayName(row.name)||row.name)+'<small>'+esc([row.source,hubOmpScopeText(row)].filter(Boolean).join(". "))+'</small></span>'+
-        (row.id===step.output.id?' <b>'+esc(alphaText("Стартовый","Starting OMP"))+'</b>':
-          editable&&(stage==="potential"||stage==="baseline")?' <button type="button" data-hub-action="research-omp-choice" data-candidate-id="'+
-          esc(row.id)+'">'+esc(alphaText("Выбрать","Select"))+'</button>':'')+'</li>').join("")+'</ul>':'';
+    const ompOptions=step.action==="potential"?hubPlanOmpOptions(plan,step,active.key,index,editable&&(stage==="potential"||stage==="baseline")):"";
     const exclusions=step.action==="potential"&&step.output?.exclusions?.length?
       '<details><summary>'+esc(alphaText("Исключённые ОМП","Excluded OMPs"))+'</summary><ul>'+step.output.exclusions.map(row=>
         '<li>'+esc([row.name||row.candidate_id,hubOmpReason(row.reason)].filter(Boolean).join(". "))+'</li>').join("")+'</ul></details>':'';
@@ -4056,8 +4049,8 @@ function hubPlanDiagram(message,index,describeOptions){
         '<div><dt>'+esc(key)+'</dt><dd>'+esc(opticalNumber(value))+' '+(key==="r0"||key==="a"?"fm":"MeV")+'</dd></div>').join("")+'</dl>':'';
     const energy=hubResultEnergy(step.input?.energy_mev,step.input?.energy_frame);
     const potential=hubPotentialDisplayName(step.output?.name||step.output?.preferred_omp);
-    const detail=[energy&&alphaText(`Энергия этого шага — ${energy}.`,`This step uses ${energy}.`),
-      potential&&alphaText(`Стартовый ОМП — ${potential}.`,`Starting OMP — ${potential}.`),
+    const detail=[step.action!=="potential"&&energy&&alphaText(`Энергия этого шага — ${energy}.`,`This step uses ${energy}.`),
+      step.action!=="potential"&&potential&&alphaText(`Стартовый ОМП — ${potential}.`,`Starting OMP — ${potential}.`),
       step.action==="potential"&&hubOmpReason(step.output?.failure_reason)]
       .filter(Boolean).map(text=>'<p>'+esc(text)+'</p>').join("");
     const failed=outcome?.status==="failed"||step.output?.error||step.output?.ok===false;
@@ -4066,9 +4059,9 @@ function hubPlanDiagram(message,index,describeOptions){
     panel='<div class="hub-plan-step-body" id="'+panelId+'"><strong>'+esc(name(step.action))+'</strong>'
       +detail+data+ompOptions+ompParameters+exclusions+(stateText?'<p>'+esc(stateText)+'</p>':'')+'</div>';
   }
-  const datasets=datasetEntry&&datasetGroup(datasetEntry)&&active?.step.action!=="data"?
+  const datasets=datasetEntry&&canChooseDataset(datasetEntry)&&active?.step.action!=="data"?
     `<details class="hub-plan-step-body hub-dataset-review"><summary>${esc(alphaText("Выбрать датасет","Select dataset"))}</summary>
-    ${hubPlanDataHtml(datasetEntry.step.output,plan.standard,datasetGroup(datasetEntry))}</details>`:"";
+    ${hubPlanDataHtml(datasetEntry.step.output,datasetView(datasetEntry))}</details>`:"";
   return '<div class="hub-plan-diagram">'+diagrams+panel+datasets+'</div>';
 }
 function hubPlanEditor(plan,index){
@@ -4181,7 +4174,7 @@ const hubPlanFrames=new WeakMap();
 function getHubPlanFrame(message,key){
   let frames=hubPlanFrames.get(message);
   if(!frames){frames=new Map();hubPlanFrames.set(message,frames);}
-  const cacheKey=message.plan.id+"/"+key;
+  const cacheKey=JSON.stringify([message.plan.id,message.plan.revision,message.plan.job_id,key]);
   if(!frames.has(cacheKey)){
     const query=new URLSearchParams({conversation_id:state.hub.conversationId,key});
     if(message.plan.job_id){query.set("job_id",message.plan.job_id);query.set("revision",message.plan.revision);}
@@ -4320,7 +4313,6 @@ async function editHubReaction(message,editor){
     describeHubPlanRevision(updated,plan,next);
     Object.assign(updated,{plan:next,planOpenStep:next.standard?undefined:"",planError:null,planSnapshot:next.uses_workspace?message.planSnapshot:undefined});
     delete updated.standardDatasetKey;
-    delete hubResearchState(updated).frame;
     saveHubMessages();
     renderHubMessages({scrollToEnd:updated!==message});
     const card=$("hubMessages").querySelector(`[data-hub-index="${hub.messages.indexOf(updated)}"]`);

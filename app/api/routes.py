@@ -7,6 +7,7 @@ from tempfile import SpooledTemporaryFile
 from pathlib import Path
 import threading
 import time
+from math import isfinite
 from typing import Annotated, Literal
 import zipfile
 
@@ -1217,9 +1218,16 @@ def global_omp_reference_article(article_id: str):
     return FileResponse(path, filename=path.name, media_type="application/pdf")
 
 @router.get("/global-omp/evaluate/{candidate_id:path}")
-def global_omp_evaluate(candidate_id: str, projectile: str, target: str, energy_mev: float):
+def global_omp_evaluate(candidate_id: str, projectile: str, target: str, energy_mev: float,
+                        energy_frame: Literal["lab", "cm", "per_nucleon"] = "lab"):
+    from app.services.optical_model import _energy_frames, parse_system
+
     try:
-        return evaluate_global_omp(candidate_id, projectile, target, energy_mev)
+        energy_lab = (energy_mev if energy_frame == "lab" else
+                      _energy_frames(energy_mev, energy_frame, parse_system(projectile, target))["energy_lab_mev"])
+        if not isfinite(energy_lab) or energy_lab <= 0:
+            raise ValueError("Projectile energy must be positive and finite")
+        return {**evaluate_global_omp(candidate_id, projectile, target, energy_lab), "energy_lab_mev": energy_lab}
     except (ValueError, RIPL4Error) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

@@ -1,9 +1,29 @@
 from types import SimpleNamespace
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app.services import adaptive_optical_workflow as workflow, global_omp, hub_plans
 from app.services.omp_screening import shortlist
+
+
+def test_potential_preview_respects_energy_frame_and_provides_publication():
+    from app.main import app
+
+    client = TestClient(app)
+    endpoint = '/api/global-omp/evaluate/builtin:koning-delaroche-2003-p'
+    system = {'projectile': 'p', 'target': 'Ca-40'}
+    cm = client.get(endpoint, params={**system, 'energy_mev': 40, 'energy_frame': 'cm'})
+    lab = client.get(endpoint, params={**system, 'energy_mev': 41})
+    assert cm.status_code == lab.status_code == 200
+    result = cm.json()
+    assert result['energy_lab_mev'] == 41
+    assert result['preview'] == lab.json()['preview']
+    assert len(result['preview']['r_fm']) == len(result['preview']['imag_total']) > 8
+    assert result['candidate']['reference_kind'] == 'publication'
+    assert result['candidate']['reference_url'] == 'https://doi.org/10.1016/S0375-9474(02)01321-0'
+    invalid = client.get(endpoint, params={**system, 'energy_mev': 0})
+    assert invalid.status_code == 400
 
 
 def candidate(id_, match='declared_range', **overrides):
