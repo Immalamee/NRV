@@ -21,7 +21,7 @@ body:has(#optical.page.active) main{max-width:none;padding:9px}
 #optical input[type=checkbox]:checked{background:var(--green);border-color:var(--green)}
 #optical input[type=checkbox]:checked:after{content:'✓';font:12px Arial;color:white}
 #optical input[type=checkbox]:focus-visible{outline:2px solid #498a72;outline-offset:2px}
-#optical .es-top-info{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--es-gap);align-items:stretch}
+#optical :is(.es-top-info,.es-form-pair){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--es-gap)}
 #optical .es-top-info>.panel,#optical .es-dataset-column>.panel{padding:8px}
 #optical .es-dataset-column{display:grid;grid-template-rows:auto 1fr;min-width:0;gap:var(--es-gap)}
 #optical .es-solver-panel{display:grid;align-content:start;gap:4px}
@@ -32,7 +32,6 @@ body:has(#optical.page.active) main{max-width:none;padding:9px}
 #optical .es-dataset-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:end}
 #optical .es-dataset-row button{min-width:44px;min-height:32px;padding:4px}
 #optical .parameter-panel{padding:0;background:transparent;border:0;box-shadow:none}
-#optical .es-form-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--es-gap)}
 #optical .es-form-panel{padding:11px 10px 13px}
 #optical .es-form-panel h2{text-align:center;margin-bottom:9px}
 #optical .es-form-head{border-bottom:1px solid var(--line);padding-bottom:9px}
@@ -161,7 +160,7 @@ html[lang=ru] #optical .es-chart-card>.chart:empty:after{content:'Нет дан�
   #optical :is(.es-form-head,.es-solver-panel) select{font-size:10px;padding-inline:3px}
 }
 @container(max-width:265px){
-  #optical .es-top-info{grid-template-columns:minmax(0,1fr)}
+  #optical :is(.es-top-info,.es-form-pair){grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:660px){
   #optical .es-layout{grid-template-columns:minmax(0,1fr)}

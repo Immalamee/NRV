@@ -67,8 +67,12 @@ async function main() {
           assert.ok(Math.abs(box.width - leftBox.width) < 1);
         }
         assert.ok(reactionBox.width <= leftBox.width * 0.6);
-        const formWidths = await page.locator('.es-form-panel').evaluateAll(cards => cards.map(card => card.getBoundingClientRect().width));
-        assert.ok(formWidths.every(formWidth => formWidth <= leftBox.width * 0.5));
+        const [realFormBox, absorptiveFormBox] = await page.locator('.es-form-panel').evaluateAll(cards =>
+          cards.map(card => ({x:card.getBoundingClientRect().x,width:card.getBoundingClientRect().width})));
+        for (const [upper, lower] of [[reactionBox, realFormBox], [datasetBox, absorptiveFormBox], [solverBox, absorptiveFormBox]]) {
+          assert.ok(Math.abs(upper.x - lower.x) < 1);
+          assert.ok(Math.abs(upper.width - lower.width) < 1);
+        }
         if (width >= 1920) assert.ok(chartBox.width > leftBox.width * 3);
         const resetBox = await integration.locator('[onclick="applyIntegrationDefaults()"]').boundingBox();
         const radialBox = await integration.locator('#radialStep').boundingBox();
