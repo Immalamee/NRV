@@ -23,6 +23,8 @@ const I18N = {
     "nav_modules": "Modules",
     "nav_knowledge": "Knowledge",
     "sample": "Sample",
+    "workspace_open": "Open",
+    "workspace_save": "Save",
     "validate_sample": "Validate Sample",
     "sample_validation_running": "Running the legacy-reference regression…",
     "sample_validation_passed": "Sample parameter and kinematic regression passed",
@@ -91,7 +93,7 @@ const I18N = {
     "legacy_fit_accuracy": "Accuracy",
     "legacy_fit_incompatible": "NRV Legacy requires NRV1 (OpticMod). Choose NRV1 or select NRV-AI.",
     "fitted_parameters": "Fitted parameters",
-    "defaults": "Default integration parameters",
+    "defaults": "Use defaults",
     "real_form": "Real form",
     "imag_form": "Absorptive form",
     "solver": "Solver",
@@ -110,7 +112,6 @@ const I18N = {
     "geometry": "Projectile, target and Coulomb geometry",
     "integration": "Integration parameters",
     "fitting": "Fitting",
-    "fit_policy": "Start with a small parameter set. The drift field controls the allowed relative change; enter 0 to use broad physical bounds.",
     "calculate_no_fit": "Calculate",
     "fit_selected": "Fit parameters",
     "auto_workflow": "Compare OMP and fit",
@@ -183,10 +184,6 @@ const I18N = {
     "fit_steps": "Fit steps ≤",
     "fit_stop": "Stop Δχ²/χ²",
     "parameter_drift": "Parameter drift ≤",
-    "central2": "Central 2",
-    "volume4": "Volume 4",
-    "shape5": "Shape 5",
-    "absorption5": "Absorption 5",
     "no_trace": "No trace yet",
     "select_stage": "Select a stage.",
     "create_example": "Select example",
@@ -391,6 +388,8 @@ const I18N = {
     "nav_modules": "Модули",
     "nav_knowledge": "База знаний",
     "sample": "Пример",
+    "workspace_open": "Открыть",
+    "workspace_save": "Сохранить",
     "validate_sample": "Проверить Sample",
     "sample_validation_running": "Выполняется сверка с эталоном старого NRV…",
     "sample_validation_passed": "Параметры и кинематика Sample прошли сверку",
@@ -425,7 +424,7 @@ const I18N = {
     "view_global_omp": "Просмотр Global OMP",
     "compare_omp": "Сравнить OMP",
     "fitted_parameters": "Подбираемые параметры",
-    "defaults": "Нормальные параметры интегрирования",
+    "defaults": "По умолчанию",
     "real_form": "Форма действительной части",
     "imag_form": "Форма поглощающей части",
     "solver": "Решатель",
@@ -444,7 +443,6 @@ const I18N = {
     "geometry": "Геометрия частицы, мишени и кулоновского поля",
     "integration": "Параметры интегрирования",
     "fitting": "Подгонка",
-    "fit_policy": "Начните с небольшого набора параметров. Поле ограничения задаёт допустимое относительное изменение; значение 0 включает широкие физические границы.",
     "calculate_no_fit": "Рассчитать",
     "fit_selected": "Подогнать по параметрам",
     "auto_workflow": "Сравнить потенциалы и подогнать",
@@ -551,10 +549,6 @@ const I18N = {
     "legacy_fit_accuracy": "Точность",
     "legacy_fit_incompatible": "Для NRV Legacy выберите решатель NRV1 (OpticMod) или переключите модуль на NRV-AI.",
     "parameter_drift": "Изменение параметра ≤",
-    "central2": "Центральные: 2",
-    "volume4": "Объёмные: 4",
-    "shape5": "Форма: 5",
-    "absorption5": "Поглощение: 5",
     "no_trace": "Трассы пока нет",
     "select_stage": "Выберите этап.",
     "create_example": "Выбрать пример",
@@ -754,7 +748,6 @@ Object.assign(I18N.en, {
   dataset_not_compatible:"The current dataset does not match the current projectile, target or energy.",
   calculation_dataset:"Calculation dataset", clear_calculation_dataset:"Clear", no_fit_data:"Select a compatible dataset for fitting.",
   auto_integration_grid:"Auto integration grid", integration_manual:"Manual integration grid",
-  fit_policy:"The automatic protocol follows geometry → amplitudes → diffuseness. Theory and experiment are compared only in canonical physical units; parameter-drift limiting remains an explicit researcher option.",
   limit_parameter_drift:"Limit parameter drift",
   enforce_physical_bounds:"Enforce physical bounds", agent_parameter_control:"Agent may change potential forms and parameters",
   drift_normal:"Parameter changes are within the conventional range", drift_moderate:"Parameter changes exceed 10%", drift_large:"Large parameter changes require review", drift_extreme:"Extreme parameter changes: starting OMP may be unsuitable",
@@ -784,7 +777,6 @@ Object.assign(I18N.ru, {
   dataset_not_compatible:"Текущий набор не соответствует выбранным частице, мишени или энергии.",
   calculation_dataset:"Набор для расчёта", clear_calculation_dataset:"Сброс", no_fit_data:"Выберите набор данных для подгонки.",
   auto_integration_grid:"Автонастройка сетки", integration_manual:"Ручная сетка интегрирования",
-  fit_policy:"Автоматический протокол идёт по схеме: геометрия → амплитуды → диффузность. Теория и эксперимент сравниваются только в канонических физических единицах; ограничение дрейфа задаётся исследователем отдельно.",
   limit_parameter_drift:"Ограничивать изменение параметров",
   enforce_physical_bounds:"Соблюдать физические ограничения", agent_parameter_control:"Агент может менять формы и параметры потенциала",
   drift_normal:"Параметры менялись в обычных пределах", drift_moderate:"Изменения параметров превышают 10%", drift_large:"Большие изменения параметров требуют проверки", drift_extreme:"Очень большие изменения: стартовый OMP может быть неподходящим",
@@ -823,6 +815,23 @@ const num = id => {
   return Number(raw);
 };
 const val = id => $(id)?.value ?? "";
+function nrvNumberValue(value){
+  if(value==null||value==="")return "";
+  const number=Number(value);
+  if(!Number.isFinite(number))return "";
+  const rounded=opticalFormats.en[1].format(number);
+  return rounded==="-0"?"0":rounded;
+}
+function setOpticalField(id,value){
+  const field=$(id);
+  if(!field)return;
+  let next=value??"";
+  if(field.type==="number"){
+    next=nrvNumberValue(next);
+    if(field.min==="0.001"&&next!==""&&Number(next)>=0&&Number(next)<0.001)next="0.001";
+  }
+  if(field.value!==String(next))field.value=next;
+}
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function localizedText(value){
   if(value&&typeof value==="object")return state.lang==="ru"?(value.message_ru||value.description_ru||value.message||value.description||JSON.stringify(value)):(value.message||value.description||value.message_ru||value.description_ru||JSON.stringify(value));
@@ -868,6 +877,7 @@ function applyTranslations(){
 }
 function toggleLanguage(){
   state.lang=state.lang==="en"?"ru":"en";applyTranslations();
+  localizeCalculatorFields();
   if(state.healthVersion){const shortVersion=String(state.healthVersion).match(/\d+\.\d+\.\d+(?:\.\d+)?/)?.[0]||String(state.healthVersion);$("health").textContent=`v${shortVersion}`;$("health").title=`${state.healthVersion} · ${tr("online")}`;}
   if(state.currentExperiment)renderExperiment(state.currentExperiment);
   renderTrace();
@@ -921,24 +931,71 @@ function consumeWorkflow(workflow){
   const calc=workflowCalc(workflow);
   if(calc){
     const input=calc.input;
+    if(calc.external_result&&dataset&&!input.dataset_frame_id){
+      input.dataset_frame_id=dataset.id;
+      if(!calc.series.experimental?.length&&!calc.experimental_reference){
+        calc.experimental_reference=dataset;
+        calc.experimental_warning=workflow.artifacts?.baseline?.comparison_reason||tr("no_quality");
+      }
+    }
     $("wsProjectile").value=input.projectile;
     $("wsTarget").value=input.target;
-    $("wsEnergy").value=input.energy_mev;
+    setOpticalField("wsEnergy",input.energy_mev);
     $("wsEnergyFrame").value=input.energy_frame;
-    if(!val("wsDataset")&&dataset)setCurrentDatasetLocal(dataset,{renderCharts:false,preview:false});
+    if(!val("wsDataset")&&dataset&&!workflow.artifacts?.experiment?.exfor)setCurrentDatasetLocal(dataset,{renderCharts:false,preview:false});
     else renderCurrentDatasetState();
     if(!calc.external_result||selectedCalculator()?.id!==input.external_calculator?.calculator_id){
       applyOpticalPayloadToCalculator({...input,...workflow.final_parameters},{preview:false});
     }
     updateElasticContext();
-  }else if(dataset)setCurrentDatasetLocal(dataset,{syncSystem:true,renderCharts:false});
+  }else if(dataset&&!workflow.artifacts?.experiment?.exfor)setCurrentDatasetLocal(dataset,{syncSystem:true,renderCharts:false});
   const baselineTrials=workflow.screening||workflow.result?.intermediate_results?.baseline_trials||workflow.artifacts?.baseline?.screening||[];
   const fitTrials=workflow.fit_trials||workflow.result?.intermediate_results?.fit_trials||workflow.artifacts?.fit?.trials||[];
   const trials=[...baselineTrials.map(x=>({...x,trial_kind:"baseline"})),...fitTrials.map(x=>({...x,trial_kind:"fit"}))];
   state.ompComparisonRun={result:calc,trials,baseline:state.trace.find(node=>node.id==="baseline")};
   if(calc){state.opticalResult=calc;renderOpticalResult(calc);}
   else state.autofitTrials=trials;
-  if(calc?.external_analysis)renderExternalTrials(workflow);
+  if(calc?.external_analysis){
+    renderExternalTrials(workflow);
+    renderCalculatorExperiment(workflow);
+  }
+}
+
+function renderCalculatorExperiment(workflow){
+  const artifact=workflow.artifacts?.experiment, audit=artifact?.exfor;
+  if(!audit&&!String(artifact?.dataset?.source||"").startsWith("exfor"))return;
+  const row=document.createElement("div");
+  row.className="calculator-experiment";
+  if(artifact.dataset){
+    const dataset=artifact.dataset;
+    const link=document.createElement("a");
+    link.href=datasetSourceUrl(dataset)||"https://www-nds.iaea.org/exfor/";
+    link.target="_blank";
+    link.rel="noopener noreferrer";
+    link.textContent="EXFOR "+(audit?.selected?.subentry||dataset.source_id||"");
+    const text=document.createElement("span");
+    text.textContent=`${fmt(dataset.energy_mev)} MeV ${dataset.energy_frame?.toUpperCase()||""}, ${dataset.points.length} ${tr("points")}`;
+    row.append(link,text);
+    if(val("wsDataset")!==dataset.id&&audit){
+      const pin=document.createElement("button");
+      pin.type="button";
+      pin.className="small";
+      pin.textContent=alphaText("Закрепить серию","Pin dataset");
+      pin.onclick=()=>{
+        setCurrentDatasetLocal(dataset,{renderCharts:false,preview:false});
+        pin.remove();
+        link.focus();
+        applyWorkspace({quiet:true});
+      };
+      row.append(pin);
+    }
+  }else{
+    const label={unavailable:["EXFOR недоступен","EXFOR unavailable"],
+      partial:["EXFOR вернул неполные данные","EXFOR returned partial data"],
+      no_match:["В EXFOR нет подходящей серии","No compatible EXFOR series"]}[audit.status];
+    row.textContent=label?alphaText(...label):audit.reason;
+  }
+  $("opticalSummary").prepend(row);
 }
 function solverRunCalculation(run){return run?.optical_model||workflowCalc(run?.optical_workflow)||workflowCalc(run);}
 function solverDiagnostic(comparison,mode){return comparison?.decision?.diagnostics?.[mode]||comparison?.diagnostics?.[mode]||{};}
@@ -1132,18 +1189,69 @@ function bindCalculatorImport(){
   });
 }
 
+const calculatorGroups={
+  real_volume:["Действительная объёмная часть","Real volume"],
+  real_surface:["Действительная поверхностная часть","Real surface"],
+  imag_volume:["Мнимая объёмная часть","Imaginary volume"],
+  imag_surface:["Мнимая поверхностная часть","Imaginary surface"],
+  spin_orbit:["Спин-орбитальная часть","Spin–orbit"],
+  coulomb:["Кулоновская часть","Coulomb"],
+  numerical:["Настройки расчёта","Numerical settings"],
+  other:["Параметры модели","Model parameters"]
+};
+
+const calculatorWords={
+  absorption:"поглощение", anisotropy:"анизотропия", angle:"угол", coefficient:"коэффициент",
+  coulomb:"кулоновский", depth:"глубина", diffuseness:"диффузность", factor:"множитель",
+  fixed:"фиксированный", forward:"вперёд", gain:"усиление", gaussian:"гауссов", grid:"сетка",
+  imag:"мнимая", imaginary:"мнимая", initial:"начальный", limit:"предел", maximum:"максимум",
+  minimum:"минимум", offset:"смещение", potential:"потенциал", radius:"радиус",
+  real:"действительная", scale:"масштаб", seed:"старт", spin:"спин", step:"шаг",
+  strength:"интенсивность", surface:"поверхностная", volume:"объёмная"
+};
+const capitalizeCalculatorLabel=text=>text.charAt(0).toUpperCase()+text.slice(1);
+
+function calculatorOptionPresentation(name,spec,mapping){
+  const physical=typeof mapping==="string"?mapping:mapping?.field||"";
+  const key=physical||name;
+  const group=spec.group||(
+    /coulomb|^uniform_charge/.test(key)?"coulomb":/spin|orbit/.test(key)?"spin_orbit":
+    /surface/.test(key)?(/real/.test(key)?"real_surface":"imag_surface"):
+    /imag|absorption.*volume|volume.*absorption/.test(key)?"imag_volume":
+    /volume|^real_/.test(key)?"real_volume":"other"
+  );
+  const meaning=physical.match(/depth|radius|diffuseness/)?.[0]||
+    ({v:"depth",r:"radius",a:"diffuseness"})[name.split("_").at(-1)];
+  const title=meaning&&group!=="other"&&group!=="numerical"?meaning:null;
+  const legacy=spec.label||name;
+  const russian=/[А-Яа-яЁё]/.test(legacy);
+  const humanName=name.replaceAll("_"," ");
+  const ru=title?calculatorWords[title]:humanName.split(" ").map(word=>calculatorWords[word]||word).join(" ");
+  return {...spec,group,
+    label_en:spec.label_en||(!russian?legacy:capitalizeCalculatorLabel(title||humanName)),
+    label_ru:spec.label_ru||(russian?legacy:capitalizeCalculatorLabel(ru))};
+}
+
+function localizeCalculatorFields(){
+  const panel=$("calculatorFields");
+  panel?.querySelectorAll("[data-calculator-ru]").forEach(node=>{
+    node.textContent=alphaText(node.dataset.calculatorRu,node.dataset.calculatorEn);
+    if(node.hasAttribute("title"))node.title=node.textContent;
+  });
+  panel?.querySelectorAll('option[data-calculator-boolean]').forEach(option=>{
+    option.textContent=tr(option.dataset.calculatorBoolean==="true"?"yes":"no");
+  });
+  if(selectedCalculator())scheduleCalculatorReadiness();
+}
+
 function calculatorField(id,spec,current){
   const label=document.createElement("label");
   label.className="es-field";
   const caption=document.createElement("span");
-  if(spec.i18n){
-    const translated=document.createElement("span");
-    translated.dataset.i18n=spec.i18n;
-    translated.textContent=spec.label;
-    caption.append(translated,", "+spec.unit);
-  }else{
-    caption.textContent=[spec.label,spec.unit].filter(Boolean).join(", ");
-  }
+  caption.dataset.calculatorEn=[spec.label_en,spec.unit].filter(Boolean).join(", ");
+  caption.dataset.calculatorRu=[spec.label_ru,spec.unit].filter(Boolean).join(", ");
+  caption.textContent=alphaText(caption.dataset.calculatorRu,caption.dataset.calculatorEn);
+  caption.title=caption.textContent;
   const choices=spec.choices||(spec.type==="boolean"?[true,false]:null);
   const control=document.createElement(choices?"select":"input");
   control.id=id;
@@ -1153,7 +1261,9 @@ function calculatorField(id,spec,current){
     control.append(new Option("",""));
     for(const value of choices){
       const text=typeof value==="boolean"?tr(value?"yes":"no"):String(value);
-      control.append(new Option(text,JSON.stringify(value)));
+      const option=new Option(text,JSON.stringify(value));
+      if(typeof value==="boolean")option.dataset.calculatorBoolean=String(value);
+      control.append(option);
     }
     control.value=current===undefined?"":JSON.stringify(current);
   }else{
@@ -1176,36 +1286,57 @@ function renderCalculatorFields(saved){
   $("optical").classList.toggle("external-calculator",Boolean(profile));
   panel.replaceChildren();
   if(profile){
-    const details=document.createElement("details");
-    const summary=document.createElement("summary");
-    summary.textContent=alphaText("Параметры решателя","Solver parameters");
-    details.append(summary);
+    const heading=document.createElement("h2");
+    heading.dataset.calculatorRu="Параметры решателя";
+    heading.dataset.calculatorEn="Solver parameters";
+    heading.textContent=alphaText(heading.dataset.calculatorRu,heading.dataset.calculatorEn);
     const fields=document.createElement("div");
-    fields.className="calculator-option-grid";
-    details.append(fields);
-    panel.append(details);
-    details.open=Boolean(saved)&&Object.keys(saved.options||{}).length>0;
+    fields.className="calculator-option-groups";
+    const groups=new Map();
+    const addField=(group,field)=>{
+      if(!groups.has(group)){
+        const section=document.createElement("fieldset");
+        const legend=document.createElement("legend");
+        [legend.dataset.calculatorRu,legend.dataset.calculatorEn]=calculatorGroups[group];
+        legend.textContent=alphaText(legend.dataset.calculatorRu,legend.dataset.calculatorEn);
+        const grid=document.createElement("div");
+        grid.className="calculator-option-grid";
+        section.append(legend,grid);
+        groups.set(group,{section,grid});
+      }
+      groups.get(group).grid.append(field);
+    };
     const status=document.createElement("div");
     status.className="calculator-readiness";
     status.id="calculatorReadiness";
     status.setAttribute("role","status");
-    panel.prepend(status);
+    panel.append(status);
+    const locked=new Set(profile.readiness?.locked_options||[]);
+    const mapped=profile.agent?.physical||{};
     for(const [name,spec] of Object.entries(profile.options)){
-      const field=calculatorField("calculator-option-"+name,spec,saved?.options?.[name]??spec.default);
+      if(locked.has(name)&&!Object.hasOwn(mapped,name))continue;
+      const presentation=calculatorOptionPresentation(name,spec,mapped[name]);
+      const field=calculatorField("calculator-option-"+name,presentation,saved?.options?.[name]??spec.default);
       const control=field.querySelector("input,select");
-      if(Object.hasOwn(saved?.options||{},name))control.dataset.explicit="true";
-      control.addEventListener("input",()=>{control.dataset.explicit="true";});
-      control.addEventListener("change",()=>{control.dataset.explicit="true";});
-      fields.append(field);
+      control.disabled=locked.has(name);
+      if(!control.disabled&&Object.hasOwn(saved?.options||{},name))control.dataset.explicit="true";
+      const markExplicit=()=>{
+        if(control.value===""&&(control.tagName==="SELECT"||spec.type!=="string"))delete control.dataset.explicit;
+        else control.dataset.explicit="true";
+      };
+      control.addEventListener("input",markExplicit);
+      control.addEventListener("change",markExplicit);
+      addField(presentation.group,field);
     }
     if(profile.grid?.editable){
       for(const [name,key] of [["start","initial_angle"],["stop","maximum_angle"],["step","angle_step"]]){
-        fields.append(calculatorField("calculator-angle-"+name,{
-          label:tr(key),i18n:key,unit:"° (CM)",type:"number",required:true,min:0,max:180
+        addField("numerical",calculatorField("calculator-angle-"+name,{
+          label_en:I18N.en[key],label_ru:I18N.ru[key],unit:"° (CM)",type:"number",required:true,min:0,max:180
         },saved?.angles_cm_deg?.[name]??profile.grid.default[name]));
       }
     }
-    details.hidden=!fields.childElementCount;
+    for(const group of Object.keys(calculatorGroups))if(groups.has(group))fields.append(groups.get(group).section);
+    if(fields.childElementCount)panel.append(heading,fields);
   }
   panel.hidden=!panel.childElementCount;
   scheduleCalculatorReadiness();
@@ -1215,7 +1346,7 @@ function calculatorPayload(profile,fit){
   const options={};
   for(const [name,spec] of Object.entries(profile.options)){
     const field=$("calculator-option-"+name);
-    if(!field||!field.dataset.explicit||field.value===""&&(field.tagName==="SELECT"||spec.type!=="string"))continue;
+    if(!field||field.disabled||!field.dataset.explicit||field.value===""&&(field.tagName==="SELECT"||spec.type!=="string"))continue;
     options[name]=field.tagName==="SELECT"?JSON.parse(field.value)
       :spec.type==="string"?field.value:field.valueAsNumber;
   }
@@ -1225,7 +1356,7 @@ function calculatorPayload(profile,fit){
     external_calculator.angles_cm_deg=Object.fromEntries(grid);
   }
   return {projectile:val("wsProjectile"),target:val("wsTarget"),energy_mev:num("wsEnergy"),
-    energy_frame:val("wsEnergyFrame"),dataset_frame_id:val("wsDataset")||null,external_calculator,fit};
+    energy_frame:val("wsEnergyFrame"),dataset_frame_id:val("wsDataset")||null,external_calculator,fit,fit_engine:"nrv_ai"};
 }
 
 function calculatorTask(profile){
@@ -1251,6 +1382,14 @@ function scheduleCalculatorReadiness(){
     }
     if(ticket!==state.calculatorReadinessTicket)return;
     state.calculatorReadiness=readiness;
+    for(const [name,spec] of Object.entries(profile.options)){
+      const field=$("calculator-option-"+name);
+      if(!field||field.dataset.explicit)continue;
+      const value=readiness.option_values?.[name]??spec.default;
+      field.value=value===undefined?"":field.tagName==="SELECT"?JSON.stringify(value):value;
+      field.title=readiness.option_sources?.[name]||"";
+      if(field.labels?.[0])field.labels[0].title=field.title||spec.description||"";
+    }
     status.replaceChildren();
     const row=(name,detail)=>{
       const line=document.createElement("p");
@@ -1263,9 +1402,29 @@ function scheduleCalculatorReadiness(){
       row(readiness.candidate_count===1?alphaText("Доступна одна кривая","One curve available"):
         alphaText(`Кандидатов для сравнения: ${readiness.candidate_count}`,`${readiness.candidate_count} candidates for comparison`));
       if(!readiness.single)row(alphaText("Одиночный расчёт из формы","Single calculation from the form"),readiness.single_reason);
-      row(readiness.fit?alphaText("Числовой фит доступен","Numerical fit available"):
-        alphaText("Числовой фит недоступен","Numerical fit unavailable"),readiness.fit_reason);
+      if(readiness.fit_reason==="The profile declares no numerical fitting parameters."){
+        row(alphaText("В профиле нет подгоняемых параметров",readiness.fit_reason));
+      }else{
+        row(readiness.fit&&readiness.experiment_status==="search_pending"
+          ?alphaText("Поиск EXFOR при запуске","EXFOR search at launch")
+          :readiness.fit?alphaText("Числовой фит доступен","Numerical fit available"):
+          alphaText("Числовой фит недоступен","Numerical fit unavailable"),readiness.fit_reason);
+      }
+      if(!readiness.fit&&readiness.experiment_status==="search_pending"){
+        row(alphaText("Поиск EXFOR при сравнении","EXFOR search when comparing"));
+      }
       if(readiness.experiment_reason&&readiness.experiment_reason!==readiness.fit_reason)row("",readiness.experiment_reason);
+      if(readiness.experiment_status==="incompatible"){
+        const search=document.createElement("button");
+        search.type="button";
+        search.className="small";
+        search.textContent=alphaText("Найти в EXFOR","Find in EXFOR");
+        search.onclick=()=>{
+          clearWorkspaceDataset();
+          runOMPWorkflow(false);
+        };
+        status.append(search);
+      }
     }
     updateScientificFitAvailability();
   },150);
@@ -1400,7 +1559,7 @@ function renderCurrentDatasetState(){
 }
 function renderSelectedDatasetCharts(d){
   $("opticalResultView")?.remove();
-  $("externalExperimentPanel")?.remove();
+  $("externalPlotToggle")?.remove();
   state.ompComparisonResult=null;
   $("ompCurvesButton").hidden=true;
   $("chiBadge").textContent="χ² —";
@@ -1424,7 +1583,7 @@ function drawExperimentOnly(chartId,dataset){
 
 function setCurrentDatasetLocal(d,{syncSystem=false,renderCharts=true,preview=true}={}){
   state.currentDataset=d||null;
-  if(d){ensureDatasetOption(d);$("wsDataset").value=d.id||"";if(syncSystem){$("wsProjectile").value=particleText(d.projectile)||val("wsProjectile");$("wsTarget").value=particleText(d.target)||val("wsTarget");if(Number.isFinite(Number(d.energy_mev)))$("wsEnergy").value=d.energy_mev;if(d.energy_frame)$("wsEnergyFrame").value=d.energy_frame;}state.currentExperiment=d;}
+  if(d){ensureDatasetOption(d);$("wsDataset").value=d.id||"";if(syncSystem){$("wsProjectile").value=particleText(d.projectile)||val("wsProjectile");$("wsTarget").value=particleText(d.target)||val("wsTarget");if(Number.isFinite(Number(d.energy_mev)))setOpticalField("wsEnergy",d.energy_mev);if(d.energy_frame)$("wsEnergyFrame").value=d.energy_frame;}state.currentExperiment=d;}
   else{$("wsDataset").value="";}
   syncWorkspaceFields();renderCurrentDatasetState();applyAutoAngularWindow();
   if(renderCharts){state.opticalResult=null;renderSolverComparison(null);renderSelectedDatasetCharts(d);}
@@ -1450,7 +1609,7 @@ async function restoreOpticalWorkspace(){
     const saved=local||await api("/workspace");
     if(!local&&!saved?.dataset_frame_id)return;
     for(const [field,key] of [["wsProjectile","projectile"],["wsTarget","target"],["wsEnergy","energy_mev"],["wsEnergyFrame","energy_frame"]]){
-      if(saved[key]!=null)$(field).value=saved[key];
+      if(saved[key]!=null)setOpticalField(field,saved[key]);
     }
     const selected=datasetById(saved.dataset_frame_id);
     setCurrentDatasetLocal(selected,{preview:false});
@@ -1487,11 +1646,11 @@ async function handleWorkspaceIdentityChange(event){
 }
 async function refreshParticipantGeometry(){
   const pairs=[["wsProjectile","projectileRadiusR0"],["wsTarget","targetRadiusR0"]];
-  await Promise.all(pairs.map(async([source,input])=>{try{const card=await api(`/nuclides/${encodeURIComponent(val(source))}`);const a=Number(card?.nucleus?.a),radius=Number(card?.derived?.radius_fm_estimate);if(Number.isFinite(a)&&a>0&&Number.isFinite(radius))$(input).value=(radius/Math.cbrt(a)).toFixed(4);}catch{}}));
+  await Promise.all(pairs.map(async([source,input])=>{try{const card=await api(`/nuclides/${encodeURIComponent(val(source))}`);const a=Number(card?.nucleus?.a),radius=Number(card?.derived?.radius_fm_estimate);if(Number.isFinite(a)&&a>0&&Number.isFinite(radius))setOpticalField(input,radius/Math.cbrt(a));}catch{}}));
   updateGeometryReadout();schedulePotentialPreview();
 }
 async function useExperimentSearchSystem(){
-  $("wsProjectile").value=val("expProjectile").trim();$("wsTarget").value=val("expTarget").trim();const energy=Number(val("expEnergy"));if(Number.isFinite(energy)&&energy>0)$("wsEnergy").value=energy;setCurrentDatasetLocal(null);await refreshParticipantGeometry();await applyWorkspace();
+  $("wsProjectile").value=val("expProjectile").trim();$("wsTarget").value=val("expTarget").trim();const energy=Number(val("expEnergy"));if(Number.isFinite(energy)&&energy>0)setOpticalField("wsEnergy",energy);setCurrentDatasetLocal(null);await refreshParticipantGeometry();await applyWorkspace();
 }
 function applySampleProfile(profile, select=true){
   const ws=profile.workspace||{}, p=profile.optical_parameters||{};
@@ -1499,11 +1658,11 @@ function applySampleProfile(profile, select=true){
   if(calculator&&!calculatorProfiles.has(calculator)){
     throw new Error(alphaText("Калькулятор не зарегистрирован","Calculator is not registered"));
   }
-  $("wsProjectile").value=ws.projectile||"He-3";$("wsTarget").value=ws.target||"C-14";$("wsEnergy").value=ws.energy_mev||72;if($("wsEnergyFrame"))$("wsEnergyFrame").value=ws.energy_frame||p.energy_frame||"lab";
+  $("wsProjectile").value=ws.projectile||"He-3";$("wsTarget").value=ws.target||"C-14";setOpticalField("wsEnergy",ws.energy_mev||72);if($("wsEnergyFrame"))$("wsEnergyFrame").value=ws.energy_frame||p.energy_frame||"lab";
   const map={realForm:"real_form",imagForm:"imaginary_form",solverMode:"solver_mode",fitEngine:"fit_engine",legacyFitSteps:"legacy_fit_steps",legacyFitAccuracy:"legacy_fit_accuracy",v0:"v0",r0:"r0",a0:"a",surfaceV0:"surface_v0",surfaceW0:"surface_w0",surfaceRealR0:"surface_real_r0",surfaceRealA:"surface_real_a",surfaceImagR0:"surface_imag_r0",surfaceImagA:"surface_imag_a",w0:"w0",imagR0:"imag_r0",imagA:"imag_a",projectileRadiusR0:"projectile_radius_r0",targetRadiusR0:"target_radius_r0",coulombR0:"coulomb_r0",projectileSpin:"projectile_spin",soV0:"spin_orbit_v0",soW0:"spin_orbit_w0",soR0:"spin_orbit_real_r0",soA:"spin_orbit_real_a",rmax:"rmax",radialStep:"radial_step",lcut:"lcut",lmax:"lmax",angleMin:"output_angle_min_deg",angleMax:"output_angle_max_deg",angleStep:"output_angle_step_deg",fitSteps:"fit_max_nfev",fitStop:"fit_relative_tolerance",fitDrift:"fit_max_relative_change"};
-  Object.entries(map).forEach(([id,key])=>{if(p[key]!==undefined&&$(id))$(id).value=id==="solverMode"?manualSolverMode(p[key]):p[key]??""});
+  Object.entries(map).forEach(([id,key])=>{if(p[key]!==undefined&&$(id))setOpticalField(id,id==="solverMode"?manualSolverMode(p[key]):p[key])});
   if(p.coulomb_r0===undefined&&(p.projectile_coulomb_r0!==undefined||p.target_coulomb_r0!==undefined)){
-    const ap=massNumber(ws.projectile||val("wsProjectile")),at=massNumber(ws.target||val("wsTarget"));const cp=Number(p.projectile_coulomb_r0??p.target_coulomb_r0),ct=Number(p.target_coulomb_r0??p.projectile_coulomb_r0);if(Number.isFinite(ap)&&Number.isFinite(at)&&Number.isFinite(cp)&&Number.isFinite(ct))$("coulombR0").value=(cp*Math.cbrt(ap)+ct*Math.cbrt(at))/(Math.cbrt(ap)+Math.cbrt(at));
+    const ap=massNumber(ws.projectile||val("wsProjectile")),at=massNumber(ws.target||val("wsTarget"));const cp=Number(p.projectile_coulomb_r0??p.target_coulomb_r0),ct=Number(p.target_coulomb_r0??p.projectile_coulomb_r0);if(Number.isFinite(ap)&&Number.isFinite(at)&&Number.isFinite(cp)&&Number.isFinite(ct))setOpticalField("coulombR0",(cp*Math.cbrt(ap)+ct*Math.cbrt(at))/(Math.cbrt(ap)+Math.cbrt(at)));
   }
   if(calculator)$("solverMode").value=calculator;
   renderCalculatorFields(p.external_calculator);
@@ -1586,7 +1745,7 @@ async function uploadExperimentCsv(event){
   try{
     const data=await api("/datasets/import-table",{method:"POST",body:form}),d=data.record||data.dataset_frame;if(!d)throw new Error(tr("csv_import_failed"));
     const projectile=particleText(d.projectile),target=particleText(d.target),beam=Number(d.energy_mev);
-    if(projectile){$("expProjectile").value=projectile;$("wsProjectile").value=projectile;}if(target){$("expTarget").value=target;$("wsTarget").value=target;}if(Number.isFinite(beam)&&beam>0){$("expEnergy").value=beam;$("wsEnergy").value=beam;}if(d.energy_frame)$("wsEnergyFrame").value=d.energy_frame;
+    if(projectile){$("expProjectile").value=projectile;$("wsProjectile").value=projectile;}if(target){$("expTarget").value=target;$("wsTarget").value=target;}if(Number.isFinite(beam)&&beam>0){$("expEnergy").value=beam;setOpticalField("wsEnergy",beam);}if(d.energy_frame)$("wsEnergyFrame").value=d.energy_frame;
     const existing=(state.experimentMatches||[]).filter(item=>String(item.id)!==String(d.id));renderExperimentList([d,...existing]);selectExperiment(0);
     await refreshDatasetSelector();setCurrentDatasetLocal(d,{syncSystem:true});await applyWorkspace({quiet:true});toast(tr("csv_imported"));
   }catch(e){toast(e.message||tr("csv_import_failed"));}finally{if(input)input.value="";}
@@ -1660,11 +1819,10 @@ const FIT_PARAMS=[
   ["spin_orbit_v0","fit_so_v0"],["spin_orbit_w0","fit_so_w0"],["spin_orbit_real_r0","fit_so_r0"],["spin_orbit_real_a","fit_so_a"],
   ["coulomb_r0","fit_coulomb"]
 ];
-function renderFitChecks(selected=null){const keep=new Set(selected||[]);$("fitChecks").innerHTML=FIT_PARAMS.map(([k,n])=>`<label><input type="checkbox" value="${k}" onchange="fitCheckChanged(this)" ${keep.has(k)?"checked":""}><span>${esc(tr(n))}</span></label>`).join("");if(selected===null)setFitPreset("central2");else updateFitCount();}
+function renderFitChecks(selected=["v0","r0"]){const keep=new Set(selected);$("fitChecks").innerHTML=FIT_PARAMS.map(([k,n])=>`<label><input type="checkbox" value="${k}" onchange="fitCheckChanged(this)" ${keep.has(k)?"checked":""}><span>${esc(tr(n))}</span></label>`).join("");updateFitCount();}
 function selectedFitParams(){return [...document.querySelectorAll("#fitChecks input:checked")].map(x=>x.value)}
 function fitCheckChanged(el){const selected=selectedFitParams();if(selected.length>5){el.checked=false;toast(tr("max_five"));}updateFitCount();}
 function updateFitCount(){$("fitCount").textContent=`${selectedFitParams().length} / 5`;}
-function setFitPreset(name){const presets={central2:["v0","r0"],volume4:["v0","r0","w0","imag_r0"],shape5:["v0","r0","a","w0","imag_r0"],absorption5:["v0","r0","w0","surface_w0","surface_imag_r0"]};const chosen=new Set(presets[name]||[]);document.querySelectorAll("#fitChecks input").forEach(x=>x.checked=chosen.has(x.value));updateFitCount();}
 const POTENTIAL_FORM_IDS=[
   "realForm","imagForm","v0","r0","a0","surfaceV0","surfaceRealR0","surfaceRealA",
   "w0","imagR0","imagA","surfaceW0","surfaceImagR0","surfaceImagA",
@@ -1713,8 +1871,8 @@ function updateGeometryReadout(){
   const ap=massNumber(val("wsProjectile")),at=massNumber(val("wsTarget"));
   const pr=Number.isFinite(ap)?num("projectileRadiusR0")*Math.cbrt(ap):NaN;
   const tradius=Number.isFinite(at)?num("targetRadiusR0")*Math.cbrt(at):NaN;
-  if($("projectileRadiusR"))$("projectileRadiusR").value=Number.isFinite(pr)?opticalNumber(pr,3):"—";
-  if($("targetRadiusR"))$("targetRadiusR").value=Number.isFinite(tradius)?opticalNumber(tradius,3):"—";
+  if($("projectileRadiusR"))$("projectileRadiusR").value=opticalNumber(nrvNumberValue(pr),3);
+  if($("targetRadiusR"))$("targetRadiusR").value=opticalNumber(nrvNumberValue(tradius),3);
 }
 function safeFilename(value){return String(value||"nrv-chart").trim().replace(/[^a-zA-Z0-9а-яА-ЯёЁ._-]+/g,"-").replace(/^-+|-+$/g,"")||"nrv-chart";}
 function chartTitle(id){
@@ -1785,14 +1943,14 @@ function datasetAngleExtent(dataset){
 function applyAutoAngularWindow({quiet=true}={}){
   if(!$("autoIntegrationGrid")?.checked)return null;const dataset=selectedDatasetForCalculation(),extent=datasetAngleExtent(dataset);if(!extent)return null;
   const lo=Math.max(0,extent[0]-AUTO_ANGLE_PADDING_DEG),hi=Math.min(180,extent[1]+AUTO_ANGLE_PADDING_DEG);
-  $("angleMin").value=Number(lo.toFixed(4));$("angleMax").value=Number(hi.toFixed(4));
+  setOpticalField("angleMin",lo);setOpticalField("angleMax",hi);
   if(!quiet)toast(`${tr("auto_angle_padding")}: ${fmt(lo)}–${fmt(hi)}°`);return {lo,hi};
 }
 function selectedAngleWindow(){
   let lo=Number($("angleMin")?.value),hi=Number($("angleMax")?.value),step=Number($("angleStep")?.value);
   if(!Number.isFinite(lo))lo=0;if(!Number.isFinite(hi))hi=180;if(!Number.isFinite(step)||step<=0)step=1;
   lo=Math.max(0,Math.min(180,lo));hi=Math.max(0,Math.min(180,hi));if(lo>hi)[lo,hi]=[hi,lo];
-  if($("angleMin"))$("angleMin").value=lo;if($("angleMax"))$("angleMax").value=hi;if($("angleStep"))$("angleStep").value=step;
+  if(num("angleMin")!==lo)setOpticalField("angleMin",lo);if(num("angleMax")!==hi)setOpticalField("angleMax",hi);if(num("angleStep")!==step)setOpticalField("angleStep",step);
   return {lo,hi,step};
 }
 function comparisonPointErrors(points,angles){
@@ -1840,7 +1998,7 @@ function opticalPayload(fit=false){
   };
 }
 
-async function applyIntegrationDefaults(){try{const q=new URLSearchParams({projectile:val("wsProjectile"),target:val("wsTarget"),energy_mev:String(num("wsEnergy")),energy_frame:val("wsEnergyFrame")});const d=await api(`/optical/integration-defaults?${q}`);$("angleMin").value=d.initial_angle_deg;$("angleMax").value=d.maximum_angle_deg;$("angleStep").value=d.angle_step_deg;$("lcut").value=d.lcut;$("lmax").value=d.lmax;$("rmax").value=d.rmax_fm;$("radialStep").value=d.radial_step_fm;if($("autoIntegrationGrid"))$("autoIntegrationGrid").checked=true;applyAutoAngularWindow();$("fitSteps").value=d.fit_max_steps;$("fitStop").value=d.fit_stop_relative;schedulePotentialPreview();toast(`${tr("defaults_applied")}: Ecm=${fmt(d.energy_cm_mev)} MeV, k=${fmt(d.k_fm_minus_1)} fm⁻¹`);}catch(e){toast(e.message)}}
+async function applyIntegrationDefaults(){try{const q=new URLSearchParams({projectile:val("wsProjectile"),target:val("wsTarget"),energy_mev:String(num("wsEnergy")),energy_frame:val("wsEnergyFrame")});const d=await api(`/optical/integration-defaults?${q}`);setOpticalField("angleMin",d.initial_angle_deg);setOpticalField("angleMax",d.maximum_angle_deg);setOpticalField("angleStep",d.angle_step_deg);setOpticalField("lcut",d.lcut);setOpticalField("lmax",d.lmax);setOpticalField("rmax",d.rmax_fm);setOpticalField("radialStep",d.radial_step_fm);if($("autoIntegrationGrid"))$("autoIntegrationGrid").checked=true;applyAutoAngularWindow();setOpticalField("fitSteps",d.fit_max_steps);setOpticalField("fitStop",d.fit_stop_relative);schedulePotentialPreview();toast(`${tr("defaults_applied")}: Ecm=${fmt(d.energy_cm_mev)} MeV, k=${fmt(d.k_fm_minus_1)} fm⁻¹`);}catch(e){toast(e.message)}}
 async function runManualCalculationJob(payload){
   if(state.activeOpticalJob)throw new Error(tr('workflow_running'));
   const submitted=await api('/jobs',{method:'POST',body:JSON.stringify({kind:'optical_calculation',payload})});
@@ -1863,6 +2021,11 @@ async function runOptical(fit){
   const summary=$("opticalSummary"),stage=fit?"fit":"baseline";
   try{
     const payload=opticalPayload(fit), external=Boolean(payload.external_calculator);
+    const previous=state.opticalResult?.input;
+    if(external&&!payload.dataset_frame_id&&previous?.external_calculator?.calculator_id===payload.external_calculator.calculator_id
+      &&["projectile","target","energy_mev","energy_frame"].every(key=>previous[key]===payload[key])){
+      payload.dataset_frame_id=previous.dataset_frame_id;
+    }
     const revision=state.opticalInputRevision||0,snapshot=opticalInputSnapshot();
     if(fit&&!external&&!payload.dataset_frame_id){
       summary.textContent=tr("no_fit_data");
@@ -1872,10 +2035,6 @@ async function runOptical(fit){
     }
     updateAgentProgress({status:"running",current_stage:stage});
     summary.textContent=tr("calculating");
-    if(external){
-      state.opticalResult=null;
-      renderSelectedDatasetCharts(datasetById(val("wsDataset")));
-    }
     const result=await runManualCalculationJob(payload);
     if(revision!==(state.opticalInputRevision||0)||snapshot!==opticalInputSnapshot()){
       updateAgentProgress({status:"idle"});
@@ -1913,7 +2072,9 @@ function consumeOpticalJobPreview(preview,job){
 }
 async function cancelOpticalJob(id=state.activeOpticalJob){if(!id)return;state.cancelledOpticalJob=id;try{await api(`/jobs/${encodeURIComponent(id)}/cancel`,{method:"POST",body:"{}"});toast(tr("workflow_stopped"));}catch(e){toast(e.message)}}
 function opticalInputSnapshot(){
-  return JSON.stringify([...document.querySelectorAll('#optical input:not([type="file"]),#optical select')].map(el=>[el.id,el.type==='checkbox'?el.checked:el.value]));
+  return JSON.stringify([...document.querySelectorAll('#optical input:not([type="file"]),#optical select')]
+    .filter(el=>!el.id.startsWith("calculator-option-")||el.dataset.explicit==="true")
+    .map(el=>[el.id,el.type==="checkbox"?el.checked:el.value]));
 }
 async function runOMPWorkflow(autoFit=true){
   if(state.opticalSubmitting||state.managedAgentSubmitting||state.activeOpticalJob)return toast(tr("workflow_running"));
@@ -1946,7 +2107,7 @@ async function runOMPWorkflow(autoFit=true){
       state.opticalResult=null;
       renderSelectedDatasetCharts(datasetById(val("wsDataset")));
     }
-    $("opticalSummary").innerHTML=`<b>${esc(tr("comparing_omp"))}</b>${p.dataset_frame_id?"":`<div class="notice">${esc(tr("auto_dataset_selection"))}</div>`}`;
+    $("opticalSummary").innerHTML=`<b>${esc(tr("comparing_omp"))}</b>${p.dataset_frame_id||p.external_calculator?"":`<div class="notice">${esc(tr("auto_dataset_selection"))}</div>`}`;
     const submitted=await api("/jobs",{method:"POST",body:JSON.stringify({kind:"optical_workflow",title:`OMP ${p.projectile} + ${p.target}`,payload})});
     jobId=submitted.id;state.activeOpticalJob=jobId;let lastPreview="";
     const deadline=Date.now()+15*60*1000;
@@ -2134,7 +2295,7 @@ function renderExternalTrials(workflow){
     for(const [name,value] of changed){
       const label=document.createElement("dt"),data=document.createElement("dd");
       label.textContent=name;
-      data.textContent=`${baseline[name]} → ${value}`;
+      data.textContent=`${typeof baseline[name]==="number"?fmt(baseline[name]):baseline[name]} → ${typeof value==="number"?fmt(value):value}`;
       list.append(label,data);
     }
     $("opticalSummary").append(list);
@@ -2252,42 +2413,64 @@ function renderExternalTrials(workflow){
   $("opticalSummary").append(details);
 }
 
-function renderSeparateExperiment(dataset){
-  $("externalExperimentPanel")?.remove();
-  if(!dataset?.points?.length)return;
-  const panel=document.createElement("section");
-  panel.id="externalExperimentPanel";
-  const heading=document.createElement("h3");
-  heading.textContent=alphaText("Выбранный эксперимент","Selected experiment");
-  const chart=document.createElement("div");
-  chart.className="chart";
-  chart.id="externalExperimentChart";
-  panel.append(heading,chart);
-  $("opticalCrossChart").after(panel);
-  drawExperimentOnly(chart.id,dataset);
-}
-
 function renderCalculatorResult(result){
   const {external_result:curve,series,external_analysis:analysis}=result;
   const labels=[series.angle_label,series.value_label];
   const before=analysis?.fit_applied?series.calculated_before||[]:[];
-  drawCrossSection("opticalCrossChart",series.angles,series.experimental||[],series.experimental_uncertainty||[],
+  const drawTheory=()=>drawCrossSection("opticalCrossChart",series.angles,series.experimental||[],series.experimental_uncertainty||[],
     before,series.calculated,{
       xLabel:labels[0],yLabel:labels[1],afterLabel:tr(analysis?.fit_applied?"after_fit":"calculator_result"),
       externalCurve:true,angleUnit:series.angle_unit||curve.angle.unit,
       beforeAngles:before.length?series.before_angles:undefined,experimentalAngles:series.experimental_angles
     });
-  renderSeparateExperiment(series.experimental?.length?null:datasetById(val("wsDataset")));
+  drawTheory();
   const quality=result.quality_after||result.quality_before;
   $("opticalSummary").textContent=curve.label;
+  if(result.experimental_warning){
+    const reference=result.experimental_reference||datasetById(result.input.dataset_frame_id);
+    const status=document.createElement("div");
+    status.className="calculator-experiment";
+    const label=document.createElement("span");
+    label.textContent=reference?alphaText(`Серия ${datasetSystem(reference)} несовместима с расчётом ${datasetSystem(result.input)}.`,
+      `The ${datasetSystem(reference)} dataset is incompatible with the ${datasetSystem(result.input)} calculation.`):
+      alphaText("Выбранная серия несовместима с расчётом.","The selected dataset is incompatible with the calculation.");
+    label.title=result.experimental_warning;
+    status.append(label);
+    if(reference?.points?.length){
+      const toggle=document.createElement("button");
+      toggle.type="button";
+      toggle.className="small";
+      toggle.id="externalPlotToggle";
+      toggle.title=result.experimental_warning;
+      let showingDataset=true;
+      const draw=()=>{
+        toggle.textContent=showingDataset?alphaText("Показать расчёт","Show calculation"):
+          alphaText("Показать эксперимент","Show experiment");
+        if(showingDataset)drawExperimentOnly("opticalCrossChart",reference);
+        else drawTheory();
+      };
+      toggle.onclick=()=>{showingDataset=!showingDataset;draw();};
+      draw();
+      ($("opticalCrossChart").closest(".es-chart-card")?.querySelector(".panel-head .toolbar")||status).append(toggle);
+    }
+    $("opticalSummary").append(status);
+  }
   if(analysis){
-    const note=document.createElement("p");
-    note.textContent=analysis.reason;
-    $("opticalSummary").append(note);
+    if(analysis.reason!==result.experimental_warning){
+      const note=document.createElement("p");
+      note.textContent=localizedText(analysis.reason);
+      $("opticalSummary").append(note);
+    }
     if(quality?.available){
       const metric=document.createElement("span");
-      metric.textContent=`χ² ${opticalNumber(result.quality_before?.chi2)} → ${opticalNumber(quality.chi2)}`;
+      const final=opticalNumber(quality.chi2);
+      metric.textContent=`χ² ${analysis.fit_applied?`${opticalNumber(result.quality_before?.chi2)} → `:""}${final}`;
       $("opticalSummary").append(metric);
+      if(quality.normalization){
+        const normalization=document.createElement("p");
+        normalization.textContent=`${alphaText("Нормировка EXFOR","EXFOR normalization")} ×${fmt(quality.normalization.scale)}`;
+        $("opticalSummary").append(normalization);
+      }
     }
   }
   $("chiBadge").textContent=quality?.available?"χ²/N "+opticalNumber(quality.chi2_per_point):"χ² —";
@@ -2299,11 +2482,18 @@ function renderCalculatorResult(result){
   const header=labels.map(label=>`<th scope="col">${esc(label)}</th>`).join("");
   const rows=series.angles.map((angle,index)=>`<tr><td>${esc(angle)}</td><td>${esc(series.calculated[index])}</td></tr>`).join("");
   const options=Object.entries(curve.input.options).map(([name,value])=>`<tr><th scope="row">${esc(name)}</th><td>${esc(value)}</td></tr>`).join("");
+  const extra=(curve.additional_tables||[]).map(table=>{
+    const heading=table.columns.map(col=>`<th scope="col">${esc(col.label)} (${esc(col.unit)})</th>`).join("");
+    const body=table.rows.map(row=>`<tr>${row.map(value=>`<td>${esc(value)}</td>`).join("")}</tr>`).join("");
+    return `<details><summary>${esc(table.label)}</summary><div class="table-scroll">
+      <table><thead><tr>${heading}</tr></thead><tbody>${body}</tbody></table></div></details>`;
+  }).join("");
   state.resultDetailHtml=(analysis&&options?`<table><tbody>${options}</tbody></table>`:"")+
-    `<div class="table-scroll"><table><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    `<div class="table-scroll"><table><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table></div>`+extra;
 }
 
 function renderOpticalResult(r){
+  $("externalPlotToggle")?.remove();
   state.potentialChartMode="result";clearTimeout(potentialPreviewTimer);state.potentialPreviewSequence++;if(state.potentialPreviewController){state.potentialPreviewController.abort();state.potentialPreviewController=null;}
   if(r.external_result){renderCalculatorResult(r);return;}
   const s=opticalSeriesForDisplay(r);const yLabel=opticalObservableLabel(s.observable);drawCrossSection("opticalCrossChart",s.angles_deg||[],s.experimental||[],s.experimental_uncertainty||[],s.calculated_before||[],s.calculated_after||[],{yLabel,experimentalAngles:s.experimental_angles_deg||s.angles_deg});
@@ -2312,7 +2502,7 @@ function renderOpticalResult(r){
   const q=r.quality_after||r.quality_before||{};
   $("chiBadge").textContent=Number.isFinite(q.chi2_per_point)?"χ²/N "+opticalNumber(q.chi2_per_point):"χ² —";
   $("fitBadge").classList.add("hidden");
-  if($("autoIntegrationGrid")?.checked&&r.input){if(Number.isFinite(Number(r.input.rmax)))$("rmax").value=r.input.rmax;if(Number.isFinite(Number(r.input.radial_step)))$("radialStep").value=r.input.radial_step;if(Number.isFinite(Number(r.input.lmax)))$("lmax").value=r.input.lmax;}
+  if($("autoIntegrationGrid")?.checked&&r.input){if(Number.isFinite(Number(r.input.rmax)))setOpticalField("rmax",r.input.rmax);if(Number.isFinite(Number(r.input.radial_step)))setOpticalField("radialStep",r.input.radial_step);if(Number.isFinite(Number(r.input.lmax)))setOpticalField("lmax",r.input.lmax);}
   const dataset=describeOpticalExperiment(r,selectedDatasetForCalculation()||state.hub.opticalRun?.dataset);
   const experiment=experimentDescriptionHtml(dataset);
   const outcome=opticalOutcome(r);
@@ -2481,7 +2671,7 @@ function renderLegacyResultTable(r){
 function openResultDetails(){if(!state.opticalResult)return;$("resultModalContent").innerHTML=state.resultDetailHtml||"";$("resultModal").classList.remove("hidden");}
 
 
-async function openGlobalOMP(){$("ompModal").classList.remove("hidden");await loadGlobalOMPCandidates();}
+async function openGlobalOMP(){$("applyOmpBtn").disabled=true;$("ompModal").classList.remove("hidden");await loadGlobalOMPCandidates();}
 async function loadGlobalOMPCandidates(){try{const q=new URLSearchParams({projectile:val("wsProjectile"),target:val("wsTarget"),energy_mev:String(num("wsEnergy")),limit:"60"});const data=await api(`/global-omp/candidates?${q}`);const filter=val("ompFilter");state.ompCandidates=(data.items||[]).filter(x=>filter==="auto"||x.source===filter);$("ompList").innerHTML=state.ompCandidates.length?state.ompCandidates.map((x,i)=>`<div class="selection-item ${x.automatic_use_disabled?'manual-only':''} ${x.hard_incompatible?'incompatible':''}" onclick="selectOMP(${i})"><b>${esc(x.name)}</b><small>${esc(x.source)} · score ${fmt(x.score)} · ${esc(x.calculation_kind||'')}</small><small>${esc(x.reason)}</small><small>E: ${esc((x.energy_range_mev||[]).join("–"))} MeV · A: ${esc((x.mass_range||[]).join("–"))}</small>${x.reference_article_url?`<small><a class="source-link compact" href="${esc(x.reference_article_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">PDF ↗</a></small>`:""}${x.hard_incompatible?`<small class="warning">Not applicable to the selected projectile</small>`:x.automatic_use_disabled?`<small class="warning">${esc(tr("automatic_disabled"))}</small>`:''}</div>`).join(""):`<div class="empty">${esc(tr("no_data"))}</div>`;if(state.ompCandidates.length)selectOMP(0);else{$("ompDetail").innerHTML=`<div class="empty">${esc(tr("no_data"))}</div>`;$("applyOmpBtn").disabled=true;drawPotentialPreview("ompPreview",null);}}catch(e){toast(e.message)}}
 async function selectOMP(index){
   const c=state.ompCandidates[index];if(!c)return;document.querySelectorAll("#ompList .selection-item").forEach((el,i)=>el.classList.toggle("active",i===index));
@@ -2490,10 +2680,10 @@ async function selectOMP(index){
   try{const q=new URLSearchParams({projectile:val("wsProjectile"),target:val("wsTarget"),energy_mev:String(num("wsEnergy"))});const d=await api(`/global-omp/evaluate/${encodeURIComponent(c.id)}?${q}`);state.selectedOmp=d;
     const payload=d.payload||{};
     const articleUrl=d.candidate?.reference_article_url||c.reference_article_url;$("ompDetail").innerHTML=`<h3>${esc(c.name)}</h3><p>${esc(localizedText(c.reason||""))}</p>${articleUrl?`<p><a class="source-link" href="${esc(articleUrl)}" target="_blank" rel="noopener">Source PDF ↗</a></p>`:""}${renderOmpParameterTable(payload)}${(d.warnings||[]).map(w=>`<div class="notice">${esc(localizedText(w))}</div>`).join("")}<details><summary>${esc(tr("formula_source"))}</summary><pre>${esc(JSON.stringify(d.formula||d.candidate,null,2))}</pre></details>`;
-    drawPotentialPreview("ompPreview",d.preview);$("applyOmpBtn").disabled=false;$("applyOmpBtn").title=c.automatic_use_disabled?tr("automatic_disabled"):"";
+    drawPotentialPreview("ompPreview",d.preview);$("applyOmpBtn").disabled=Boolean(selectedCalculator());$("applyOmpBtn").title=c.automatic_use_disabled?tr("automatic_disabled"):"";
   }catch(e){toast(e.message)}
 }
-function applySelectedOMP(){const p=state.selectedOmp?.payload;if(!p)return;const map={real_form:"realForm",imaginary_form:"imagForm",v0:"v0",r0:"r0",a:"a0",surface_v0:"surfaceV0",surface_w0:"surfaceW0",surface_real_r0:"surfaceRealR0",surface_real_a:"surfaceRealA",surface_imag_r0:"surfaceImagR0",surface_imag_a:"surfaceImagA",w0:"w0",imag_r0:"imagR0",imag_a:"imagA",projectile_radius_r0:"projectileRadiusR0",target_radius_r0:"targetRadiusR0",coulomb_r0:"coulombR0",projectile_spin:"projectileSpin",spin_orbit_v0:"soV0",spin_orbit_w0:"soW0",spin_orbit_real_r0:"soR0",spin_orbit_real_a:"soA"};Object.entries(map).forEach(([key,id])=>{if(p[key]!==undefined&&$(id))$(id).value=p[key]===null?"":p[key]});closeModal("ompModal");updateComponentStates();updateGeometryReadout();schedulePotentialPreview(0);toast(tr("candidate_applied"));}
+function applySelectedOMP(){const p=state.selectedOmp?.payload;if(!p)return;const map={real_form:"realForm",imaginary_form:"imagForm",v0:"v0",r0:"r0",a:"a0",surface_v0:"surfaceV0",surface_w0:"surfaceW0",surface_real_r0:"surfaceRealR0",surface_real_a:"surfaceRealA",surface_imag_r0:"surfaceImagR0",surface_imag_a:"surfaceImagA",w0:"w0",imag_r0:"imagR0",imag_a:"imagA",projectile_radius_r0:"projectileRadiusR0",target_radius_r0:"targetRadiusR0",coulomb_r0:"coulombR0",projectile_spin:"projectileSpin",spin_orbit_v0:"soV0",spin_orbit_w0:"soW0",spin_orbit_real_r0:"soR0",spin_orbit_real_a:"soA"};Object.entries(map).forEach(([key,id])=>{if(p[key]!==undefined&&$(id))setOpticalField(id,p[key])});closeModal("ompModal");updateComponentStates();updateGeometryReadout();schedulePotentialPreview(0);toast(tr("candidate_applied"));}
 function closeModal(id){$(id).classList.add("hidden")}
 
 let isotopeRole="projectile";
@@ -3027,7 +3217,7 @@ function applyOpticalPayloadToCalculator(payload,{preview=true}={}){
   }
   // Optional radii/diffuseness use the same fallback values as the solver.
   const fallback={imag_r0:'r0',imag_a:'a',surface_real_r0:'surface_r0',surface_real_a:'surface_a',surface_imag_r0:'surface_r0',surface_imag_a:'surface_a',spin_orbit_real_r0:'spin_orbit_r0',spin_orbit_real_a:'spin_orbit_a'};
-  Object.entries(opticalInputMap()).forEach(([key,id])=>{const value=payload?.[key]??(fallback[key]?payload?.[fallback[key]]:payload?.[key]);if(value!==undefined&&$(id))$(id).value=id==="solverMode"?manualSolverMode(value):value??""});
+  Object.entries(opticalInputMap()).forEach(([key,id])=>{const value=payload?.[key]??(fallback[key]?payload?.[fallback[key]]:payload?.[key]);if(value!==undefined&&$(id))setOpticalField(id,id==="solverMode"?manualSolverMode(value):value)});
   updateComponentStates();updateGeometryReadout();if(preview){state.potentialChartMode='preview';schedulePotentialPreview(0);}
 }
 function applyAutofitStartingParameters(index){const trial=state.autofitTrials[index]||{},starting=trial.starting_parameters||trial.stage_input_parameters||trial.parameters||trial.calculation?.requested_input||trial.calculation?.input;if(!starting)return toast(tr("no_data"));applyOpticalPayloadToCalculator(starting);closeModal("autofitModal");showPage("optical");toast(tr("starting_parameters_loaded"));}
@@ -4050,7 +4240,7 @@ function presentHubOpticalResult(result){
   const values=result.input;
   $("wsProjectile").value=values.projectile;
   $("wsTarget").value=values.target;
-  $("wsEnergy").value=values.energy_mev;
+  setOpticalField("wsEnergy",values.energy_mev);
   $("wsEnergyFrame").value=values.energy_frame;
   const parameters=result.adaptive_final_parameters||(result.fit?.accepted?result.fit.parameters:{});
   applyOpticalPayloadToCalculator({...values,...parameters},{preview:false});
@@ -4221,7 +4411,7 @@ async function confirmHubPlan(message,continuation=null){
       openHubSection("elastic");
       $("wsProjectile").value=first.input.projectile;
       $("wsTarget").value=first.input.target;
-      $("wsEnergy").value=first.input.energy_mev;
+      setOpticalField("wsEnergy",first.input.energy_mev);
       $("wsEnergyFrame").value=first.input.energy_frame;
       const dataset=frame||datasetById(first.input.dataset_frame_id);
       state.hub.opticalRun=null;
@@ -4521,7 +4711,7 @@ async function useHubDataset(index,datasetIndex){
  }catch(error){toast(error.message)}
 }
 function hubFirst(obj,paths){for(const path of paths){let cur=obj,ok=true;for(const key of path.split(".")){if(cur&&typeof cur==="object"&&key in cur)cur=cur[key];else{ok=false;break}}if(ok&&cur!==null&&cur!==undefined&&cur!=="")return cur;}return null;}
-function applyHubReaction(index){const r=state.hub.messages[index]?.reaction;if(!r)return;const p=hubFirst(r,["projectile.normalized","projectile","reaction.projectile","entities.projectile.normalized"]),t=hubFirst(r,["target.normalized","target","reaction.target","entities.target.normalized"]),e=Number(hubFirst(r,["energy_mev","beam_energy_mev","reaction.energy_mev","energy.value"]));if(p&&$("wsProjectile"))$("wsProjectile").value=particleText(p);if(t&&$("wsTarget"))$("wsTarget").value=particleText(t);if(Number.isFinite(e)&&$("wsEnergy"))$("wsEnergy").value=e;syncWorkspaceFields();renderCurrentDatasetState();state.hub.explicitContext=hubWorkspaceContext();toast(tr("workspace_updated"));}
+function applyHubReaction(index){const r=state.hub.messages[index]?.reaction;if(!r)return;const p=hubFirst(r,["projectile.normalized","projectile","reaction.projectile","entities.projectile.normalized"]),t=hubFirst(r,["target.normalized","target","reaction.target","entities.target.normalized"]),e=Number(hubFirst(r,["energy_mev","beam_energy_mev","reaction.energy_mev","energy.value"]));if(p&&$("wsProjectile"))$("wsProjectile").value=particleText(p);if(t&&$("wsTarget"))$("wsTarget").value=particleText(t);if(Number.isFinite(e)&&$("wsEnergy"))setOpticalField("wsEnergy",e);syncWorkspaceFields();renderCurrentDatasetState();state.hub.explicitContext=hubWorkspaceContext();toast(tr("workspace_updated"));}
 
 async function loadHubSections(){try{state.hub.sections=await api("/hub/sections");renderHubDrawer()}catch(e){$("hubDrawerScroll").innerHTML=`<div class="notice">${esc(e.message)}</div>`}}
 function renderHubDrawer(){

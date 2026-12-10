@@ -20,6 +20,18 @@ async function main() {
       ['nrv_original', 'numerov']);
     const selector = page.locator('#solverMode');
     const extra = page.locator('.es-extras');
+    const fitActions = page.locator('.es-fit-settings .es-fit-actions');
+    const fittingModule = fitActions.locator('#fitEngine');
+    const fitDetails = fitActions.locator('[onclick="openAutofitDetails()"]');
+    const fitButton = fitActions.locator('[onclick="runOptical(true)"]');
+    const potentialSource = extra.locator('#sourceMode');
+    assert.equal(await extra.locator('#fitEngine').count(), 0);
+    assert.equal(await page.locator('#esRealR0, #esImagR0, #esRealR, #esImagR, #esImagCoulomb').count(), 0);
+    assert.ok(await page.locator('.es-form-panel #r0').isEditable());
+    assert.ok(await page.locator('.es-form-panel #imagR0').isEditable());
+    assert.ok(await page.locator('.es-form-panel #coulombR0').isEditable());
+    assert.equal(await extra.locator('.workspace-file-actions button').count(), 3);
+    assert.equal(await page.locator('#optical .preset-buttons, #optical [onclick="applyWorkspace()"]').count(), 0);
     const solverPanel = page.locator('.es-solver-panel');
     const datasetPanel = page.locator('.es-dataset-panel');
     assert.equal(await selector.count(), 1);
@@ -28,7 +40,7 @@ async function main() {
     assert.equal(await page.locator('#calculatorFields').isVisible(), false);
     for (const locale of ['en','ru']) {
       await page.evaluate(locale => { if (state.lang !== locale) toggleLanguage(); }, locale);
-      for (const [width,height] of [[1440,900],[1366,768],[390,844]]) {
+      for (const [width,height] of [[1920,1080],[1440,900],[1366,768],[390,844]]) {
         await page.setViewportSize({width,height});
         assert.ok(await selector.isVisible());
         const datasetBox = await datasetPanel.boundingBox();
@@ -48,6 +60,30 @@ async function main() {
         assert.match(await integration.locator('label[for="angleMin"] > span[data-es-en]').innerText(), /, °$/);
         assert.equal(await integration.locator('label[for="angleMin"] small').count(), 0);
         assert.ok((await integration.locator('#angleMin').boundingBox()).height <= 28);
+        const [leftBox, spinBox, integrationBox, chartBox] = await Promise.all(
+          [page.locator('.es-left'), spinCard, integration, page.locator('.es-chart-col')].map(card => card.boundingBox()));
+        for (const box of [spinBox, integrationBox]) {
+          assert.ok(Math.abs(box.x - leftBox.x) < 1);
+          assert.ok(Math.abs(box.width - leftBox.width) < 1);
+        }
+        assert.ok(reactionBox.width <= leftBox.width * 0.6);
+        const [realFormBox, absorptiveFormBox] = await page.locator('.es-form-panel').evaluateAll(cards =>
+          cards.map(card => ({x:card.getBoundingClientRect().x,width:card.getBoundingClientRect().width})));
+        for (const [upper, lower] of [[reactionBox, realFormBox], [datasetBox, absorptiveFormBox], [solverBox, absorptiveFormBox]]) {
+          assert.ok(Math.abs(upper.x - lower.x) < 1);
+          assert.ok(Math.abs(upper.width - lower.width) < 1);
+        }
+        if (width >= 1920) assert.ok(chartBox.width > leftBox.width * 3);
+        const resetBox = await integration.locator('[onclick="applyIntegrationDefaults()"]').boundingBox();
+        const radialBox = await integration.locator('#radialStep').boundingBox();
+        assert.ok(Math.abs(resetBox.y + resetBox.height - radialBox.y - radialBox.height) < 1);
+        const [actionsBox, moduleBox, detailsBox, fitBox] = await Promise.all(
+          [fitActions, fittingModule, fitDetails, fitButton].map(control => control.boundingBox()));
+        assert.ok(moduleBox.x + moduleBox.width < detailsBox.x);
+        assert.ok(detailsBox.x + detailsBox.width < fitBox.x);
+        assert.ok(Math.abs(fitBox.x + fitBox.width - actionsBox.x - actionsBox.width) < 1);
+        assert.ok(Math.abs(moduleBox.y + moduleBox.height - fitBox.y - fitBox.height) < 1);
+        assert.ok(Math.abs(detailsBox.y + detailsBox.height - fitBox.y - fitBox.height) < 1);
 
         const placement = () => page.evaluate(async () => {
           await document.fonts.ready;
@@ -65,6 +101,9 @@ async function main() {
           assert.ok(Math.max(...bottoms) - Math.min(...bottoms) <= 1, JSON.stringify(bottoms));
         }
         await extra.locator('summary').first().click();
+        assert.ok(await potentialSource.isVisible());
+        assert.doesNotMatch(await extra.innerText(), /Method \/ constraints|Метод и ограничения/);
+        assert.ok(await extra.evaluate(panel => panel.scrollWidth <= panel.clientWidth));
         const opened = await placement();
         if(width >= 1181)assert.deepEqual(opened, closed);
         else assert.equal(opened[2][1], closed[2][1]);
@@ -77,6 +116,50 @@ async function main() {
     }
     await page.evaluate(() => { if (state.lang !== 'en') toggleLanguage(); });
     await page.setViewportSize({width:1440,height:1080});
+    const energy = page.locator('#wsEnergy');
+    const previousEnergy = await energy.inputValue();
+    const workspaceUpdated = page.waitForResponse(response => response.url().endsWith('/api/workspace') &&
+      response.request().method() === 'PUT' && response.request().postDataJSON().energy_mev === 72.124);
+    await energy.fill('72.1235');
+    assert.equal(await energy.inputValue(), '72.124');
+    await energy.press('Tab');
+    assert.ok((await workspaceUpdated).ok());
+    assert.equal(await energy.inputValue(), '72.124');
+    await energy.fill(previousEnergy);
+    await energy.press('Tab');
+
+    const depth = page.locator('#v0');
+    const previousDepth = await depth.inputValue();
+    await depth.fill('-12.1239');
+    assert.equal(await depth.inputValue(), '-12.124');
+    await depth.press('Tab');
+    assert.equal(await page.evaluate(() => opticalPayload().v0), -12.124);
+    await depth.fill('');
+    await depth.pressSequentially('1.234888');
+    assert.equal(await depth.inputValue(), '1.235');
+    await depth.fill(previousDepth);
+    await depth.press('Tab');
+
+    const previousPotential = await page.evaluate(() => ({r0:num('r0'), surface_w0:num('surfaceW0')}));
+    await page.evaluate(() => applyOpticalPayloadToCalculator({r0:0.456789, surface_w0:0.000123}, {preview:false}));
+    assert.equal(await page.locator('#r0').inputValue(), '0.457');
+    assert.equal(await page.locator('#surfaceW0').inputValue(), '0');
+    const restored = await page.evaluate(() => opticalPayload());
+    assert.equal(restored.r0, 0.457);
+    assert.equal(restored.surface_w0, 0);
+    await page.evaluate(potential => applyOpticalPayloadToCalculator(potential, {preview:false}), previousPotential);
+
+    await fittingModule.selectOption('nrv_ai');
+    const tolerance = page.locator('#fitStop');
+    assert.equal(await tolerance.inputValue(), '0.001');
+    await tolerance.fill('1.23456e-5');
+    assert.equal(await tolerance.inputValue(), '0.001');
+    assert.equal(await page.evaluate(() => opticalPayload().fit_relative_tolerance), 0.001);
+    await tolerance.fill('0.002');
+    await tolerance.press('Tab');
+    await page.locator('.es-integration button[onclick="applyIntegrationDefaults()"]').click();
+    await page.waitForFunction(() => document.getElementById('fitStop').value === '0.001');
+    await fittingModule.selectOption('nrv_legacy');
     assert.equal(await page.locator('#optical .es-dataset-track').count(), 0);
     assert.equal(await page.locator('.es-spin-orbit .es-spin-choices [aria-pressed="true"]').innerText(), '1/2');
     const drift = page.locator('.fit-panel #fitDrift');
@@ -138,7 +221,7 @@ async function main() {
       setCurrentDatasetLocal(dataset, { syncSystem: true });
       document.getElementById('fitSteps').value = '8';
       document.getElementById('fitPhysicalBounds').checked = false;
-      setFitPreset('central2');
+      renderFitChecks(['v0', 'r0']);
       updateScientificFitAvailability();
     }, dataset);
     const fitSubmitted = page.waitForResponse(r => r.url().endsWith('/api/jobs') && r.request().method() === 'POST');
@@ -156,7 +239,7 @@ async function main() {
     assert.equal(fit.backend_id, 'nrv_original');
     assert.equal(fit.solver_meta_after.native_calls[0].parent_job_id, fitJob.id);
 
-    const engine = page.locator('.es-extras #fitEngine');
+    const engine = fittingModule;
     assert.equal(await engine.inputValue(), 'nrv_legacy');
     await extra.locator('summary').first().click();
     await page.locator('#sourceMode').selectOption('manual');

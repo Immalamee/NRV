@@ -8,6 +8,8 @@ APP_ROOT = PROJECT_ROOT / "app"
 FRONTEND_ROOT = PROJECT_ROOT / "frontend"
 STORAGE_ROOT = Path(os.getenv("NRV_STORAGE_ROOT", str(APP_ROOT / "storage"))).expanduser().resolve()
 KB_ROOT = STORAGE_ROOT / "kb"
+EXFOR_ENERGY_REL_TOL = 0.005
+EXFOR_ENERGY_ABS_TOL_MEV = 0.025
 ARTICLES_ROOT = STORAGE_ROOT / "articles"
 
 EXFOR_BASE_URL = os.getenv("EXFOR_BASE_URL", "https://nds.iaea.org/exfor").rstrip("/")

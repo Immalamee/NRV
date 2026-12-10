@@ -100,7 +100,7 @@ async function main() {
     await page.waitForFunction(id => state.workflow?.workflow_id===id, id);
   };
   const noManual = async () => {
-    assert.equal(await el('calculatorFields').locator('details[open]').count(), 0);
+    assert.equal(await el('calculatorFields').locator('details').count(), 0);
     for (const field of await el('calculatorFields').locator('input[id^="calculator-option-"]').all()) {
       assert.equal(await field.inputValue(), '');
     }

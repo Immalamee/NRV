@@ -15,7 +15,32 @@ async function main() {
     const solver = page.locator('#solverMode');
     const chart = page.locator('#opticalCrossChart');
     const calculate = page.locator('.elastic-calculate');
+    const placement = () => page.evaluate(() => {
+      const box = selector => {
+        const {x, y, width, height} = document.querySelector(selector).getBoundingClientRect();
+        return {x, y, width, height};
+      };
+      return {
+        buttons: ['#optical [onclick="runOMPWorkflow(false)"]', '#optical [onclick="runOMPWorkflow(true)"]',
+                  '#optical .elastic-calculate'].map(box),
+        chart: box('#opticalCrossChart'),
+      };
+    });
+    const builtin = await placement();
     await solver.selectOption('external:coh3_neutron');
+    const external = await placement();
+    assert.deepEqual(external.buttons, builtin.buttons);
+    assert.equal(external.chart.x, builtin.chart.x);
+    assert.equal(external.chart.width, builtin.chart.width);
+    assert.ok(Math.abs(external.chart.height - builtin.chart.height) < 35);
+    await page.locator('#calculatorFields').evaluate(panel => {
+      const spacer = document.createElement('div');
+      spacer.id = 'layout-height-probe';
+      spacer.style.height = '1000px';
+      panel.append(spacer);
+    });
+    assert.deepEqual(await placement(), external);
+    await page.locator('#layout-height-probe').evaluate(spacer => spacer.remove());
     await page.locator('#wsProjectile').fill('n');
     await page.locator('#wsTarget').fill('V-51');
     await page.locator('#wsEnergy').fill('1');
@@ -35,7 +60,7 @@ async function main() {
     await calculate.click();
     await page.locator('#opticalSummary').getByText(/Missing required option/).waitFor();
     assert.equal(await chart.locator('polyline').count(), 0);
-    await page.locator('#calculatorFields details > summary').click();
+    assert.equal(await page.locator('#calculatorFields details').count(), 0);
     for (const [name, value] of Object.entries(options)) {
       await page.locator('#calculator-option-' + name).fill(value);
     }

@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.services.kb_store import append_dataset_frame, read_dataset_frames
+from app.services.optical_model import DEFAULT_FIT_TOLERANCE
 
 SAMPLE_ID = "LEGACY-NRV-SAMPLE-HE3-C14-72"
 
@@ -117,7 +118,7 @@ def sample_profile() -> dict[str, Any]:
             "output_angle_max_deg": 179.0,
             "output_angle_step_deg": 1.0,
             "fit_max_nfev": 50,
-            "fit_relative_tolerance": 1e-5,
+            "fit_relative_tolerance": DEFAULT_FIT_TOLERANCE,
             "fit_max_relative_change": 0.10,
         },
         "notes": [

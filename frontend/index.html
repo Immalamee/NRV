@@ -87,7 +87,7 @@
 <details id="calculatorImportDetails" hidden><summary data-i18n="calculator_details">Details</summary><ul id="calculatorImportReport"></ul></details>
 </div>
 <div class="panel calculator-fields" id="calculatorFields" hidden></div>
-<div class="toolbar tight workspace-file-actions"><button type="button" onclick="loadSample()" data-i18n="sample">Sample</button><button type="button" onclick="openWorkspaceFile()" data-i18n="open">Open</button><button type="button" onclick="saveWorkspaceFile()" data-i18n="save">Save</button><button type="button" onclick="applyWorkspace()" data-i18n="apply">Apply</button></div><span class="visually-hidden" id="workspaceHint"></span>
+<div class="toolbar tight workspace-file-actions"><button class="small" type="button" onclick="loadSample()" data-i18n="sample">Sample</button><button class="small" type="button" onclick="openWorkspaceFile()" data-i18n="workspace_open">Open</button><button class="small" type="button" onclick="saveWorkspaceFile()" data-i18n="workspace_save">Save</button></div><span class="visually-hidden" id="workspaceHint"></span>
 <input accept="application/json,.json" hidden id="workspaceFile" onchange="loadWorkspaceFile(event)" type="file"/>
 </div>
 <div class="elastic-action-row">
@@ -111,7 +111,7 @@
 <article class="panel parameter-panel">
 <div class="panel-head">
 <h2 data-i18n="optical_parameters">Optical-model parameters</h2>
-<div class="toolbar tight"><button data-i18n="global_omp" onclick="openGlobalOMP()">Global OMP</button><button data-i18n="defaults" onclick="applyIntegrationDefaults()">Default integration parameters</button></div>
+<div class="toolbar tight"><button data-i18n="global_omp" onclick="openGlobalOMP()">Global OMP</button><button type="button" data-i18n="defaults" onclick="applyIntegrationDefaults()">Use defaults</button></div>
 </div>
 <div class="form-row four">
 <label><span data-i18n="real_form">Real form</span><select id="realForm"><option data-i18n="ws_volume" value="volume">W.S. Volume</option><option data-i18n="ws_surface" value="surface">W.S. Surface</option><option data-i18n="superposition" value="superposition">Superposition</option></select></label>
@@ -145,28 +145,21 @@
 <label><span data-i18n="dr_fm">Integration step, fm</span><input id="radialStep" step="any" type="number" value="0.11"/></label>
 <label class="check integration-auto"><input id="autoIntegrationGrid" checked type="checkbox"/><span data-i18n="auto_integration_grid">Auto integration grid</span></label>
 <label><span data-i18n="fit_steps">Fit steps ≤</span><input id="fitSteps" max="50" min="1" type="number" value="50"/></label>
-<label><span data-i18n="fit_stop">Stop Δχ²/χ²</span><input id="fitStop" step="any" type="number" value="0.00001"/></label>
+<label><span data-i18n="fit_stop">Stop Δχ²/χ²</span><input id="fitStop" min="0.001" max="0.1" step="0.001" type="number" value="0.001"/></label>
 <label><span data-i18n="parameter_drift">Parameter drift ≤</span><input disabled id="fitDrift" max="5" min="0" step="0.05" type="number" value="0.10"/></label>
 </div>
 </details>
 </article>
 <article class="panel fit-panel">
 <div class="panel-head"><h2 data-i18n="fitted_parameters">Fitted parameters</h2><span class="pill" id="fitCount">2 / 5</span></div>
-<p class="muted" data-i18n="fit_policy">The automatic protocol follows geometry → amplitudes → diffuseness and always checks physical bounds.</p>
 <div class="fit-options">
 <label><span data-i18n="legacy_fit_steps">Max steps</span><input id="legacyFitSteps" min="1" max="100" type="number" value="50"></label>
-<label><span data-i18n="legacy_fit_accuracy">Accuracy</span><input id="legacyFitAccuracy" min="0.001" max="1" step="any" type="number" value="0.001"></label>
+<label><span data-i18n="legacy_fit_accuracy">Accuracy</span><input id="legacyFitAccuracy" min="0.001" max="1" step="0.001" type="number" value="0.001"></label>
 <label class="check"><input id="fitLimitDrift" type="checkbox"/><span data-i18n="limit_parameter_drift">Limit parameter drift</span></label>
 <label class="check"><input checked id="fitPhysicalBounds" type="checkbox"/><span data-i18n="enforce_physical_bounds">Enforce physical bounds</span></label>
 <label class="check"><input checked id="agentParameterControl" type="checkbox"/><span data-i18n="agent_parameter_control">Select potential forms and parameters automatically</span></label>
 </div>
 <div class="fit-checks" id="fitChecks"></div>
-<div class="preset-buttons">
-<button data-i18n="central2" onclick="setFitPreset('central2')">Central 2</button>
-<button data-i18n="volume4" onclick="setFitPreset('volume4')">Volume 4</button>
-<button data-i18n="shape5" onclick="setFitPreset('shape5')">Shape 5</button>
-<button data-i18n="absorption5" onclick="setFitPreset('absorption5')">Absorption 5</button>
-</div>
 <div class="toolbar vertical">
 <button data-i18n="fit_selected" onclick="runOptical(true)">Fit parameters</button>
 <button class="small" data-i18n="autofit_details" onclick="openAutofitDetails()" disabled>Autofit details</button>

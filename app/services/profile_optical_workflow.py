@@ -8,17 +8,20 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
+from app.config import EXFOR_ENERGY_ABS_TOL_MEV, EXFOR_ENERGY_REL_TOL
 
 from app.services.calculator_adapter import (
-    AngleGrid, CalculatorError, CalculatorRegistry, CalculatorRunError, CalculatorSelection, PHYSICAL_OPTION_FIELDS,
-    default_angle_grid, prepare_input, validate_profile_context,
+    AngleGrid, CalculatorError, CalculatorRegistry, CalculatorRunError, CalculatorSelection,
+    check_workspace_options, default_angle_grid, native_input_digest, numeric_rules, prepare_input, resolve_single_options,
+    validate_profile_context,
 )
-from app.services.calculator_profile_sources import applies, option_sources
+from app.services.calculator_profile_sources import applies, catalog_option, option_sources
 from app.services.coordinate_systems import canonicalize_angular_points, normalize_reference_frame
-from app.services.dataset_frame import dataset_compatibility, normalize_dataset_observable
+from app.services.dataset_frame import dataset_compatibility, normalize_dataset_observable, particle_text
 from app.services.fit_quality import compare_fit_quality, evaluate_fit_quality, solve_curve_fit
 from app.services.optical_model import (
-    OpticalModelInput, _calculate_external_elastic, _external_calculator_request, _energy_frames, _resolved_point_uncertainty, parse_system,
+    HBARC, OpticalModelInput, _calculate_external_elastic, _coulomb_eta, _external_calculator_request,
+    _energy_frames, _resolved_point_uncertainty, _rutherford, parse_system,
 )
 from app.services.workflow_store import save_workflow
 from app.services.ripl4 import RIPL4Error
@@ -27,6 +30,7 @@ from app.services.ripl4 import RIPL4Error
 def pin_external_selection(value) -> dict:
     selection = CalculatorSelection.model_validate(value)
     profile = CalculatorRegistry().get(selection.calculator_id, selection.profile_revision)
+    check_workspace_options(profile.input, selection.options)
     revision = selection.profile_revision or profile.fingerprint()
     return selection.model_copy(update={"profile_revision": revision}).model_dump(exclude_none=True)
 
@@ -44,12 +48,6 @@ def _message(locale, english, russian):
     return russian if locale == "ru" else english
 
 
-def _curve_quality(prediction, experiment, fitted=0, changes=None, drift=None):
-    angles, values, errors = experiment
-    return evaluate_fit_quality(angles, values, prediction, errors, fitted_parameter_count=fitted,
-                                parameter_changes=changes, max_allowed_parameter_change=drift)
-
-
 @dataclass
 class Comparison:
     frame: str
@@ -63,32 +61,42 @@ class Comparison:
     errors: np.ndarray
     retained: list[dict]
     excluded: list[dict]
+    normalization: dict | None = None
 
     @classmethod
-    def from_dataset(cls, dataset, profile, system, lab_energy):
+    def from_dataset(cls, dataset, profile, system, lab_energy, *, for_display=False, allow_rutherford=False):
         if not dataset:
             raise ValueError("No compatible experimental dataset")
         identity = dataset_compatibility(dataset, projectile=system["projectile"], target=system["target"])
         if not (identity["exact_projectile"] and identity["exact_target"] and identity["reaction_compatible"]):
-            raise ValueError("The experimental reaction does not match the solver request")
+            measured = " + ".join(particle_text(dataset.get(key)) for key in ("projectile", "target"))
+            requested = " + ".join(particle_text(system[key]) for key in ("projectile", "target"))
+            raise ValueError(f"The experimental reaction does not match the solver request ({measured} / {requested})")
         dataset = normalize_dataset_observable(dataset)
         output = profile.output
         observable = dataset["observable"]
+        if observable in {"dsigma_domega", "absolute_mb_sr"}:
+            observable = "differential_cross_section"
+        ratio = "differential_cross_section_ratio_to_rutherford"
         expected = ("differential_cross_section_ratio_to_rutherford"
                     if output["value"]["quantity"] == "rutherford_ratio" else "differential_cross_section")
-        if observable != expected:
+        convert_observable = ((for_display or allow_rutherford) and system.get("charged") and observable != expected
+                              and {observable, expected} == {"differential_cross_section", ratio})
+        if observable != expected and not convert_observable:
             raise ValueError(f"Incompatible observable: experiment {observable}, solver {expected}")
-        absolute = expected == "differential_cross_section"
-        yunit = str(dataset.get("y_unit") or "").lower().strip()
-        scales = {"b/sr": 1000, "mb/sr": 1} if absolute else {"1": 1, "ratio": 1}
+        absolute = observable != ratio
+        yunit = str(dataset.get("y_unit") or "").lower().replace(" ", "").replace("μ", "u").replace("µ", "u")
+        scales = ({"b/sr": 1000, "mb/sr": 1, "ub/sr": .001, "nb/sr": 1e-6,
+                   "pb/sr": 1e-9, "fm2/sr": 10, "fm^2/sr": 10} if absolute else
+                  dict.fromkeys(("1", "ratio", "dimensionless", "no-dim"), 1))
         if yunit not in scales:
             raise ValueError(f"Incompatible experimental unit: {yunit or 'unknown'}")
-        scale = scales[yunit] / scales[output["value"]["unit"]]
+        scale = scales[yunit] if convert_observable else scales[yunit] / scales[output["value"]["unit"]]
         source_energy, energy_frame = dataset.get("energy_mev"), dataset.get("energy_frame")
         if source_energy is None or energy_frame not in {"lab", "cm", "per_nucleon"}:
             raise ValueError("Experimental energy or its reference frame is unknown")
         measured_energy = _energy_frames(float(source_energy), energy_frame, system)["energy_lab_mev"]
-        if not math.isclose(lab_energy, measured_energy, rel_tol=0.005, abs_tol=0.025):
+        if not math.isclose(lab_energy, measured_energy, rel_tol=EXFOR_ENERGY_REL_TOL, abs_tol=EXFOR_ENERGY_ABS_TOL_MEV):
             raise ValueError(f"Different LAB energies: {lab_energy:g} and {measured_energy:g} MeV")
         native = output["angle"]["frame"].lower()
         native_value = output["value"].get("frame", native).lower()
@@ -99,7 +107,8 @@ class Comparison:
             raise ValueError(f"Unknown experimental angle unit: {angle_unit}")
         if angle_frame not in {"lab", "cm"} or absolute and value_frame not in {"lab", "cm"}:
             raise ValueError("Experimental angular or cross section reference frame is unknown")
-        common = native if angle_frame == native and (not absolute or native_value == value_frame == native) else "cm"
+        common = (native if not convert_observable and angle_frame == native
+                  and (not absolute or native_value == value_frame == native) else "cm")
         coordinate_audit = (dataset.get("metadata") or {}).get("coordinate_conversion") or {}
         if coordinate_audit.get("ambiguous_points"):
             raise ValueError("The experimental LAB angles have ambiguous CM branches")
@@ -117,20 +126,45 @@ class Comparison:
             if not (math.isfinite(value) and value >= 0 and math.isfinite(angle) and 0 <= angle <= 180):
                 excluded.append({"id": ident, "reason": "Angle or value outside the physical range"})
                 continue
-            err, _, origin, _ = _resolved_point_uncertainty(point, value)
-            if not math.isfinite(err):
+            if point.get("uncertainty_kind") == "absolute" and type(point.get("uncertainty")) in (float, int):
+                err = float(point["uncertainty"])
+                origin = point.get("uncertainty_source_mode") or "absolute"
+            else:
+                err, _, origin, _ = _resolved_point_uncertainty(point, value)
+            if for_display and (not math.isfinite(err) or err <= 1e-12):
+                err = math.nan
+            elif str(dataset.get("source", "")).startswith("exfor") and (not math.isfinite(err) or err <= 1e-12):
+                excluded.append({"id": ident, "reason": "No positive published point uncertainty"})
+                continue
+            if not for_display and not math.isfinite(err):
                 err = max(abs(value) * 0.08, 1e-8)
                 origin = "NRV 8% fallback with 1e-8 floor in experimental units"
+            err = max(err, 1e-12)
             points.append(dict(id=ident, angle_deg=angle, value=value * scale,
                                uncertainty=err * scale, uncertainty_source=origin))
         if common == "cm" and (angle_frame == "lab" or value_frame == "lab"):
             points = cls.to_cm(points, system["projectile"], system["target"], angle_frame, value_frame, observable)
+        if convert_observable:
+            energy_cm = _energy_frames(measured_energy, "lab", system)["energy_cm_mev"]
+            k = math.sqrt(2 * system["mu_mev"] * energy_cm) / HBARC
+            defined = [row for row in points if row["angle_deg"] > 0]
+            denominator = _rutherford(np.array([row["angle_deg"] for row in defined]), _coulomb_eta(system, k), k)
+            unit_scale = 1000 if output["value"]["unit"] == "b/sr" else 1
+            factors = 1 / denominator if absolute else denominator / unit_scale
+            points = [row | {"value": row["value"] * factor, "uncertainty": row["uncertainty"] * factor}
+                      for row, factor in zip(defined, factors)]
         if not points:
             raise ValueError("No usable experimental angular points")
         angles, values, errors = map(np.array, zip(*[(p["angle_deg"], p["value"], p["uncertainty"]) for p in points]))
         order = np.argsort(angles)
-        return cls(common, native, native_value, observable, system["projectile"], system["target"],
-                   angles[order], values[order], errors[order], [points[i] for i in order], excluded)
+        normalization = (dataset.get("metadata") or {}).get("published_normalization")
+        if not (str(dataset.get("source", "")).startswith("exfor") and isinstance(normalization, dict)
+                and normalization.get("model") == "shared_multiplicative" and normalization.get("source")
+                and type(normalization.get("relative_std")) in (float, int)
+                and 0 < normalization["relative_std"] <= 1):
+            normalization = None
+        return cls(common, native, native_value, expected, system["projectile"], system["target"],
+                   angles[order], values[order], errors[order], [points[i] for i in order], excluded, normalization)
 
     @staticmethod
     def to_cm(points, projectile, target, angle_frame, value_frame, observable):
@@ -167,10 +201,28 @@ class Comparison:
                 "frame": self.frame, "point_ids": [row["id"] for row in self.retained],
                 "points": self.retained,
                 "uncertainty": {row["id"]: row["uncertainty_source"] for row in self.retained},
-                "excluded": self.excluded}
+                "excluded": self.excluded, "normalization": self.normalization}
 
-    def arrays(self):
-        return self.angles, self.values, self.errors
+    def profile_normalization(self, prediction):
+        if self.normalization is None:
+            return 1.0, 0.0
+        sigma = self.normalization["relative_std"]
+        model = prediction / self.errors
+        data = self.values / self.errors
+        # Unit-mean Gaussian constraint on one shared scale. The solver runs with its original input.
+        scale = max(0.0, float((1 + np.dot(sigma * model, sigma * data)) /
+                               (1 + np.dot(sigma * model, sigma * model))))
+        return scale, (scale - 1) / sigma
+
+    def quality(self, calculation, fitted=0, changes=None, drift=None):
+        prediction = self.predict(calculation)
+        scale, pull = self.profile_normalization(prediction)
+        quality = evaluate_fit_quality(self.angles, self.values, prediction * scale, self.errors,
+                                       fitted_parameter_count=fitted, parameter_changes=changes,
+                                       max_allowed_parameter_change=drift, normalization_penalty=pull ** 2)
+        if self.normalization:
+            quality["normalization"] = self.normalization | {"scale": scale, "pull": pull, "chi2_penalty": pull ** 2}
+        return quality
 
     def predict(self, calculation):
         angles, values = self.theory(calculation)
@@ -180,6 +232,35 @@ class Comparison:
 
     def interval_mask(self, low, high):
         return (self.angles >= low - 1e-9) & (self.angles <= high + 1e-9)
+
+
+def attach_external_experiment(calculation, dataset, profile, system, lab_energy, *, baseline=None, quality=None):
+    if not dataset:
+        return
+    if identifier := dataset.get("id"):
+        calculation["input"]["dataset_frame_id"] = identifier
+    try:
+        plot = Comparison.from_dataset(dataset, profile, system, lab_energy, for_display=True)
+        angles, values = plot.theory(calculation)
+        before = plot.theory(baseline) if baseline else None
+    except (ValueError, KeyError, TypeError) as exc:
+        calculation["experimental_warning"] = str(exc)
+        calculation["experimental_reference"] = {key: dataset.get(key) for key in (
+            "id", "title", "projectile", "target", "energy_mev", "energy_frame", "points",
+            "angle_frame", "value_frame", "x_unit", "y_unit", "observable",
+        )}
+        return
+    scale = ((quality or {}).get("normalization") or {}).get("scale", 1)
+    calculation["series"].update(
+        angles=angles.tolist(), calculated=(values * scale).tolist(), angle_unit="deg",
+        angle_label=f"θ ({plot.frame.upper()}), deg",
+        experimental_angles=plot.angles.tolist(), experimental=plot.values.tolist(),
+        experimental_uncertainty=[float(error) if math.isfinite(error) else None for error in plot.errors],
+    )
+    if before:
+        before_scale = ((baseline.get("quality_before") or {}).get("normalization") or {}).get("scale", 1)
+        calculation["series"].update(before_angles=before[0].tolist(),
+                                     calculated_before=(before[1] * before_scale).tolist())
 
 
 class ProfileCurves:
@@ -199,6 +280,23 @@ class ProfileCurves:
         if self.selection.angles_cm_deg is None and self.profile.input["capabilities"]["angle_grid"] == "requested":
             self.selection = self.selection.model_copy(update={"angles_cm_deg": default_angle_grid(self.profile)})
 
+    def fit_rules(self, options):
+        if self.agent:
+            return numeric_rules(self.agent, "fit")
+        # A legacy profile without an agent policy can fit continuous numeric
+        # inputs from its resolved start. An absent bound gets a local window.
+        used = {binding["source"] for binding in self.profile.input["input"]["bindings"].values()}
+        rules = {}
+        for key, spec in self.profile.input["options"].items():
+            if key not in options or f"options.{key}" not in used or spec["type"] != "number" or "choices" in spec:
+                continue
+            value = options[key]
+            span = (abs(value) or 1.0) * .2
+            lo, hi = spec.get("min", value - span), spec.get("max", value + span)
+            if lo <= value <= hi and hi > lo:
+                rules[key] = {"min": lo, "max": hi, "step": min(span / 10, hi - lo)}
+        return rules
+
     def prepare(self, options, grid=None):
         selection = self.selection.model_copy(update={"options": options,
                                                       "angles_cm_deg": grid or self.selection.angles_cm_deg})
@@ -214,11 +312,13 @@ class ProfileCurves:
         try:
             selection, prepared = self.prepare(options, grid)
             actual, native = prepared
-            native_digest = hashlib.sha256(native.encode()).hexdigest()
-            identity = {k: v for k, v in actual.items() if k != "options"}
+            native_digest = native_input_digest(actual, native)
+            identity = {k: v for k, v in actual.items()
+                        if k not in {"options", "native_arguments", "option_provenance", "native_fields"}}
             key = (json.dumps(identity, sort_keys=True), native_digest)
             record.update(options=actual["options"], native_sha256=native_digest, conditions=identity,
-                          native_input=native,
+                          native_input=native, native_arguments=actual.get("native_arguments", []),
+                          supplied_options=options, option_provenance=actual.get("option_provenance"),
                           sources={name: "probe" if stage in {"fit", "sensitivity", "final"} and
                                    options.get(name) != sources.get(name, (None, None))[0] else
                                    sources.get(name, (None, "profile/default"))[1] for name in actual["options"]})
@@ -263,19 +363,16 @@ class ProfileCurves:
                 cid = item["id"]
                 try:
                     payload = evaluate(cid)
-                    if payload.get("potential_mode", "woods_saxon") != "woods_saxon":
-                        raise ValueError("The catalog potential is not Woods–Saxon")
                     values, origins = starts[0]["options"].copy(), starts[0]["sources"].copy()
+                    remaining = (values.keys() - mapping.keys() - self.agent.get("fixed", {}).keys() -
+                                 {key for key, source in origins.items() if source.startswith("request:")})
+                    if remaining and self.profile.input["schema_version"] == "1.1" and not self.agent.get("allow_mixed_catalog"):
+                        raise ValueError(f"Partial catalog transfer requires allow_mixed_catalog: {', '.join(sorted(remaining))}")
                     for option, physical in mapping.items():
                         if self.base_sources.get(option, "").startswith("request:"):
                             raise ValueError(f"{option} is computed from the current reaction")
-                        key, _ = PHYSICAL_OPTION_FIELDS[physical]
-                        form = "imaginary_form" if "_absorption_" in physical else "real_form"
-                        if payload.get(form, "superposition") not in {"volume", "superposition"}:
-                            raise ValueError(f"{key} does not describe a volume Woods–Saxon component")
-                        if key not in payload or payload[key] is None or payload[key] < 0:
-                            raise ValueError(f"Missing compatible positive-convention value for {key}")
-                        values[option] = payload[key]
+                        values[option], key = catalog_option(physical, self.profile.input["options"][option],
+                                                             payload, self.context)
                         origins[option] = f"catalog:{cid}/{key}"
                     mapped.append({"id": "catalog:" + cid, "name": item.get("name", cid),
                                    "source": item.get("source", "catalog"), "options": values, "sources": origins})
@@ -286,11 +383,21 @@ class ProfileCurves:
 
         # Interleave author and catalog starts so a small budget sees both sources.
         candidates = [row for pair in itertools.zip_longest(starts, mapped) for row in pair if row]
+        if self.selection.options and self.profile.input["schema_version"] == "1.1":
+            manual = starts[0]
+            candidates.insert(0, {"id": "workspace", "name": _message(inputs.get("locale"), "Manual start", "Ручной старт"),
+                                   "source": "manual", "options": manual["options"] | self.selection.options,
+                                   "sources": manual["sources"] | dict.fromkeys(self.selection.options, "workspace")})
         discrete = self.agent.get("discrete", {})
         if discrete:
             variants = []
             for row in candidates:
-                for index, values in enumerate(itertools.islice(itertools.product(*discrete.values()), 12), 1):
+                if row["source"] == "manual" and discrete.keys() <= self.selection.options.keys():
+                    variants.append(row)
+                    continue
+                choices = [([self.selection.options[key]] if row["source"] == "manual" and key in self.selection.options
+                            else values) for key, values in discrete.items()]
+                for index, values in enumerate(itertools.islice(itertools.product(*choices), 12), 1):
                     options = dict(zip(discrete, values))
                     variants.append(row | {"id": f"{row['id']}:variant:{index}",
                         "name": row["name"] + " (" + ", ".join(map(str, values)) + ")",
@@ -305,7 +412,7 @@ class ProfileCurves:
             except ValueError as exc:
                 exclusions.append({"id": row["id"], "reason": str(exc)})
                 return
-            signature = hashlib.sha256(native.encode()).digest()
+            signature = native_input_digest(actual, native)
             if signature in signatures:
                 exclusions.append({"id": row["id"], "reason": "Identical native input after conversion"})
                 return
@@ -320,7 +427,7 @@ class ProfileCurves:
             accept(row)
         if len(ready) == 1:
             start = ready[0]
-            for name, rule in self.agent.get("vary", {}).items():
+            for name, rule in numeric_rules(self.agent, "scan").items():
                 value = start["options"][name]
                 displacement = max(rule["step"], (rule["max"] - rule["min"]) * 0.15)
                 for direction, bound in ((-1, rule["min"]), (1, rule["max"])):
@@ -341,8 +448,7 @@ class ProfileCurves:
 
 
 def prepare_candidates(backend, inputs):
-    from app.services.adaptive_optical_workflow import _candidate_payload
-    from app.services.global_omp import list_global_omp_candidates
+    from app.services.global_omp import evaluate_global_omp, list_global_omp_candidates
     from app.services.omp_screening import shortlist
 
     projectile, target = inputs["projectile"], inputs["target"]
@@ -354,7 +460,8 @@ def prepare_candidates(backend, inputs):
 
     exclusions = []
     starts = backend.candidates(inputs, catalog,
-        lambda cid: _candidate_payload(cid, projectile, target, backend.lab_energy)[0], exclusions)
+        lambda cid: evaluate_global_omp(cid, projectile, target, backend.lab_energy, preview_points=0)["payload"],
+        exclusions)
     if identifier := inputs.get("candidate_id"):
         starts = [row for row in starts if row["id"] == identifier]
         if not starts:
@@ -368,45 +475,119 @@ def candidate_error(exclusions):
 
 
 def profile_task_readiness(inputs):
-    from app.services.adaptive_optical_workflow import _rank_datasets
-
     selection = pin_external_selection(inputs["external_calculator"])
     inputs = inputs | {"external_calculator": selection, "source_mode": inputs.get("source_mode", "auto")}
     backend = ProfileCurves(selection, inputs, None, [])
     starts, exclusions = prepare_candidates(backend, inputs)
+    preview = {}
+    sources = {}
     try:
-        backend.prepare(backend.selection.options)
+        request = _external_calculator_request(backend.request, backend.selection, backend.profile, backend.system)
+        preview, sources = resolve_single_options(backend.profile, request)
+        prepared, _ = prepare_input(backend.profile, request, resolved=(preview, sources))
+        preview = prepared["options"]
+        sources = sources | {key: info.get("source") for key, info in prepared.get("option_provenance", {}).items()}
         single_reason = None
     except ValueError as exc:
         single_reason = str(exc)
-    experiment_reason = None
-    if starts:
-        dataset_id = inputs.get("dataset_id")
-        if dataset_id:
-            series = [read_external_experiment(dataset_id)]
-        else:
-            dataset, ranked = _rank_datasets(inputs["projectile"], inputs["target"], backend.lab_energy, None)
-            series = [item["dataset"] for item in ranked] or [dataset]
-        for experiment in series:
-            try:
-                comparison = Comparison.from_dataset(experiment, backend.profile, backend.system, backend.lab_energy)
-                if comparison.angles.size < 4:
-                    raise ValueError("At least four compatible experimental points are required for fitting")
-            except ValueError as exc:
-                experiment_reason = str(exc)
-            else:
-                experiment_reason = None
-                break
-    fit_reason = experiment_reason
+    experiment_reason = fit_experiment_reason = None
+    dataset_id = inputs.get("dataset_id")
+    if starts and dataset_id:
+        try:
+            comparison = Comparison.from_dataset(read_external_experiment(dataset_id),
+                                                 backend.profile, backend.system, backend.lab_energy,
+                                                 allow_rutherford=True)
+            if comparison.angles.size < 4:
+                fit_experiment_reason = "At least four compatible experimental points are required for fitting"
+        except ValueError as exc:
+            experiment_reason = str(exc)
+    fit_reason = experiment_reason or fit_experiment_reason
     if not starts:
         fit_reason = candidate_error(exclusions)
-    elif not set(backend.agent.get("vary", {})) - {
-            name for name, origin in backend.base_sources.items() if origin.startswith("request:")}:
-        fit_reason = "The profile declares no numerical fitting parameters."
+    elif not any(backend.fit_rules(row["options"]) for row in starts):
+        fit_reason = fit_reason or "The profile declares no numerical fitting parameters."
     return {"single": not single_reason, "single_reason": single_reason, "compare": bool(starts),
             "compare_reason": candidate_error(exclusions) if not starts else None, "fit": not fit_reason,
             "fit_reason": fit_reason, "experiment_reason": experiment_reason,
-            "candidate_count": len(starts), "revision": selection["profile_revision"]}
+            "experiment_status": "search_pending" if not dataset_id else "incompatible" if experiment_reason else "pinned",
+            "candidate_count": len(starts), "revision": selection["profile_revision"],
+            "option_values": preview, "option_sources": sources}
+
+
+def search_profile_experiment(backend, cancelled=None):
+    from app.services.exfor import ExforClient, ExforError, format_exfor_subentry
+    from app.services.kb_store import append_dataset_frame
+    from requests import RequestException
+
+    projectile, target = backend.request.projectile, backend.request.target
+    quantity = backend.profile.output["value"]["quantity"]
+    query = {"projectile": projectile, "target": target, "channel": "elastic",
+             "energy_mev": backend.lab_energy, "energy_frame": "lab", "observable": quantity, "cache": False}
+    audit = {"query": query, "energy_tolerance": {"absolute_mev": EXFOR_ENERGY_ABS_TOL_MEV,
+             "relative": EXFOR_ENERGY_REL_TOL}, "attempts": [], "rejected": []}
+    client = ExforClient()
+    try:
+        report = client.search_angular_distribution(
+            projectile=projectile, target=target, energy_mev=backend.lab_energy, channel="elastic",
+            use_cache=False, require_confirmed_energy=True, strict_live=True, cancelled=cancelled,
+            max_datasets=6, observable="DA")
+    except (ExforError, RequestException) as exc:
+        return None, [], audit | {"status": "unavailable", "reason": f"EXFOR unavailable: {exc}"}
+    finally:
+        client.session.close()
+    listing = report["list_result"]
+    mirror = report.get("mirror_fallback") or {}
+    audit["attempts"] = listing.get("attempts", [])
+    audit["errors"] = listing.get("errors", []) + mirror.get("errors", [])
+    audit["mirror"] = {key: mirror.get(key) for key in ("connector", "path", "listing_available", "listing_url")}
+    audit["downloads"] = [{k: row.get(k) for k in ("dataset_id", "format", "points", "errors")}
+                          for row in report.get("downloads", [])]
+    audit["rejected"] = [{"dataset_id": meta.get("dataset_id"), "reason": reason}
+                         for meta, reason in report.get("excluded_datasets", [])] + mirror.get("rejected", [])
+    ranked = []
+    for frame in report.get("dataset_frames", []):
+        metadata = frame.get("metadata") or {}
+        identifier = frame.get("source_id")
+        audit_row = {"dataset_id": identifier, "energy_mev": frame.get("energy_mev"),
+                     "observable": frame.get("observable"), "source_url": frame.get("source_url"),
+                     "raw_sha256": metadata.get("raw_sha256"), "points": len(frame.get("points", []))}
+        try:
+            if not audit_row["raw_sha256"] or metadata.get("cache_status") != "remote":
+                raise ValueError("No verifiable live EXFOR provenance")
+            comparison = Comparison.from_dataset(frame, backend.profile, backend.system, backend.lab_energy)
+            if comparison.angles.size < 2:
+                raise ValueError("Insufficient published points with uncertainties")
+        except (ValueError, KeyError, TypeError) as exc:
+            audit["rejected"].append(audit_row | {"reason": str(exc)})
+            continue
+        coverage = float(np.ptp(comparison.angles))
+        energy_lab = _energy_frames(frame["energy_mev"], frame["energy_frame"], backend.system)["energy_lab_mev"]
+        score = (int(comparison.angles.size >= 4), coverage, int(comparison.angles.size),
+                 -abs(energy_lab - backend.lab_energy))
+        ranked.append({"dataset": frame, "dataset_id": frame["id"], "score": score,
+                       "reasons": ["Compatible published data", "Ordered by fit eligibility and angular coverage"],
+                         "audit": audit_row | {"weighted_points": int(comparison.angles.size), "coverage_deg": coverage,
+                                               "raw_url": metadata.get("raw_url"), "version": metadata.get("version"),
+                                               "retrieved_at": metadata.get("retrieved_at")}})
+    ranked.sort(key=lambda item: item["score"], reverse=True)
+    if ranked:
+        selected = ranked[0]["dataset"]
+        audit["alternatives"] = [row["audit"] for row in ranked[1:]]
+        audit["selected"] = ranked[0]["audit"] | {"subentry": format_exfor_subentry(selected.get("source_id")),
+                         "reason": "Exact reaction and observable, LAB energy within tolerance, ranked by angular coverage"}
+        # Use a content-derived ID so explicit pinning survives reload and raw data revisions remain distinct.
+        revision = audit["selected"]["raw_sha256"]
+        selected = append_dataset_frame(selected | {
+            "id": f"{selected['id']}-{revision[:16]}"
+        }, source="exfor_api")["record"]
+        return selected, ranked, audit | {"status": "selected"}
+    reached = bool(audit["attempts"] or mirror.get("listing_available"))
+    incomplete = any(row["reason"] in {"download_unavailable", "no_points", "energy_unconfirmed"}
+                     for row in audit["rejected"]) or bool(mirror.get("errors") or mirror.get("error"))
+    status = ("unavailable" if not reached else "partial" if incomplete else "no_match")
+    reason = {"unavailable": "EXFOR unavailable", "partial": "EXFOR returned no usable published series (partial response)",
+              "no_match": "EXFOR found no compatible published series"}[status]
+    return None, [], audit | {"status": status, "reason": reason}
 
 
 def read_external_experiment(identifier):
@@ -433,38 +614,71 @@ def _bounds(rules, options, drift):
 def fit_profile(backend, comparison, winner, baseline_quality, inputs, emit, budget):
     options = winner["parameters"]["external_calculator"]["options"]
     cid = winner["candidate_id"]
-    rules = backend.agent.get("vary", {})
+    rules = backend.fit_rules(options)
     drift = inputs["max_parameter_change"] if inputs.get("limit_parameter_drift") else None
     names, low, high = _bounds(rules, options, drift)
     tested = {}
-    if not names or len(comparison.angles) < max(4, len(names) + 2):
+    if not names or len(comparison.angles) < 4:
         return None, tested, "Insufficient experimental points or movable parameters within the declared bounds"
     baseline = comparison.predict(winner["calculation"])
     baseline_run = winner["calculation"]["external_result"]["run_id"]
     baseline_input = next((entry["native_sha256"] for entry in backend.journal
                            if entry.get("run_id") == baseline_run), None)
-    active = []
+    active, directions, probe_steps = [], [], {}
     for i, key in enumerate(names):
         x = options[key]
         step = rules[key]["step"]
-        delta = min(step, high[i] - x) if high[i] - x >= x - low[i] else -min(step, x - low[i])
-        if delta == 0 or x + delta == x:
-            tested[key] = {"status": "unavailable", "reason": "Probe step cannot change the value"}
+        tested[key] = {"status": "identical_input", "reason": "No distinct valid input after rounding"}
+        varied = None
+        limits = sorted((low[i] - x, high[i] - x), key=abs, reverse=True)
+        for bound in limits:
+            for size in dict.fromkeys([min(step * 2**k, abs(bound)) for k in range(12)] + [abs(bound)]):
+                delta = math.copysign(size, bound)
+                if x + delta == x:
+                    continue
+                trial_options = options | {key: x + delta}
+                try:
+                    _, (native_request, native_body) = backend.prepare(trial_options)
+                except ValueError as exc:
+                    tested[key] = {"status": "failed", "reason": str(exc)}
+                    continue
+                if native_input_digest(native_request, native_body) != baseline_input:
+                    try:
+                        varied = comparison.predict(backend.calculate(trial_options, "sensitivity", cid))
+                    except ValueError as exc:
+                        tested[key] = {"status": "failed", "reason": str(exc)}
+                        if backend.journal[-1]["status"] != "failed":
+                            backend.journal[-1].update(status="rejected", reason=str(exc))
+                    break
+                backend.journal.append({"stage": "sensitivity", "candidate_id": cid, "status": "skipped",
+                                        "profile_revision": backend.selection.profile_revision,
+                                        "options": native_request["options"], "native_sha256": baseline_input,
+                                        "reason": f"{key}: identical native input after rounding"})
+            if varied is not None:
+                break
+        if varied is None:
             continue
-        try:
-            curve = backend.calculate(options | {key: x + delta}, "sensitivity", cid)
-            varied = comparison.predict(curve)
-        except ValueError as exc:
-            tested[key] = {"status": "failed", "reason": str(exc)}
+        tested[key] = {"status": "insensitive", "step": float(delta)}
+        if np.allclose(baseline, varied, rtol=1e-8, atol=1e-12):
             continue
-        same_input = backend.journal[-1]["native_sha256"] == baseline_input
-        if same_input:
-            backend.journal[-1].update(status="skipped", reason=f"{key}: identical native input after rounding")
-        changed = not same_input and not np.allclose(baseline, varied, rtol=1e-8, atol=1e-12)
-        tested[key] = {"status": "identical_input" if same_input else "sensitive" if changed else "insensitive",
-                       "step": float(delta)}
-        if changed:
-            active.append(i)
+        response = (varied - baseline) / comparison.errors
+        response /= np.linalg.norm(response)
+        for direction in directions:
+            response -= np.dot(response, direction) * direction
+        magnitude = np.linalg.norm(response)
+        if magnitude <= 1e-6:
+            tested[key].update(status="dependent", reason="Response duplicates another parameter direction")
+            continue
+        if len(active) >= len(comparison.angles) - 2:
+            tested[key].update(status="unavailable", reason="Too few published points for another fit parameter")
+            continue
+        if not backend.agent and len(active) >= 3:
+            tested[key].update(status="unavailable", reason="Local fit uses up to three independent directions")
+            continue
+        directions.append(response / magnitude)
+        tested[key]["status"] = "sensitive"
+        probe_steps[key] = abs(delta)
+        active.append(i)
     if not active:
         return None, tested, "The curve did not respond to any valid parameter perturbation"
     names = [names[i] for i in active]
@@ -484,8 +698,11 @@ def fit_profile(backend, comparison, winner, baseline_quality, inputs, emit, bud
         except ValueError as exc:
             if backend.journal[-1]["status"] != "failed":
                 backend.journal[-1].update(status="rejected", reason=str(exc))
-            return np.full(len(comparison.angles), 1e12)
-        weighted = np.clip((prediction - comparison.values) / comparison.errors, -1e12, 1e12)
+            return np.full(len(comparison.angles) + bool(comparison.normalization), 1e12)
+        scale, pull = comparison.profile_normalization(prediction)
+        weighted = np.clip((scale * prediction - comparison.values) / comparison.errors, -1e12, 1e12)
+        if comparison.normalization:
+            weighted = np.append(weighted, pull)
         score = float(np.dot(weighted, weighted))
         backend.journal[-1]["chi2"] = score
         if best is None or score < best[0]:
@@ -496,7 +713,7 @@ def fit_profile(backend, comparison, winner, baseline_quality, inputs, emit, bud
         current = residual(x)
         columns = []
         for i, key in enumerate(names):
-            step = rules[key]["step"]
+            step = probe_steps[key]
             delta = min(step, high[i] - x[i]) if high[i] - x[i] >= x[i] - low[i] else -min(step, x[i] - low[i])
             changed = x.copy()
             changed[i] += delta
@@ -530,13 +747,14 @@ def fit_profile(backend, comparison, winner, baseline_quality, inputs, emit, bud
     _, optimum, best_x = best
     fitted = optimum["external_result"]["input"]["options"]
     changes = {key: (fitted[key] - options[key]) / abs(options[key]) if options[key] else 0.0 for key in names}
-    quality = _curve_quality(comparison.predict(optimum), comparison.arrays(), len(names), changes, drift)
+    quality = comparison.quality(optimum, len(names), changes, drift)
     at_hard_limit = [name for i, name in enumerate(names) if
                      min(abs(best_x[i]-hard_low[i]), abs(hard_high[i]-best_x[i])) <= tolerance_step[i]]
     decision = compare_fit_quality(baseline_quality, quality, max_allowed_parameter_change=drift)
     trial = {"candidate_id": cid, "stage": {"id": "profile_fit", "name": "Profile parameter fit"},
              "free_parameters": names, "before_quality": baseline_quality, "after_quality": quality,
              "comparison": decision, "fitted_options": fitted, "evaluations": int(evaluations),
+             "stop": {"status": int(fit.status), "message": str(fit.message), "relative_tolerance": tolerance},
              "calculation": optimum, "search_windows": windows, "parameters_fixed_at_bounds": at_hard_limit,
              "parameter_relative_changes": changes, "jacobian_rank": int(np.linalg.matrix_rank(fit.jac))}
     if trial["jacobian_rank"] < len(names):
@@ -591,9 +809,10 @@ def run_profile_stages(state, start_index, stop_after, save_state, emit, cancell
         stage = "baseline"
         comparison, comparison_reason = None, None
         try:
-            comparison = Comparison.from_dataset(dataset, backend.profile, backend.system, backend.lab_energy)
+            comparison = Comparison.from_dataset(dataset, backend.profile, backend.system, backend.lab_energy,
+                                                 allow_rutherford=bool(inputs.get("dataset_id")))
         except (ValueError, TypeError, KeyError) as exc:
-            comparison_reason = str(exc)
+            comparison_reason = (artifacts.get("experiment", {}).get("exfor") or {}).get("reason") or str(exc)
         starts = artifacts["global_omp"]["candidates"]
         backend.origins = {row["id"]: {name: (value, row.get("sources", {}).get(name, "profile start"))
                            for name, value in row["options"].items()} for row in starts}
@@ -612,6 +831,15 @@ def run_profile_stages(state, start_index, stop_after, save_state, emit, cancell
                     row["error"] = str(exc)
                 screened.append(row)
             valid = [row for row in screened if "error" not in row]
+            if dataset and valid and comparison is None:
+                try:
+                    plot = Comparison.from_dataset(dataset, backend.profile, backend.system,
+                                                   backend.lab_energy, for_display=True)
+                    for row in valid:
+                        angles, values = plot.theory(row["calculation"])
+                        row["comparison_curve"] = {"angles": angles.tolist(), "calculated": values.tolist()}
+                except (ValueError, KeyError, TypeError):
+                    pass
             if comparison and valid:
                 usable = []
                 for row in valid:
@@ -640,7 +868,11 @@ def run_profile_stages(state, start_index, stop_after, save_state, emit, cancell
                     comparison.restrict(lo, hi)
                     if eligible:
                         for row in eligible:
-                            row["quality"] = _curve_quality(comparison.predict(row["calculation"]), comparison.arrays())
+                            row["quality"] = comparison.quality(row["calculation"])
+                            if normalization := row["quality"].get("normalization"):
+                                row["comparison_curve"]["calculated"] = [
+                                    value * normalization["scale"] for value in row["comparison_curve"]["calculated"]
+                                ]
                         for entry in journal:
                             if entry["stage"] == stage:
                                 matching = next((r for r in valid if r["candidate_id"] == entry["candidate_id"]), {})
@@ -693,7 +925,7 @@ def run_profile_stages(state, start_index, stop_after, save_state, emit, cancell
                                                                  "Сравнение потенциалов завершено.")
             elif not comparison:
                 reason = baseline["comparison_reason"] or "No comparable experimental curve"
-            elif not backend.agent.get("vary"):
+            elif not backend.fit_rules(winner["parameters"]["external_calculator"]["options"]):
                 reason = _message(locale, "The profile declares no numerical fitting parameters.",
                                   "Профиль не объявляет числовых параметров подгонки.")
             else:
@@ -729,8 +961,8 @@ def run_profile_stages(state, start_index, stop_after, save_state, emit, cancell
                 emit(94, stage, "Recalculating the selected model on the external solver")
                 try:
                     candidate = backend.calculate(attempt["fitted_options"], "final", attempt["candidate_id"], force=True)
-                    evaluated = _curve_quality(comparison.predict(candidate), comparison.arrays(), len(attempt["free_parameters"]),
-                                               attempt["parameter_relative_changes"], drift_limit)
+                    evaluated = comparison.quality(candidate, len(attempt["free_parameters"]),
+                                                   attempt["parameter_relative_changes"], drift_limit)
                     decision = compare_fit_quality(initial_quality, evaluated, max_allowed_parameter_change=drift_limit)
                 except ValueError as exc:
                     decision = {"accepted": False, "reason": f"Final recalculation failed: {exc}"}
@@ -749,7 +981,7 @@ def run_profile_stages(state, start_index, stop_after, save_state, emit, cancell
                         final = backend.calculate(row["parameters"]["external_calculator"]["options"], "final",
                                                   row["candidate_id"], force=True)
                         if comparison:
-                            quality = _curve_quality(comparison.predict(final), comparison.arrays())
+                            quality = comparison.quality(final)
                     except ValueError:
                         final = None
                         continue
@@ -759,14 +991,12 @@ def run_profile_stages(state, start_index, stop_after, save_state, emit, cancell
                     raise CalculatorError("None of the admissible starting models could be recalculated")
             fitted = trial is not None
             grid_check = _check_grid(backend, final, selected_id)
-            if comparison:
-                before_x, before_y = comparison.theory(calc)
-                after_x, after_y = comparison.theory(final)
-                final["series"] = final["series"] | {"angles": after_x.tolist(), "calculated": after_y.tolist(),
-                    "before_angles": before_x.tolist(), "calculated_before": before_y.tolist(),
-                    "angle_label": f"θ ({comparison.frame.upper()}), deg", "angle_unit": "deg",
-                    "experimental_angles": comparison.angles.tolist(), "experimental": comparison.values.tolist(),
-                    "experimental_uncertainty": comparison.errors.tolist()}
+            # Keep cached run results and the baseline in native units. The
+            # displayed observations can include points omitted from χ².
+            final = {**final, "input": final["input"].copy(), "series": final["series"].copy()}
+            attach_external_experiment(final, dataset, backend.profile, backend.system, backend.lab_energy,
+                                       baseline={**calc, "quality_before": winner["quality"]} if fitted else None,
+                                       quality=quality)
             if fitted:
                 reason = _message(locale, reason, "Подгонка улучшила согласие с экспериментом.")
                 if trial["parameters_fixed_at_bounds"]:

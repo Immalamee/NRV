@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
 import math
 import re
 import time
 import unicodedata
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 from pathlib import Path
 from typing import Any
 
@@ -179,6 +180,7 @@ class ExforClient:
         observable: str = "DA",
         max_results: int = 100,
         use_cache: bool = True,
+        cancelled=None,
     ) -> dict[str, Any]:
         targets = target_code_variants(target)
         projectiles = projectile_code_variants(projectile)
@@ -203,6 +205,8 @@ class ExforClient:
         deadline = min(self._deadline or float('inf'), time.monotonic() + 20)
         consecutive_failures = 0
         for params in variants:
+            if cancelled and cancelled():
+                raise InterruptedError("EXFOR search cancelled")
             if time.monotonic() >= deadline or consecutive_failures >= 3:
                 errors.append({'error': 'EXFOR search stopped after timeout/service failures; partial results retained.'})
                 break
@@ -213,7 +217,8 @@ class ExforClient:
                 if payload is None:
                     response = self._get("x4list", params, expect_json=True)
                     payload = response.json()
-                    _write_cache(cache, payload)
+                    if use_cache:
+                        _write_cache(cache, payload)
                     source = "remote"
                 datasets = payload.get("x4Datasets", []) if isinstance(payload, dict) else []
                 consecutive_failures = 0
@@ -251,7 +256,7 @@ class ExforClient:
             "errors": errors,
         }
 
-    def get_dataset(self, dataset_id: str, *, use_cache: bool = True) -> dict[str, Any]:
+    def get_dataset(self, dataset_id: str, *, use_cache: bool = True, preserve_energies: bool = False) -> dict[str, Any]:
         dataset_id = str(dataset_id).strip()
         if not dataset_id:
             raise ExforError("Empty DatasetID")
@@ -259,22 +264,27 @@ class ExforClient:
         cache = _cache_key("dataset_json", json_params)
         payload = _read_cache(cache) if use_cache else None
         errors = []
+        checksum = None
         if payload is None:
             try:
                 response = self._get("x4get", json_params, expect_json=True)
                 payload = response.json()
-                _write_cache(cache, payload)
+                checksum = hashlib.sha256(response.content).hexdigest() if preserve_energies else None
+                if use_cache:
+                    _write_cache(cache, payload)
             except Exception as exc:
                 errors.append(f"JSON-FY: {exc}")
         if payload is not None:
-            points = _extract_points_from_json(payload)
+            points = _extract_points_from_json(payload, separate_normalization=preserve_energies)
             unit_info = _infer_value_unit_from_json(payload)
             points = _normalise_cross_section_points(points, unit_info)
             validation = validate_angular_points(points)
             if validation.get("ok"):
                 return {
                     "dataset_id": dataset_id, "format": "x4jsfy", "raw": payload,
-                    "points": validation["points"], "validation": validation, "errors": errors,
+                    "points": points if preserve_energies else validation["points"],
+                    "validation": validation, "errors": errors, "raw_sha256": checksum,
+                    "raw_url": self.base_url.rstrip("/") + "/x4get?" + urlencode(json_params),
                     "unit_info": unit_info,
                     "uncertainty_info": _infer_uncertainty_schema_from_json(payload),
                     "frame_info": _infer_reference_frames_from_json(payload),
@@ -290,14 +300,17 @@ class ExforClient:
             if text is None:
                 response = self._get("x4get", csv_params)
                 text = response.text
-                csv_cache.write_text(text, encoding="utf-8")
-            points = _extract_points_from_csv(text)
+                checksum = hashlib.sha256(response.content).hexdigest() if preserve_energies else None
+                if use_cache:
+                    csv_cache.write_text(text, encoding="utf-8")
+            points = _extract_points_from_csv(text, separate_normalization=preserve_energies)
             unit_info = _infer_value_unit_from_csv(text)
             points = _normalise_cross_section_points(points, unit_info)
             validation = validate_angular_points(points)
             return {
                 "dataset_id": dataset_id, "format": "csv_plus_2", "raw_preview": text[:4000],
-                "points": validation["points"] if validation.get("ok") else [],
+                "points": (points if preserve_energies else validation["points"]) if validation.get("ok") else [],
+                "raw_sha256": checksum, "raw_url": self.base_url.rstrip("/") + "/x4get?" + urlencode(csv_params),
                 "validation": validation, "errors": errors, "unit_info": unit_info,
                 "uncertainty_info": _infer_uncertainty_schema_from_csv(text),
                 "frame_info": _infer_reference_frames_from_csv(text),
@@ -367,27 +380,49 @@ class ExforClient:
         max_datasets: int = EXFOR_MAX_DOWNLOADS,
         use_cache: bool = True,
         require_confirmed_energy: bool = False,
+        strict_live: bool = False,
+        cancelled=None,
+        observable: str = "DA",
     ) -> dict[str, Any]:
         self._deadline = time.monotonic() + 45
         listed = self.list_datasets(
             projectile=projectile,
             target=target,
             channel=channel,
-            observable="DA",
-            use_cache=use_cache,
+            observable=observable,
+            use_cache=use_cache and not strict_live,
+            **({"cancelled": cancelled} if cancelled else {}),
         )
         candidates = _rank_by_energy(listed["datasets"], energy_mev)
         frames = []
         downloads = []
         excluded = []
-        for candidate in candidates[: max(1, max_datasets)]:
-            dataset_id = str(candidate.get("id"))
-            downloaded = self.get_dataset(dataset_id, use_cache=use_cache)
-            downloads.append({
-                "dataset_id": dataset_id, "format": downloaded.get("format"),
-                "points": len(downloaded.get("points") or []), "errors": downloaded.get("errors"),
-                "validation": downloaded.get("validation"),
-            })
+        def downloaded_series():
+            for candidate in candidates[:max(1, max_datasets)]:
+                if cancelled and cancelled():
+                    raise InterruptedError("EXFOR search cancelled")
+                dataset_id = str(candidate.get("id") or candidate.get("DatasetID"))
+                kwargs = {"use_cache": use_cache and not strict_live}
+                if strict_live:
+                    kwargs["preserve_energies"] = True
+                downloaded = self.get_dataset(dataset_id, **kwargs)
+                downloads.append({"dataset_id": dataset_id, "format": downloaded.get("format"),
+                                  "points": len(downloaded.get("points") or []), "errors": downloaded.get("errors")})
+                groups = {}
+                if strict_live:
+                    for point in downloaded.get("points", []):
+                        if measured := point.get("energy_mev"):
+                            groups.setdefault(measured, []).append(point)
+                if not groups:
+                    yield candidate, dataset_id, downloaded
+                    continue
+                for energy, points in groups.items():
+                    series = [{"id": f"{dataset_id}:{energy:g}:{index}", **point}
+                              for index, point in enumerate(points, 1)]
+                    yield candidate, dataset_id, downloaded | {"points": series,
+                        "validation": {"selected_energy_mev": energy}, "explicit_group_energy": energy}
+
+        for candidate, dataset_id, downloaded in downloaded_series():
             metadata = _candidate_metadata(candidate, dataset_id=dataset_id, downloaded=downloaded,
                                            requested_energy_mev=None if require_confirmed_energy else energy_mev)
             if not downloaded.get("points"):
@@ -402,6 +437,31 @@ class ExforClient:
                     excluded.append((metadata, 'energy_unconfirmed'))
                     continue
             reaction_identity = _infer_reaction_participants(metadata.get("reaction") or candidate.get("RC"))
+            if strict_live:
+                reaction_code = str(metadata.get("reaction") or candidate.get("RC") or "")
+                if not reaction_identity.get("parsed") or not re.search(r",\s*EL\s*\)", reaction_code, re.I):
+                    excluded.append((metadata, 'unconfirmed_elastic_reaction'))
+                    continue
+                if not downloaded.get("raw_sha256") or not (downloaded.get("frame_info") or {}).get("headings"):
+                    excluded.append((metadata, 'unconfirmed_published_table'))
+                    continue
+                unit = downloaded.get("unit_info") or {}
+                if unit.get("kind") not in {"absolute", "ratio"}:
+                    excluded.append((metadata, 'unconfirmed_published_unit'))
+                    continue
+                metadata["raw_sha256"] = downloaded["raw_sha256"]
+                metadata["raw_url"] = downloaded["raw_url"]
+                metadata["version"] = downloaded["raw_sha256"]
+                metadata["cache_status"] = "remote"
+                metadata["retrieved_at"] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+                normalization = {point.get("normalization_relative_std") for point in downloaded["points"]}
+                if len(normalization) == 1 and (relative := next(iter(normalization))) and 0 < relative <= 1:
+                    metadata["published_normalization"] = {
+                        "model": "shared_multiplicative", "relative_std": relative,
+                        "source": "EXFOR normalization-error column",
+                    }
+                for idx, point in enumerate(downloaded["points"], 1):
+                    point.setdefault("id", f"{dataset_id}:{metadata['actual_energy_mev']:g}:{idx}")
             actual_projectile = reaction_identity.get("projectile") or projectile
             actual_target = reaction_identity.get("target") or target
             identity_mismatch = (
@@ -463,11 +523,14 @@ class ExforClient:
         if (not frames or require_confirmed_energy) and channel_code(channel) == 'el':
             try:
                 from app.services.exfor_tables import search_tables
-                mirror_fallback = search_tables(projectile, target, energy_mev, max_datasets=max_datasets)
+                mirror_fallback = search_tables(projectile, target, energy_mev, max_datasets=max_datasets,
+                                                use_cache=use_cache and not strict_live, cancelled=cancelled)
                 frames.extend(mirror_fallback['dataset_frames'])
+            except InterruptedError:
+                raise
             except Exception as exc:
                 mirror_fallback = {'error': str(exc)}
-        if not frames:
+        if not frames and not strict_live:
             try:
                 compiled_fallback = self.get_compiled_angular_distribution(
                     projectile=projectile,
@@ -491,7 +554,8 @@ class ExforClient:
 
         return {
             "connector": "IAEA EXFOR official Web API",
-            "query": {"projectile": projectile, "target": target, "channel": channel, "energy_mev": energy_mev, "quantity": "DA"},
+            "query": {"projectile": projectile, "target": target, "channel": channel, "energy_mev": energy_mev,
+                      "quantity": observable, "cache": use_cache and not strict_live},
             "list_result": listed,
             "ranked_candidates": candidates[:20],
             "downloads": downloads,
@@ -521,7 +585,12 @@ def format_exfor_subentry(value: Any) -> str:
 
     Examples: D0284002 -> D0284.002 and D0284002A -> D0284.002.A.
     """
-    compact = re.sub(r"[^A-Za-z0-9]", "", str(value or "")).upper()
+    identifier = str(value or "").upper()
+    mirror = re.fullmatch(r"([A-Z0-9]{5})-(\d{3})-([A-Z0-9])", identifier)
+    if mirror:
+        entry, subentry, pointer = mirror.groups()
+        return f"{entry}.{subentry}" if pointer == "0" else f"{entry}.{subentry}.{pointer}"
+    compact = re.sub(r"[^A-Za-z0-9]", "", identifier)
     if not compact:
         return ""
     match = re.fullmatch(r"([A-Z0-9]*?)(\d{3})([A-Z]+)?", compact)
@@ -1121,12 +1190,24 @@ def _error_components_from_ordered(labels: list[Any], ordered: list[Any], indice
     return independent
 
 
-def _rows_from_table(labels: list[Any], rows: list[Any]) -> list[dict[str, float]]:
+def _rows_from_table(labels: list[Any], rows: list[Any], *, separate_normalization=False) -> list[dict[str, float]]:
     roles = [_column_role(label) for label in labels]
     if "angle" not in roles or "value" not in roles:
         return []
     ai, vi = roles.index("angle"), roles.index("value")
     error_indices = [index for index, role in enumerate(roles) if role == "error"]
+    norm_indices = []
+    if separate_normalization:
+        norm_indices = [i for i in error_indices
+                        if "norm-err" in _label_info(labels[i])["normalized"].replace("_", "-")
+                        or "normalization-err" in _label_info(labels[i])["normalized"].replace("_", "-")]
+        error_indices = [i for i in error_indices if i not in norm_indices]
+        # A published total may already contain the common normalization.
+        # Use the total alone and do not profile another scale in that case.
+        total = [i for i in error_indices if _label_info(labels[i])["normalized"].replace("_", "-")
+                 in {"err-t", "err-total", "err-tot", "total-error"}]
+        if total:
+            error_indices, norm_indices = total, []
     energy_indices = [index for index, role in enumerate(roles) if role == "energy"]
     out: list[dict[str, float]] = []
     for row in rows:
@@ -1143,6 +1224,12 @@ def _rows_from_table(labels: list[Any], rows: list[Any]) -> list[dict[str, float
         if angle is None or value is None or not 0 <= angle <= 180.5:
             continue
         point: dict[str, float] = {"angle_deg": angle, "value": value}
+        if len(norm_indices) == 1:
+            index = norm_indices[0]
+            mode = _error_mode(labels[index])
+            value_std = _to_float(ordered[index]) if index < len(ordered) else None
+            if value_std is not None and value_std > 0 and mode in {"percent", "relative"}:
+                point["normalization_relative_std"] = value_std / (100 if mode == "percent" else 1)
         error_components = _error_components_from_ordered(labels, ordered, error_indices, value)
         if error_components:
             point["uncertainty"] = math.sqrt(sum(component * component for component in error_components))
@@ -1164,7 +1251,7 @@ def _rows_from_table(labels: list[Any], rows: list[Any]) -> list[dict[str, float
         out.append(point)
     return out
 
-def _extract_points_from_json(payload: Any) -> list[dict[str, float]]:
+def _extract_points_from_json(payload: Any, *, separate_normalization=False) -> list[dict[str, float]]:
     """Parse only structures that explicitly identify angle and data columns.
 
     The previous recursive numeric-pair heuristic could interpret metadata or
@@ -1206,7 +1293,7 @@ def _extract_points_from_json(payload: Any) -> list[dict[str, float]]:
             rows = next((lower[k] for k in row_keys if isinstance(lower.get(k), list)), None)
             consumed_table_nodes: set[int] = set()
             if labels and rows and rows and isinstance(rows[0], (list, tuple, dict)):
-                candidates.extend(_rows_from_table(labels, rows))
+                candidates.extend(_rows_from_table(labels, rows, separate_normalization=separate_normalization))
                 consumed_table_nodes.update({id(labels), id(rows)})
             for child in node.values():
                 # Do not parse table rows a second time as standalone mappings;
@@ -1237,7 +1324,7 @@ def _first_numeric(mapping: dict[str, Any], aliases: tuple[str, ...]) -> float |
     return None
 
 
-def _extract_points_from_csv(text: str) -> list[dict[str, float]]:
+def _extract_points_from_csv(text: str, *, separate_normalization=False) -> list[dict[str, float]]:
     lines = [line for line in text.splitlines() if line.strip()]
     # Find the real header; EXFOR CSV can contain metadata before it.
     for delimiter in (",", ";", "\t"):
@@ -1248,7 +1335,7 @@ def _extract_points_from_csv(text: str) -> list[dict[str, float]]:
                 continue
             try:
                 reader = csv.reader(io.StringIO("\n".join(lines[start + 1 :])), delimiter=delimiter)
-                points = _rows_from_table(fields, list(reader))
+                points = _rows_from_table(fields, list(reader), separate_normalization=separate_normalization)
                 if points:
                     return _clean_points(points)
             except Exception:
@@ -1256,6 +1343,8 @@ def _extract_points_from_csv(text: str) -> list[dict[str, float]]:
 
     # Conservative fallback: only a clean 2-4 column numeric block. We do not
     # scan arbitrary columns for an angular-looking value.
+    if separate_normalization:
+        return []
     numeric_rows: list[list[float]] = []
     for line in lines:
         stripped = line.strip()
@@ -1292,7 +1381,7 @@ def _clean_points(points: list[dict[str, float]]) -> list[dict[str, float]]:
                 percent = 100.0 * abs(error) / abs(value)
         if percent is not None and percent >= 0:
             item["uncertainty_percent"] = abs(percent)
-        for key in ("source_angle_deg", "solid_angle_jacobian_lab_to_cm"):
+        for key in ("source_angle_deg", "solid_angle_jacobian_lab_to_cm", "normalization_relative_std"):
             number = _to_float(point.get(key))
             if number is not None:
                 item[key] = number

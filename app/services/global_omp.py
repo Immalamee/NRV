@@ -444,7 +444,8 @@ def list_global_omp_candidates(projectile: str, target: str, energy_mev: float, 
     }
 
 
-def evaluate_global_omp(candidate_id: str, projectile: str, target: str, energy_mev: float, *, preview_points: int = 160) -> dict[str, Any]:
+def evaluate_global_omp(candidate_id: str, projectile: str, target: str, energy_mev: float, *,
+                        preview_points: int = 160) -> dict[str, Any]:
     if candidate_id.startswith("ripl:") or candidate_id.startswith("ripl-analogue:"):
         analogue = candidate_id.startswith("ripl-analogue:")
         library_id = int(candidate_id.split(":", 1)[1])
@@ -511,6 +512,8 @@ def evaluate_global_omp(candidate_id: str, projectile: str, target: str, energy_
         raise ValueError("candidate_id must start with ripl:, ripl-analogue:, rose:, or builtin:")
 
     fields = {k: v for k, v in payload.items() if k in OpticalModelInput.model_fields}
+    if preview_points == 0:
+        return {"candidate": source, "payload": fields}
     inp = OpticalModelInput(projectile=projectile, target=target, energy_mev=energy_mev, **fields)
     system = parse_system(projectile, target)
     potential = build_potential(inp, system)

@@ -19,12 +19,12 @@ from app.services.fit_protocol import (
     propose_diagnostic_seed,
 )
 from app.services.global_omp import evaluate_global_omp, list_global_omp_candidates
-from app.services.profile_optical_workflow import Comparison, ProfileCurves, bind_experiment, pin_external_selection, run_profile_stages
+from app.services.profile_optical_workflow import ProfileCurves, bind_experiment, pin_external_selection, run_profile_stages
 from app.services.integration_defaults import recommended_integration_parameters
 from app.services.kb_store import read_dataset_frames
 from app.services.localization import bilingual, normalize_locale, tr
 from app.services.nrv1_elastic import FIT_CODES, screening_cache
-from app.services.optical_model import DEFAULT_FIT_ENGINE, FitEngine, OpticalModelInput, calculate_elastic_scattering, parse_system, _energy_frames
+from app.services.optical_model import DEFAULT_FIT_ENGINE, DEFAULT_FIT_TOLERANCE, FitEngine, OpticalModelInput, calculate_elastic_scattering, parse_system, _energy_frames
 from app.services import physical_fit_decision
 from app.services.workflow_store import (
     STAGE_ORDER,
@@ -539,7 +539,7 @@ def run_adaptive_optical_workflow(
     legacy_fit_accuracy: float | None = None,
     fit_parameter_sets: list[list[str]] | None = None,
     fit_max_steps: int = 50,
-    fit_stop_relative: float = 1e-5,
+    fit_stop_relative: float = DEFAULT_FIT_TOLERANCE,
     max_parameter_change: float = 0.10,
     fit_profile_normalization: bool = False,
     limit_parameter_drift: bool = False,
@@ -591,10 +591,11 @@ def run_adaptive_optical_workflow(
         previous_solver = state["inputs"].get("solver_mode") or "numerov"
         changes = dict(interventions or {})
         saved_external = state["inputs"].get("external_calculator")
-        if saved_external and not (set(changes) & {"dataset_id"}):
-            persisted = (state.get("artifacts", {}).get("experiment") or {}).get("dataset")
-            if persisted is not None:
-                _external_experiment = {"id": state["inputs"].get("dataset_id"), "dataset": persisted}
+        if saved_external and not (set(changes) & {"dataset_id", "projectile", "target", "energy_mev", "energy_frame"}):
+            experiment = state.get("artifacts", {}).get("experiment")
+            if experiment is not None:
+                _external_experiment = {"id": state["inputs"].get("dataset_id"), "dataset": experiment.get("dataset"),
+                                        "exfor": experiment.get("exfor")}
         if saved_external:
             pin_external_selection(saved_external)
             if set(changes) & {"external_calculator", "solver_mode", "fit_engine", "native_binary_sha256"}:
@@ -703,7 +704,7 @@ def run_adaptive_optical_workflow(
     # exactly the same researcher-selected fitting stages.
     inputs["fit_parameter_sets"] = fit_parameter_sets
     fit_max_steps = int(inputs.get("fit_max_steps") or fit_max_steps)
-    fit_stop_relative = float(inputs.get("fit_stop_relative") or fit_stop_relative)
+    fit_stop_relative = max(DEFAULT_FIT_TOLERANCE, float(inputs.get("fit_stop_relative") or fit_stop_relative))
     max_parameter_change = float(inputs["max_parameter_change"]) if "max_parameter_change" in inputs else float(max_parameter_change)
     if confirmed and confirmed.resumable:
         limit_parameter_drift = bool(inputs.get("limit_parameter_drift", limit_parameter_drift))
@@ -715,8 +716,18 @@ def run_adaptive_optical_workflow(
 
     if start_index <= 0:
         started = time.time()
+        exfor_audit = None
         identity_changed = bool(set(interventions or {}) & {"projectile", "target", "energy_mev", "energy_frame", "dataset_id"})
-        if confirmed is not None and not identity_changed:
+        if external and not dataset_id:
+            if _external_experiment and "exfor" in _external_experiment:
+                dataset, ranked, exfor_audit = _external_experiment["dataset"], [], _external_experiment["exfor"]
+            else:
+                from app.services.profile_optical_workflow import search_profile_experiment
+                emit(4.0, "experiment", "Поиск опубликованных точек в EXFOR" if locale == "ru" else "Searching EXFOR for published points")
+                backend = ProfileCurves(external, inputs, cancel_callback, [])
+                dataset, ranked, exfor_audit = search_profile_experiment(backend, cancel_callback)
+                check_cancelled()
+        elif confirmed is not None and not identity_changed:
             dataset = confirmed.dataset
             ranked = []
         else:
@@ -727,18 +738,12 @@ def run_adaptive_optical_workflow(
                     dataset = _external_experiment["dataset"]
                 elif dataset_id and (not dataset or str(dataset.get("id")) != str(dataset_id)):
                     dataset = next((frame for frame in read_dataset_frames(5000) if str(frame.get("id")) == str(dataset_id)), None)
-                elif not dataset_id and ranked:
-                    backend = ProfileCurves(external, inputs, cancel_callback, [])
-                    dataset = None
-                    for row in ranked:
-                        try:
-                            Comparison.from_dataset(row["dataset"], backend.profile, backend.system, backend.lab_energy)
-                        except (ValueError, KeyError, TypeError):
-                            continue
-                        dataset = row["dataset"]
-                        break
-        event = _tool_event("dataset_catalog.rank", started, inputs={"projectile": projectile, "target": target, "energy_mev": energy_mev, "requested_dataset_id": dataset_id}, output=ranked)
+        event = _tool_event("exfor.search" if exfor_audit else "dataset_catalog.rank", started,
+                            inputs={"projectile": projectile, "target": target, "energy_mev": energy_mev,
+                                    "requested_dataset_id": dataset_id}, output=exfor_audit or ranked)
         artifact = {"dataset": dataset, "ranked_datasets": ranked}
+        if exfor_audit:
+            artifact["exfor"] = exfor_audit
         if external:
             artifact["binding"] = bind_experiment(dataset) | {"requested_id": dataset_id}
             state["experiment_binding"] = artifact["binding"]
@@ -749,7 +754,8 @@ def run_adaptive_optical_workflow(
         decision_values = {"dataset_id": (dataset or {}).get("id")}
         trace.append(_trace(
             "experiment", "Experimental data selection", "done" if dataset else "not_found",
-            tr(decision_code, locale, **decision_values), decision_code=decision_code, decision_values=decision_values, locale=locale,
+            (exfor_audit or {}).get("reason") or tr(decision_code, locale, **decision_values),
+            decision_code=decision_code, decision_values=decision_values, locale=locale,
             inputs={"projectile": projectile, "target": target, "energy_mev": energy_mev, "energy_frame": energy_frame, "requested_dataset_id": dataset_id},
             output_summary={"dataset_id": (dataset or {}).get("id"), "points": len((dataset or {}).get("points") or []), "ranking_score": ranked[0]["score"] if ranked else None},
             alternatives=[{"dataset_id": row["dataset_id"], "score": row["score"], "reasons": row["reasons"]} for row in ranked[:12]],
@@ -1139,7 +1145,7 @@ def run_adaptive_optical_workflow(
                                 legacy_fit_accuracy=inputs.get("legacy_fit_accuracy") or 0.001,
                                 experimental_energy_mev=dataset.get("energy_mev"),
                                 experimental_energy_frame=dataset.get("energy_frame"),
-                                fit_max_nfev=min(50, max(1, fit_max_steps)), fit_relative_tolerance=max(1e-9, fit_stop_relative),
+                                fit_max_nfev=min(50, max(1, fit_max_steps)), fit_relative_tolerance=fit_stop_relative,
                                 fit_max_relative_change=max(0.0, max_parameter_change),
                                 fit_limit_parameter_drift=bool(limit_parameter_drift),
                                 fit_profile_normalization=bool(fit_profile_normalization),

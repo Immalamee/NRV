@@ -175,6 +175,8 @@ for t in range(1,8):
     for name, pairs, e, ratio in (("lab",lab_pairs,11,False),("energy",lab_pairs,12,False),
           ("ratio",lab_pairs,11,True),("partial",[(3,.02),*lab_pairs[1:5],(156,.02)],11,False)):
         frame=dataset(prefix+" "+name,"p","He-4",e,pairs,ratio=ratio)
+        if ratio:
+            frame["observable"]="differential_cross_section_ratio_to_mott"
         frame["y_unit"]="1" if ratio else "b/sr"
         for point in frame["points"]: point["uncertainty"]=0.00005
         save_series(folder,name,frame)

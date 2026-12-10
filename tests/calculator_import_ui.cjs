@@ -51,7 +51,7 @@ async function main() {
 
     await importZip('03_JSON_CSV.zip', /Добавлено.*JSON/);
     assert.equal(await solver.inputValue(), 'external:demo_json_csv');
-    await page.locator('#calculatorFields details > summary').click();
+    await page.locator('#calculator-option-radius_volume').waitFor();
     for (const [option, value] of Object.entries({radius_volume: '1.2', absorption_volume: '8', diffuseness_volume: '0.55'})) {
       await page.locator('#calculator-option-' + option).fill(value);
     }
@@ -71,7 +71,6 @@ async function main() {
     await fillReaction('2.5');
     await importZip('independent.zip', /Добавлено.*Independent angular law/);
     assert.equal(await solver.inputValue(), 'external:independent_angular_law');
-    await page.locator('#calculatorFields details > summary').click();
     await page.locator('#calculator-option-depth').fill('7');
     const curve = await calculate('independent_angular_law');
     assert.deepEqual(curve.map(row => row[0]), [15, 35, 75]);
