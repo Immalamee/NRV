@@ -167,6 +167,36 @@ def test_live_same_nuclide_shares_fetch_and_legacy_response_stays_available(monk
     assert client.get('/api/hub/nuclides/U-238/levels?offset=-1').status_code == 422
 
 
+def test_live_card_retries_failed_endpoint_and_reuses_identity(monkeypatch, tmp_path):
+    from collections import Counter
+
+    calls = Counter()
+    monkeypatch.setattr(gateway, '_CACHE', {})
+    monkeypatch.setattr(gateway, '_CACHE_DIR', tmp_path)
+
+    def fetch(path, **kwargs):
+        endpoint = path.split('?')[0]
+        calls[endpoint] += 1
+        if endpoint == '/nuclides':
+            return {'items': [{'id': 42}]}
+        if endpoint == '/levels':
+            if calls[endpoint] == 1:
+                raise gateway.requests.ReadTimeout('Temporary connection delay')
+            return {'items': [{'id': 9, 'energy': {'value': 35, 'unit': 'keV'}}]}
+        if endpoint == '/decays':
+            assert path == '/decays?parent-nuclide-id=42&limit=80'
+        return {'items': []}
+
+    monkeypatch.setattr(gateway, '_fetch_json', fetch)
+    result = panel.panel_card('Bi-187', live=True)
+    assert result['external']['available'] and not result['external']['errors']
+    assert any(row['energy']['value'] == 35 for row in result['levels']['rows'])
+    assert calls == {'/nuclides': 1, '/levels': 2, '/decays': 1, '/qvalues': 1, '/meta/release': 1}
+    cached = panel.panel_card('Bi-187', live=True)
+    assert cached['external']['status'] == 'memory-cache'
+    assert calls['/levels'] == 2
+
+
 def test_levels_server_builds_fixed_path_and_returns_bounded_page(monkeypatch):
     def fetch(path, **kwargs):
         assert path == '/levels?nuclide=238U&document-type=adopted&offset=80&limit=20'

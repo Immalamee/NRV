@@ -444,6 +444,47 @@ def list_global_omp_candidates(projectile: str, target: str, energy_mev: float, 
     }
 
 
+def initial_global_omp(projectile: str, target: str, energy_lab: float, source_mode: str) -> dict[str, Any]:
+    """Resolve an in-scope starting potential without experimental screening."""
+    from app.services.omp_screening import shortlist
+
+    catalog = list_global_omp_candidates(projectile, target, energy_lab, limit=100, include_external=False)
+    rows = [row for row in catalog['items'] if str(row.get('calculation_kind', '')).startswith('published_formula')]
+    eligible, _ = shortlist(rows, target, energy_lab, source_mode, limit=len(rows))
+    for row in eligible:
+        if row['screening_level'] != 1:
+            break
+        if row['outside'] or row.get('evaluation_error'):
+            continue
+        try:
+            evaluated = evaluate_global_omp(row['id'], projectile, target, energy_lab, preview_points=0)
+            fields = evaluated['payload']
+            candidate = OpticalModelInput(projectile=projectile, target=target, energy_mev=energy_lab, **fields)
+            values = candidate.model_dump()
+            for field, fallback in {
+                'imag_r0': 'r0', 'imag_a': 'a', 'surface_real_r0': 'surface_r0', 'surface_real_a': 'surface_a',
+                'surface_imag_r0': 'surface_r0', 'surface_imag_a': 'surface_a',
+                'spin_orbit_real_r0': 'spin_orbit_r0', 'spin_orbit_real_a': 'spin_orbit_a',
+            }.items():
+                if values[field] is None:
+                    values[field] = values[fallback]
+            radii = ('r0', 'a', 'imag_r0', 'imag_a', 'surface_real_r0', 'surface_real_a',
+                     'surface_imag_r0', 'surface_imag_a', 'spin_orbit_real_r0', 'spin_orbit_real_a')
+            if not fields or not all(np.isfinite(values[key]) and values[key] > 0 for key in radii):
+                continue
+            potential = build_potential(candidate, parse_system(projectile, target))
+            if not all(np.isfinite(potential[key]).all() for key in ('central', 'spin_orbit')):
+                continue
+            keys = ('real_form', 'imaginary_form', 'v0', 'w0', 'surface_v0', 'surface_w0',
+                    'spin_orbit_v0', 'spin_orbit_w0', 'projectile_spin')
+            payload = {key: values[key] for key in (*keys, *radii)}
+            payload['coulomb_r0'] = potential['geometry']['coulomb_r0']
+            return {'candidate': {'id': row['id'], 'name': row['name']}, 'payload': payload}
+        except (ValueError, RIPL4Error, ArithmeticError):
+            continue
+    return {'candidate': None, 'payload': None}
+
+
 _PUBLICATION_URLS = {
     "becchetti-greenlees-1969": "https://doi.org/10.1103/PhysRev.182.1190",
     "koning-delaroche-2003": "https://doi.org/10.1016/S0375-9474(02)01321-0",

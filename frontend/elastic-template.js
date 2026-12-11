@@ -21,15 +21,15 @@
   const russian={
     Projectile:'Частица',Target:'Мишень','Energy, MeV':'Энергия, МэВ',Frame:'Система',Auto:'Авто',Dataset:'Набор данных',Form:'Форма',
     'Real form':'Действительная часть','Absorptive form':'Поглощающая часть',
-    'Integration parameters':'Параметры интегрирования','Initial angle, °':'Начальный угол, °',
+    'Integration parameters':'Параметры интегрирования','Initial angle, °':'Нач. угол, °',
     'Max. angle, °':'Макс. угол, °','Angle step, °':'Шаг по углу, °',
     'Partial waves':'Парциальные волны','R<sub>max</sub>, fm':'R<sub>max</sub>, фм','Radial step, fm':'Шаг по r, фм',
-    'Max steps':'Макс. шагов','Stop Δχ²/χ²':'Остановка Δχ²/χ²',
+    'Max steps':'Макс. шагов','Stop Δχ²/χ²':'Порог Δχ²/χ²',
     'Fit settings':'Настройки подгонки','Fitted parameters':'Варьируемые параметры','Real part of Optical Potential':'Действительная часть потенциала',
     'Imaginary part of Optical Potential':'Мнимая часть потенциала','Spin-Orbital Interaction':'Спин-орбитальное взаимодействие',
     'Coulomb Interaction':'Кулоновское взаимодействие','Folding potential':'Фолдинг-потенциал',
     'More controls':'Дополнительные команды','Solver':'Решатель',
-    'Parameter drift ≤ (fraction)':'Дрейф параметров ≤ (доля)','Folding — unavailable':'Folding — недоступен',Fit:'Подбор','Auto Fit details':'Детали подбора'
+    'Limit (fraction)':'Предел (доля)','Folding — unavailable':'Folding — недоступен',Fit:'Подбор','Auto Fit details':'Детали подбора'
   };
   const mark=(node,text)=>{node.dataset.esEn=text;node.innerHTML=state.lang==='ru'?(russian[text]||text):text;return node};
   const translateLabels=()=>root.querySelectorAll('[data-es-en]').forEach(node=>{const text=node.dataset.esEn,value=state.lang==='ru'?(russian[text]||text):text;if(node.innerHTML!==value)node.innerHTML=value});
@@ -52,6 +52,8 @@
   };
 
   const layout=el('div','es-layout elastic-layout');
+  const workspace=el('div','es-workspace');
+  const parameters=el('div','es-parameters');
   const left=el('div','es-left'),middle=el('div','es-middle');
   const top=el('div','es-top-info'),reaction=panel('es-reaction-panel'),dataset=panel('es-dataset-panel');
   const reactionGrid=el('div','es-reaction');
@@ -69,11 +71,13 @@
   const datasetRow=el('div','es-dataset-row');
   append(datasetRow,field('wsDataset','Dataset'),find('[onclick="clearWorkspaceDataset()"]'));
   dataset.append(datasetRow);
-  const datasetColumn=el('div','es-dataset-column');
   const solverPanel=panel('es-solver-panel');
   append(solverPanel,field('solverMode','Solver'),nodes.get('calculatorImport'));
-  append(datasetColumn,dataset,solverPanel);
-  append(top,reaction,datasetColumn);append(left,top,nodes.get("calculatorFields"));
+  append(top,reaction,solverPanel,dataset);
+  const preset=el('p','es-starting-potential');
+  preset.id='opticalStartingPotential';
+  preset.setAttribute('role','status');
+  append(workspace,top,preset,nodes.get("calculatorFields"),parameters);
 
   const forms=el('div','es-form-pair');
   for(const real of [true,false]){
@@ -96,7 +100,12 @@
     if(real)grid.append(field('coulombR0','r₀<sup>coul</sup>, fm'));
     grid.append(unavailable('N','Folding normalization is not supported by the existing engine'));
     const states=el('div','es-component-states');
-    append(states,nodes.get(real?'stateRealVolume':'stateImagVolume'),nodes.get(real?'stateRealSurface':'stateImagSurface'));
+    for(const suffix of ['Volume','Surface']){
+      const original=nodes.get('state'+(real?'Real':'Imag')+suffix);
+      const status=el('span',original.className,original.innerHTML);
+      status.id=original.id;
+      states.append(status);
+    }
     append(p,head,grid,states);forms.append(p);
   }
   // This panel retains the existing class used by the interface's selectors.
@@ -146,14 +155,12 @@
   const actions=panel('es-actions'),controls=el('div','es-top-controls');
   append(controls,keep.omp,keep.calculate);actions.append(controls);
   // Existing progress widget, stage text and percentages are moved intact.
-  actions.append(nodes.get('agentProgress'));middle.append(actions);
+  actions.append(nodes.get('agentProgress'));top.append(actions);
   const cancel=el('button','small es-cancel');cancel.type='button';cancel.hidden=true;cancel.setAttribute('onclick','cancelOpticalJob()');actions.append(cancel);
   const fit=keep.fitPanel,fitHeader=el('div','es-fit-heading');
   append(fitHeader,heading('Fitted parameters','fitted_parameters'),nodes.get('fitCount'));
   const fittingControls=el('div','es-fit-numbers');
   append(fittingControls,field('fitSteps','Max steps'),field('fitStop','Stop Δχ²/χ²'));
-  const driftControls=el('div','es-fit-drift');
-  append(driftControls,nodes.get('fitLimitDrift').closest('label'),field('fitDrift','Parameter drift ≤ (fraction)'));
   const legacyControls=el('div','es-fit-numbers');
   legacyControls.id='legacyFitControls';
   for(const id of ['legacyFitSteps','legacyFitAccuracy']){
@@ -171,7 +178,11 @@
   append(fitActions,fitModule,fitDetails,fitButton);
   append(fitFooter,nodes.get('fitAvailability'),fitActions);
   const fitSettings=el('section','es-fit-settings');
-  append(fitSettings,heading('Fit settings'),fittingControls,legacyControls,driftControls,keep.fitOptions,fitFooter);
+  const fitSettingsHeading=el('div','es-fit-settings-heading');
+  append(fitSettingsHeading,heading('Fit settings'),nodes.get('fitLimitDrift').closest('label'));
+  const fitControls=el('div','es-fit-controls');
+  append(fitControls,fittingControls,legacyControls,field('fitDrift','Limit (fraction)'));
+  append(fitSettings,fitSettingsHeading,fitControls,keep.fitOptions,fitFooter);
   fit.replaceChildren();append(fit,fitHeader,nodes.get('fitChecks'),fitSettings);middle.append(fit);
   const charts=keep.charts;charts.classList.add('es-chart-col');
   for(const card of charts.children)card.classList.add('es-chart-card');
@@ -179,7 +190,8 @@
   results.id='opticalResults';
   append(results,nodes.get('opticalSummary'),nodes.get('opticalResultParameters'));
   if(keep.detail)nodes.get('opticalResultParameters').append(keep.detail);
-  append(layout,left,middle,charts,results,extra);
+  append(parameters,left,middle);
+  append(layout,workspace,charts,extra,results);
   // The old wrappers are now empty; every operational control is already in layout.
   root.replaceChildren(layout,nodes.get('solverComparisonPanel'));
 

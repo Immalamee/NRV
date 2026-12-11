@@ -289,6 +289,13 @@
 <button data-i18n="save_chart_csv" onclick="exportActiveChartTable('csv')">Save data table as CSV</button>
 <button data-i18n="save_chart_tsv" onclick="exportActiveChartTable('tsv')">Save data table as TSV</button>
 </div>
+<dialog class="panel optical-error-dialog" id="opticalError" aria-labelledby="opticalErrorTitle" aria-describedby="opticalErrorReason">
+  <header><h2 id="opticalErrorTitle"></h2><form method="dialog"><button class="icon" id="opticalErrorClose" autofocus>×</button></form></header>
+  <p id="opticalErrorReason"></p>
+  <p id="opticalErrorAction"></p>
+  <h3 id="opticalErrorDetails"></h3>
+  <pre id="opticalErrorCode"></pre>
+</dialog>
 <div class="toast hidden" id="toast"></div>
 <script src="/static/vendor/markdown-it-15.0.3/markdown-it.umd.min.js"></script>
 <script src="/static/vendor/katex-0.19.1/katex.min.js"></script>

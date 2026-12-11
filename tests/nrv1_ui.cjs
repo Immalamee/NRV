@@ -40,18 +40,29 @@ async function main() {
     assert.equal(await page.locator('#calculatorFields').isVisible(), false);
     for (const locale of ['en','ru']) {
       await page.evaluate(locale => { if (state.lang !== locale) toggleLanguage(); }, locale);
-      for (const [width,height] of [[1920,1080],[1440,900],[1366,768],[390,844]]) {
+      for (const [width,height] of [[1920,1080],[1440,900],[1366,768],[1181,768],[390,844]]) {
         await page.setViewportSize({width,height});
+        const sideBySide = width >= 1181;
         assert.ok(await selector.isVisible());
         const datasetBox = await datasetPanel.boundingBox();
         const solverBox = await solverPanel.boundingBox();
-        assert.equal(solverBox.x, datasetBox.x);
-        assert.equal(solverBox.width, datasetBox.width);
-        assert.ok(solverBox.y >= datasetBox.y + datasetBox.height);
+        const actionBox = await page.locator('.es-actions').boundingBox();
+        assert.ok(await page.locator('.es-actions button').evaluateAll(buttons =>
+          buttons.every(button => button.scrollWidth <= button.clientWidth + 1)));
+        if (width > 660) {
+          assert.equal(solverBox.x, datasetBox.x);
+          assert.ok(actionBox.x >= solverBox.x + solverBox.width);
+          assert.equal(solverBox.y, actionBox.y);
+        }
+        assert.ok(datasetBox.y >= solverBox.y + solverBox.height);
+        assert.ok(datasetBox.y >= actionBox.y + actionBox.height);
         assert.ok(solverBox.x + solverBox.width <= width);
         assert.ok(await solverPanel.evaluate(panel => panel.scrollWidth <= panel.clientWidth + 1));
         const reactionBox = await page.locator('.es-reaction-panel').boundingBox();
-        if (width >= 660) assert.ok(Math.abs(solverBox.y + solverBox.height - reactionBox.y - reactionBox.height) <= 1);
+        const contentLeft = await page.locator('#optical').evaluate(node => node.getBoundingClientRect().left);
+        assert.ok(Math.abs(reactionBox.x - contentLeft) <= 1);
+        assert.equal(solverBox.y, reactionBox.y);
+        if (width > 660) assert.ok(Math.abs(datasetBox.y + datasetBox.height - reactionBox.y - reactionBox.height) <= 1);
         const spinCard = page.locator('.es-spin-orbit');
         assert.equal(await spinCard.locator('.es-spin-choices button').count(), 3);
         assert.equal(await page.locator('.panel.es-spin').count(), 0);
@@ -66,14 +77,54 @@ async function main() {
           assert.ok(Math.abs(box.x - leftBox.x) < 1);
           assert.ok(Math.abs(box.width - leftBox.width) < 1);
         }
-        assert.ok(reactionBox.width <= leftBox.width * 0.6);
+        assert.ok((await page.locator('.fit-panel').boundingBox()).width <= 321);
+        const [spinStart, spinEnd] = await Promise.all(
+          ['#soV0', '#soA'].map(id => spinCard.locator(id).boundingBox()));
+        assert.ok(spinEnd.x - spinStart.x <= 3 * (spinStart.width + 9));
+        const [angleStart, angleStep] = await Promise.all(
+          ['#angleMin', '#angleStep'].map(id => integration.locator(id).boundingBox()));
+        assert.ok(angleStep.x - angleStart.x < 180);
         const [realFormBox, absorptiveFormBox] = await page.locator('.es-form-panel').evaluateAll(cards =>
-          cards.map(card => ({x:card.getBoundingClientRect().x,width:card.getBoundingClientRect().width})));
-        for (const [upper, lower] of [[reactionBox, realFormBox], [datasetBox, absorptiveFormBox], [solverBox, absorptiveFormBox]]) {
-          assert.ok(Math.abs(upper.x - lower.x) < 1);
-          assert.ok(Math.abs(upper.width - lower.width) < 1);
+          cards.map(card => ({y:card.getBoundingClientRect().y,width:card.getBoundingClientRect().width})));
+        assert.ok(Math.abs(realFormBox.width - absorptiveFormBox.width) < 1);
+        assert.ok(realFormBox.y >= datasetBox.y + datasetBox.height);
+        if (sideBySide) {
+          assert.ok(chartBox.x >= actionBox.x + actionBox.width);
+          assert.equal(chartBox.y, reactionBox.y);
+          const fitPanel = await page.locator('.fit-panel').boundingBox();
+          for (const box of [integrationBox, chartBox]) {
+            assert.ok(Math.abs((fitPanel.y + fitPanel.height) - (box.y + box.height)) <= 1);
+          }
         }
-        if (width >= 1920) assert.ok(chartBox.width > leftBox.width * 3);
+        for (const id of ['opticalCrossChart','opticalPotentialChart']) {
+          const box = await page.locator('#'+id).boundingBox();
+          assert.ok(sideBySide ? box.height / box.width >= .82 && box.height / box.width <= 1.18
+            : Math.abs(box.width - box.height) <= 1, JSON.stringify(box));
+        }
+        assert.ok(await page.locator('#optical').evaluate(root => root.scrollWidth <= root.clientWidth + 1));
+        const fitTicks = await page.locator('.es-fit-section').first().locator('input').evaluateAll(inputs =>
+          inputs.map(input => ({x: input.getBoundingClientRect().x, gap:input.nextElementSibling.getBoundingClientRect().left - input.getBoundingClientRect().right})));
+        assert.equal(new Set(fitTicks.map(tick => tick.x)).size, 2);
+        assert.ok(fitTicks.every(tick => tick.gap >= 0 && tick.gap <= 8));
+        const fitColumns = [...new Set(fitTicks.map(tick => tick.x))].sort((a,b) => a-b);
+        assert.ok(fitColumns[1] - fitColumns[0] < 160);
+        const [fitHeading, driftCheck, settingsRow] = await Promise.all(
+          ['.es-fit-settings-heading h2','#fitLimitDrift','.es-fit-controls'].map(id => page.locator(id).boundingBox()));
+        assert.ok(Math.abs(fitHeading.y + fitHeading.height / 2 - driftCheck.y - driftCheck.height / 2) <= 1);
+        assert.ok(fitHeading.height < 20 && settingsRow.height <= 62);
+        assert.equal(await page.locator('label[for="fitDrift"]').evaluate(label => getComputedStyle(label).borderWidth), '0px');
+        for (const engine of ['nrv_ai','nrv_legacy']) {
+          await fittingModule.selectOption(engine);
+          const [steps, tolerance, drift] = await Promise.all(
+            (engine === 'nrv_ai' ? ['#fitSteps','#fitStop'] : ['#legacyFitSteps','#legacyFitAccuracy'])
+              .concat('#fitDrift').map(id => page.locator(id).boundingBox()));
+          assert.ok(drift.x > tolerance.x + tolerance.width);
+          for (const field of [tolerance, drift]) {
+            assert.equal(field.width, steps.width);
+            assert.equal(field.height, steps.height);
+            assert.ok(Math.abs((field.y + field.height) - (steps.y + steps.height)) <= 1);
+          }
+        }
         const resetBox = await integration.locator('[onclick="applyIntegrationDefaults()"]').boundingBox();
         const radialBox = await integration.locator('#radialStep').boundingBox();
         assert.ok(Math.abs(resetBox.y + resetBox.height - radialBox.y - radialBox.height) < 1);
@@ -96,26 +147,31 @@ async function main() {
           });
         });
         const closed = await placement();
-        if (width >= 1181) {
-          const bottoms = closed.map(([top, height]) => top + height);
-          assert.ok(Math.max(...bottoms) - Math.min(...bottoms) <= 1, JSON.stringify(bottoms));
-        }
         await extra.locator('summary').first().click();
         assert.ok(await potentialSource.isVisible());
         assert.doesNotMatch(await extra.innerText(), /Method \/ constraints|Метод и ограничения/);
         assert.ok(await extra.evaluate(panel => panel.scrollWidth <= panel.clientWidth));
         const opened = await placement();
-        if(width >= 1181)assert.deepEqual(opened, closed);
+        if(sideBySide)assert.deepEqual(opened, closed);
         else assert.equal(opened[2][1], closed[2][1]);
         const expandedDataset = await datasetPanel.boundingBox();
         const expandedSolver = await solverPanel.boundingBox();
-        assert.equal(expandedSolver.x, expandedDataset.x);
-        assert.ok(expandedSolver.y >= expandedDataset.y + expandedDataset.height);
+        if (width > 660) assert.equal(expandedDataset.x, expandedSolver.x);
+        assert.ok(expandedDataset.y >= expandedSolver.y + expandedSolver.height);
         await extra.locator('summary').first().click();
       }
     }
     await page.evaluate(() => { if (state.lang !== 'en') toggleLanguage(); });
     await page.setViewportSize({width:1440,height:1080});
+    const spinWidth = await page.locator('#soV0').evaluate(input => {
+      const measure = value => { input.value = value; return input.getBoundingClientRect().width; };
+      const previous = input.value;
+      const short = measure('1');
+      const long = measure('-123.456');
+      input.value = previous;
+      return { short, long };
+    });
+    assert.ok(spinWidth.short >= 60 && spinWidth.long === spinWidth.short, JSON.stringify(spinWidth));
     const energy = page.locator('#wsEnergy');
     const previousEnergy = await energy.inputValue();
     const workspaceUpdated = page.waitForResponse(response => response.url().endsWith('/api/workspace') &&
@@ -387,6 +443,26 @@ async function main() {
       await page.screenshot({path:path.join(acceptance,'T10-opticmod-return.png')});
       await fs.writeFile(path.join(acceptance,'T10-opticmod-return.json'),JSON.stringify(comparison,null,2));
     }
+    await page.locator('#wsDataset').selectOption('');
+    if (!(await extra.evaluate(node => node.open))) await extra.locator('summary').click();
+    await potentialSource.selectOption('manual');
+    await page.locator('#autoIntegrationGrid').uncheck();
+    for (const [id, value] of Object.entries({
+      wsProjectile: 'p', wsTarget: 'Pb-208', wsEnergy: '0.1',
+      rmax: '20', radialStep: '0.11', angleMin: '1', angleMax: '179', angleStep: '1',
+    })) {
+      await page.locator('#'+id).fill(value);
+      await page.locator('#'+id).press('Tab');
+    }
+    await page.locator('.elastic-calculate').click();
+    const failure = page.locator('#opticalError');
+    await failure.waitFor();
+    assert.match(await failure.locator('#opticalErrorCode').innerText(), /0002.*Ecm.*Rmax/s);
+    assert.match(await failure.locator('#opticalErrorReason').innerText(), /center-of-mass collision energy/i);
+    await page.waitForTimeout(3800);
+    assert.ok(await failure.isVisible());
+    await failure.locator('#opticalErrorClose').click();
+    assert.equal(await failure.isVisible(), false);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ job: job.id, fitJob: fitJob.id, adaptiveJob, aiAdaptiveJob, numerovJob, postArchiveJob, postExternalJob,
       archive: archive.workflow_id, fitTrials: fit.fit.native_trials.length,

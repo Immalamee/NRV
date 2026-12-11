@@ -1,11 +1,14 @@
 /* indexES.html layout, scoped to Optical model. All other pages keep their CSS. */
 body:has(#optical.page.active) main{max-width:none;padding:9px}
-#optical{--es-gap:10px;font-size:12px}
-#optical .es-layout{display:grid;grid-template-columns:clamp(284px,16%,460px) clamp(255px,21%,560px) minmax(0,1fr);margin:0;gap:var(--es-gap);align-items:stretch}
+#optical{--es-gap:10px;--es-number-width:calc(9ch + 5px);font-size:12px}
+#optical .es-layout{display:grid;grid-template-columns:minmax(0,630px) clamp(330px,100% - 570px - var(--es-gap),460px);max-width:1100px;margin-inline:0 auto;gap:var(--es-gap);align-items:start}
+#optical .es-workspace{display:flex;flex-direction:column;gap:var(--es-gap);min-width:0;max-inline-size:630px}
+#optical .es-parameters{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--es-gap);flex:1}
+#optical.external-calculator .es-parameters{display:none}
 #optical .es-left,#optical .es-middle{display:flex;flex-direction:column;min-width:0;min-height:0;gap:var(--es-gap)}
-#optical .es-left{container-type:inline-size}
+#optical :is(.es-left,.es-middle){container-type:inline-size}
 #optical .es-left>*{flex-shrink:0}
-#optical .es-integration,#optical .fit-panel{flex:1 0 auto}
+#optical .es-integration,#optical .es-middle .fit-panel{flex:1 0 auto}
 #optical .panel{padding:10px;border:1px solid #d8dfda;border-radius:10px;background:#fffdfa;box-shadow:0 2px 10px #0d3a350a;min-width:0}
 #optical h2{font-size:14px;font-weight:750;margin:0 0 6px}
 #optical h3{font-size:11px;font-weight:720;margin:0 0 5px}
@@ -15,16 +18,27 @@ body:has(#optical.page.active) main{max-width:none;padding:9px}
 #optical .es-field>span{font-size:10.5px;line-height:1.28;white-space:normal;color:var(--deep);font-weight:600}
 #optical .es-field small{font-size:9px;font-weight:450}
 #optical input:not([type=checkbox]),#optical select,#optical output{height:32px;min-height:32px;width:100%;max-width:100%;min-width:0;border:1px solid var(--laurel);background:white;border-radius:6px;padding:4px 6px;color:var(--deep);font:inherit}
-#optical .es-field input[type=number]::-webkit-inner-spin-button{appearance:none;margin:0}
 #optical output{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#f8faf8;font-variant-numeric:tabular-nums}
+#optical .es-field :is(input[type=number],input[readonly],output){
+  align-self:start;justify-self:start;inline-size:var(--es-number-width);max-inline-size:100%;
+  font-variant-numeric:tabular-nums;
+}
+#optical .es-field input[type=number]{appearance:textfield}
+#optical .es-field input[type=number]::-webkit-inner-spin-button,
+#optical .es-field input[type=number]::-webkit-outer-spin-button{appearance:none;margin:0}
 #optical input[type=checkbox]{appearance:none;width:15px;height:15px;min-width:15px;min-height:15px;margin:0;padding:0;border:1px solid #d6b66e;border-radius:3px;background:#fff9eb;display:grid;place-items:center}
 #optical input[type=checkbox]:checked{background:var(--green);border-color:var(--green)}
 #optical input[type=checkbox]:checked:after{content:'✓';font:12px Arial;color:white}
 #optical input[type=checkbox]:focus-visible{outline:2px solid #498a72;outline-offset:2px}
-#optical :is(.es-top-info,.es-form-pair){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--es-gap)}
-#optical .es-top-info>.panel,#optical .es-dataset-column>.panel{padding:8px}
-#optical .es-dataset-column{display:grid;grid-template-rows:auto 1fr;min-width:0;gap:var(--es-gap)}
-#optical .es-solver-panel{display:grid;align-content:start;gap:4px}
+#optical .es-form-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--es-gap)}
+#optical .es-top-info{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.82fr) minmax(0,1.58fr);gap:var(--es-gap)}
+#optical .es-top-info>.panel{padding:8px}
+#optical .es-reaction-panel{grid-column:1;grid-row:1/3;align-content:center}
+#optical .es-solver-panel{grid-column:2;grid-row:1;display:grid;align-content:center;gap:4px}
+#optical .es-dataset-panel{grid-column:2/4;grid-row:2;align-content:center}
+#optical .es-top-info .es-actions{grid-column:3;grid-row:1}
+#optical .es-starting-potential{width:fit-content;margin:0;color:var(--muted);font-size:11px}
+#optical .es-starting-potential:empty{display:none}
 #optical .es-reaction{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:end}
 #optical .es-isotope-field{position:relative}
 #optical .es-isotope-field input{padding-right:19px}
@@ -38,58 +52,63 @@ body:has(#optical.page.active) main{max-width:none;padding:9px}
 #optical .es-potential-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:9px;gap:7px 8px;align-items:end}
 #optical .es-potential-fields .es-field>span{min-height:17px}
 #optical .es-potential-fields>.es-unavailable{grid-column:2}
-#optical .es-component-states{display:flex;gap:8px;font-size:9px;line-height:1;margin-top:5px}
+#optical .es-component-states{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;text-align:center;font-size:12px;line-height:1.2}
+#optical .es-component-states>span{padding:4px 2px;background:#f0f3ef;border-radius:4px}
+#optical .es-component-states>.component-on{background:#e8f2ea}
 
 #optical .es-unavailable{color:var(--muted)}
 #optical .es-unavailable output{background:#f3f5f2;color:var(--muted);border-style:dashed}
-#optical .es-compact-params{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#optical .es-spin-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px 10px;margin-bottom:7px}
-#optical .es-spin-header h2{margin:0}
+#optical .es-compact-params{display:grid;grid-template-columns:repeat(4,minmax(0,max-content));gap:8px;justify-content:start}
+#optical .es-spin-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-bottom:7px}
+#optical .es-spin-header h2{margin:0;overflow-wrap:anywhere}
 #optical .es-spin{display:flex;align-items:center;gap:6px}
 #optical .es-spin-choices { display:flex; gap:2px; padding:2px; border:1px solid var(--line); border-radius:8px; background:#f1f5f2; }
 #optical .es-spin-choices button { min-width:38px; border:0; background:transparent; color:var(--deep); }
 #optical .es-spin-choices [aria-pressed=true] { background:var(--green); color:white; }
 #optical .es-spin-choices button:focus-visible { outline:2px solid var(--green); outline-offset:2px; }
-#optical .es-integration-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;align-items:end}
+#optical .es-integration-grid{display:grid;grid-template-columns:repeat(3,minmax(0,max-content));gap:6px 9px;justify-content:start;align-items:end}
 #optical .es-integration-grid .es-field>span{line-height:1.18;overflow-wrap:anywhere}
 #optical .es-integration-grid :is(input[type=number],output){height:27px;min-height:27px}
 #optical .es-integration-grid>button{margin:0;padding-inline:3px;white-space:normal}
 #optical .es-actions{padding:9px 10px;flex:none}
-#optical .es-top-controls{display:grid;grid-template-columns:minmax(0,1fr) 93px;gap:8px;align-items:stretch}
+#optical .es-top-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(74px,max-content);gap:8px;align-items:stretch}
 #optical .elastic-omp-actions{display:grid;grid-template-columns:1fr;padding:0;border:0;box-shadow:none;background:transparent;gap:5px}
 #optical .elastic-omp-title{display:block;text-align:left;font-size:14px;font-weight:750}
-#optical .elastic-omp-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#optical .elastic-omp-buttons{display:grid;grid-template-columns:repeat(2,minmax(min-content,1fr));gap:5px}
 #optical .elastic-omp-actions button{font-size:11px;line-height:1.15;min-height:29px;padding:5px 7px;font-weight:550}
+#optical .elastic-omp-buttons button{padding-inline:3px}
 #optical .elastic-omp-actions>button{background:#e8f2ea}
 #optical .elastic-calculate{height:auto;min-width:0;width:100%;margin:0;font-size:14px;align-self:stretch;background:var(--green)!important;border-color:var(--green)!important;color:white!important}
 #optical #agentProgress{margin:5px 0 0;padding:0}
 #optical #agentProgress:has(#agentProgressStage:empty){display:none}
 #optical .agent-progress-track{height:6px}
 #optical .agent-progress-caption{font-size:9px;margin-top:2px}
-#optical .fit-panel{display:flex;flex-direction:column;min-height:0;position:static;padding:10px}
+#optical .fit-panel{display:flex;flex-direction:column;min-height:0;max-inline-size:320px;position:static;padding:10px}
 #optical .es-fit-heading{display:flex;justify-content:space-between;align-items:center;gap:5px;margin-bottom:8px}
 #optical .es-fit-heading h2{margin:0}
 #optical #fitCount{font-size:9px;padding:0;background:none;white-space:nowrap}
 #optical #fitChecks{display:block;max-height:none;overflow:visible;padding:0;border:0;background:transparent}
 #optical .es-fit-section{margin:0 0 9px}
 #optical .es-fit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 9px;padding:5px 7px;background:#e8f2ea;border:1px solid #a8cab0;border-radius:8px}
-#optical .es-fit-option{display:flex;justify-content:space-between;align-items:center;gap:5px;min-width:0;min-height:24px;font-size:10.5px;line-height:1.22}
-#optical .es-fit-option>span{font-size:inherit;color:inherit;min-width:0;white-space:normal}
-#optical .es-fit-option input{order:2}
+#optical .es-fit-option{display:grid;grid-template-columns:15px minmax(0,1fr);justify-self:start;align-items:center;gap:6px;min-width:0;min-height:24px;font-size:10.5px;line-height:1.22}
+#optical .es-fit-option>span{grid-column:2;grid-row:1;font-size:inherit;color:inherit;min-width:0;white-space:normal}
+#optical .es-fit-option :is(input,.es-disabled-check){grid-column:1;grid-row:1}
 #optical .es-fit-inline{display:grid;grid-template-columns:84px minmax(0,1fr);gap:5px;align-items:center;margin:7px 0}
 #optical .es-fit-inline h3{font-size:10.5px;font-weight:450;margin:0;line-height:1.25}
 #optical .es-fit-inline .es-fit-grid:has(input){grid-template-columns:1fr}
 #optical .es-disabled-check{width:15px;height:15px;min-width:15px;border:1px dashed #b8bdb6;border-radius:3px;background:#f1f3ef;opacity:.7}
-#optical .es-fit-numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:8px;margin:0 0 7px}
-#optical .es-fit-drift .es-field{display:grid;grid-template-columns:minmax(0,1fr) 84px;align-items:center;gap:8px}
-#optical :is(.es-fit-numbers,.es-fit-drift) .es-field>span{font-size:10.5px;font-weight:450}
-#optical .es-fit-drift{display:grid;gap:6px;margin-top:2px;padding:7px;border:1px solid var(--line);border-radius:8px}
-#optical .es-fit-drift .check{display:flex;align-items:center;gap:6px;margin:0;font-size:11px}
-#optical .es-fit-drift .check>span{font-size:inherit;white-space:normal}
+#optical .es-fit-settings-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+#optical .es-fit-settings-heading h2{margin:0}
+#optical .es-fit-settings-heading .check{align-items:center;gap:5px;margin:0}
+#optical .es-fit-settings-heading .check>span{color:inherit;line-height:1.2;white-space:normal}
+#optical .es-fit-controls{display:grid;grid-template-columns:minmax(calc(2 * var(--es-number-width) + 6px),1.15fr) minmax(0,1fr);align-items:end;gap:8px}
+#optical .es-fit-numbers{display:grid;grid-area:1/1;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:6px}
+#optical .es-fit-controls .es-field>span{font-size:10.5px;font-weight:450}
+#optical .es-fit-controls>.es-field{grid-area:1/2}
 #optical .fit-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px;background:#e8f2ea;border:1px solid #a8cab0;border-radius:8px;padding:6px 7px;margin-top:8px}
-#optical .fit-options label{display:flex;align-items:flex-start;justify-content:space-between;font-size:10px;gap:5px;min-height:33px;padding-top:3px}
+#optical .fit-options label{display:grid;grid-template-columns:15px minmax(0,1fr);align-content:start;justify-self:start;font-size:10px;gap:6px;min-height:33px;padding-top:3px}
 #optical .fit-options label>span{font-size:inherit;white-space:normal;color:var(--deep)}
-#optical .fit-options input{order:2;margin-top:2px}
+#optical .fit-options input{margin-top:0}
 #optical .fit-options label{line-height:1.2}
 #optical .es-fit-footer{margin-top:auto;padding-top:8px;background:var(--paper)}
 #optical #fitAvailability{font-size:10px;margin-bottom:5px}
@@ -98,26 +117,31 @@ body:has(#optical.page.active) main{max-width:none;padding:9px}
 #optical .es-fit-actions select{font-size:11px}
 #optical .es-fit-actions button{height:32px;min-width:0;padding:4px 6px;font-size:11px;line-height:1.15;white-space:normal}
 #optical .es-fit-actions [onclick="runOptical(true)"]{background:var(--green);color:white;border-color:var(--green)}
-#optical .es-chart-col.optical-top{display:grid;position:static;grid-column:auto;grid-row:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));align-self:stretch;contain:size;gap:var(--es-gap);margin:0;min-height:0}
+#optical .es-chart-col.optical-top{display:grid;position:static;grid-column:auto;grid-row:auto;grid-template-columns:minmax(0,1fr);align-self:start;gap:var(--es-gap);margin:0;min-width:0}
 #optical .es-chart-card{display:flex;flex-direction:column;min-height:0;padding:10px}
 #optical .es-chart-card>.panel-head{flex:none;margin-bottom:6px;flex-wrap:wrap;gap:3px}
 #optical .es-chart-card>.panel-head h2{font-size:14px;margin:0}
 #optical .es-chart-card>#opticalStale{flex:none;margin:0 0 6px;overflow-wrap:anywhere}
 #optical .es-chart-card .toolbar.tight{gap:4px;flex-wrap:wrap}
 #optical .es-chart-card .pill{font-size:9px;padding:2px 4px}
-#optical .es-chart-card>.chart,#optical .es-chart-card>.potential-chart{flex:1 1 0;width:100%;height:0;min-height:0;aspect-ratio:auto;border:1px solid #dae3de;border-radius:9px;background:white;margin:0;overflow:hidden;padding-bottom:22px}
+#optical .es-chart-card>.chart,#optical .es-chart-card>.potential-chart{flex:none;width:100%;height:auto;min-height:0;aspect-ratio:1;border:1px solid #dae3de;border-radius:9px;background:white;margin:0;overflow:hidden;padding-bottom:22px}
 #optical .es-chart-card>.chart:empty:after{content:'No data to display';position:absolute;inset:0;width:100%;height:100%;display:grid;place-items:center;color:var(--muted);font-size:12px;background:transparent;border:0;border-radius:0;opacity:1;white-space:normal}
 #optical .es-chart-card>.chart:not(:empty):after{top:auto;bottom:7px;right:7px}
 html[lang=ru] #optical .es-chart-card>.chart:empty:after{content:'Нет данных для отображения'}
 #optical .es-cancel{margin-top:5px}
-#optical .es-extras{grid-column:1;align-self:start;padding:7px 10px;margin-top:0}
+#optical .es-extras{grid-column:1;justify-self:start;padding:7px 10px;margin-top:0;max-width:100%}
 #optical .es-extras>summary{font-size:10px;cursor:pointer}
 #optical .es-extra-body{display:grid;gap:9px;padding-top:9px}
 #optical .es-potential-source{max-inline-size:260px}
 #optical .es-extra-body .integration-auto{display:flex;align-items:center;gap:6px;margin:0}
 #optical .workspace-file-actions{display:flex;flex-wrap:wrap;gap:5px}
 #optical .es-extra-body .elastic-context{display:flex;flex-wrap:wrap;font-size:11px;gap:6px}
-@media(max-height:840px) and (min-width:1101px){
+@media(min-width:1181px){
+  #optical:not(.external-calculator) :is(.es-workspace,.es-chart-col.optical-top){align-self:stretch}
+  #optical:not(.external-calculator) .es-chart-col.optical-top{contain:size;grid-template-rows:repeat(2,minmax(0,1fr))}
+  #optical:not(.external-calculator) .es-chart-card>.chart{flex:1 1 0;aspect-ratio:auto}
+}
+@media(max-height:840px) and (min-width:1181px){
   #optical{--es-gap:8px}
   body:has(#optical.page.active) main{padding:6px}
   #optical .es-form-panel{padding:9px 8px}
@@ -130,20 +154,13 @@ html[lang=ru] #optical .es-chart-card>.chart:empty:after{content:'Нет дан�
   #optical .fit-options{padding:5px 6px;margin-top:5px}
   #optical .fit-options label{min-height:29px}
   #optical .es-fit-inline{margin:5px 0}
-  #optical .es-top-controls{grid-template-columns:minmax(0,1fr) 80px}
 }
-@media(max-width:1420px) and (min-width:1101px){
+@media(max-width:1420px) and (min-width:1181px){
   #optical .es-fit-inline{grid-template-columns:75px minmax(0,1fr)}
 }
 @media(max-width:1180px){
-  #optical .es-layout{grid-template-columns:minmax(0,clamp(0px,47%,330px)) minmax(0,1fr);gap:10px}
-  #optical .es-chart-col.optical-top{grid-column:1/-1;contain:none;min-height:0}
-  #optical .es-left,#optical .es-middle{height:auto;min-height:0}
-  #optical .fit-panel{overflow:visible}
-  #optical .es-fit-footer{position:static}
-  #optical .es-chart-col.optical-top{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}
-  #optical .es-chart-card{height:auto}
-  #optical .es-chart-card>.chart,#optical .es-chart-card>.potential-chart{flex:none;height:clamp(270px,34dvh,390px)}
+  #optical .es-layout{grid-template-columns:minmax(0,1fr)}
+  #optical .es-chart-col.optical-top{grid-template-columns:repeat(2,minmax(0,440px));justify-content:start}
 }
 @container(max-width:385px){
   #optical .es-form-panel{padding-inline:8px}
@@ -152,23 +169,32 @@ html[lang=ru] #optical .es-chart-card>.chart:empty:after{content:'Нет дан�
   #optical :is(.es-top-info,.es-form-pair) select{font-size:11px;padding-inline:4px}
   #optical .es-reaction input{font-size:11px;padding-inline-start:4px}
   #optical .es-isotope-field .icon{height:24px}
-  #optical .es-dataset-row{grid-template-columns:minmax(0,1fr);gap:4px}
-  #optical .es-dataset-row button{justify-self:end;min-height:25px;font-size:10px}
   #optical .es-integration-grid>button{min-height:28px}
 }
 @container(max-width:320px){
   #optical :is(.es-form-head,.es-solver-panel) select{font-size:10px;padding-inline:3px}
+  #optical .es-form-panel{padding-inline:6px}
+  #optical .es-potential-fields{column-gap:4px}
 }
 @container(max-width:265px){
-  #optical :is(.es-top-info,.es-form-pair){grid-template-columns:minmax(0,1fr)}
+  #optical .es-form-pair{grid-template-columns:minmax(0,1fr)}
+}
+@container(max-width:240px){
+  #optical .es-fit-controls{grid-template-columns:minmax(0,1fr)}
+  #optical .es-fit-controls>.es-field{grid-area:2/1}
 }
 @media(max-width:660px){
-  #optical .es-layout{grid-template-columns:minmax(0,1fr)}
-  #optical .es-chart-col.optical-top{grid-template-columns:1fr}
-  #optical .es-integration,#optical .fit-panel{flex:0 0 auto}
-  #optical .es-chart-card{width:100%}
-  #optical .es-chart-card>.chart,#optical .es-chart-card>.potential-chart{height:clamp(252px,34dvh,335px)}
+  #optical .es-top-info{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #optical .es-reaction-panel{grid-column:1;grid-row:1}
+  #optical .es-solver-panel{grid-column:2;grid-row:1}
+  #optical .es-top-info .es-actions{grid-column:1/-1;grid-row:2}
+  #optical .es-dataset-panel{grid-column:1/-1;grid-row:3}
+  #optical .es-parameters{grid-template-columns:minmax(0,1fr)}
+  #optical .es-chart-col.optical-top{grid-template-columns:minmax(0,440px)}
   #optical .es-field>span{font-size:10px}
+}
+@media(max-width:340px){
+  #optical .es-top-info>.es-reaction-panel{padding-inline:5px}
 }
 
 #optical .optical-diagnostic-actions { margin-inline-start: auto; }
@@ -191,10 +217,19 @@ html[lang=ru] #optical .es-chart-card>.chart:empty:after{content:'Нет дан�
 
 #optical .es-results { grid-column:1/-1; max-width:100%; align-self:start; }
 #optical .es-results:has(#opticalSummary:empty):not(:has(#legacyResultTable:not(:empty))) { display:none; }
-@media(min-width:1181px){
-  #optical .es-extras{grid-row:2}
-  #optical .es-results{grid-row:2;grid-column:2/-1}
+#optical .es-results:has(.es-dataset-status):not(:has(#opticalSummary>*:not(.es-dataset-status))):not(:has(#legacyResultTable:not(:empty))){
+  width:fit-content;padding:6px 10px;background:#eaf1ec;box-shadow:none;
 }
+#optical .es-dataset-status{margin:0;overflow-wrap:anywhere}
+.optical-error-dialog{width:min(540px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;color:var(--deep)}
+.optical-error-dialog::backdrop{background:rgb(20 38 33 / 48%)}
+.optical-error-dialog header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.optical-error-dialog header h2{margin:0;font-size:19px}
+.optical-error-dialog header button{margin:0;line-height:1;font-size:21px}
+.optical-error-dialog p{margin:8px 0}
+.optical-error-dialog p:empty{display:none}
+.optical-error-dialog h3{margin:15px 0 5px;font-size:13px}
+.optical-error-dialog pre{max-height:32dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:9px;background:#eef3ef;border-radius:6px;color:var(--deep);font-size:12px}
 #optical:not(.external-calculator) #opticalResultParameters:has(#legacyResultTable:empty){display:none}
 #optical #opticalResultParameters{display:grid;gap:12px;margin-block-start:14px;padding-block-start:12px;border-block-start:1px solid var(--line)}
 #optical #opticalResultParameters :is(#parameterComparison,#legacyResultTable){min-width:0;width:min(100%,48rem)}
@@ -215,7 +250,6 @@ html[lang=ru] #optical .es-chart-card>.chart:empty:after{content:'Нет дан�
 #optical .es-result-switch { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
 #optical .es-result-switch select { width:auto; min-height:28px; max-width:100%; }
 #optical .es-fit-settings { display:flex; flex:1; flex-direction:column; margin-top:9px; padding-top:9px; border-top:1px solid var(--line); }
-#optical .es-fit-settings h2 { margin-bottom:7px; }
 
 #optical .fit-protocol-link{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 0}
 #optical .fit-protocol-link>button{margin:0}
@@ -259,12 +293,7 @@ html[lang=ru] #optical .es-chart-card>.chart:empty:after{content:'Нет дан�
   display:none;
 }
 #optical.external-calculator .es-chart-col.optical-top{
-  grid-template-rows:auto;align-self:start;contain:none;
-}
-@media(min-width:1181px){
-  #optical.external-calculator .es-chart-card>.chart{
-    flex:none;height:clamp(398px,42.6dvh,426px);
-  }
+  grid-template-columns:minmax(0,440px);
 }
 
 #optical .es-calculator-import{display:grid;justify-items:start;gap:4px;line-height:1.35;min-width:0}
