@@ -1,15 +1,62 @@
 from types import SimpleNamespace
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app.services import adaptive_optical_workflow as workflow, global_omp, hub_plans
 from app.services.omp_screening import shortlist
+
+
+def test_potential_preview_respects_energy_frame_and_provides_publication():
+    from app.main import app
+
+    client = TestClient(app)
+    endpoint = '/api/global-omp/evaluate/builtin:koning-delaroche-2003-p'
+    system = {'projectile': 'p', 'target': 'Ca-40'}
+    cm = client.get(endpoint, params={**system, 'energy_mev': 40, 'energy_frame': 'cm'})
+    lab = client.get(endpoint, params={**system, 'energy_mev': 41})
+    assert cm.status_code == lab.status_code == 200
+    result = cm.json()
+    assert result['energy_lab_mev'] == 41
+    assert result['preview'] == lab.json()['preview']
+    assert len(result['preview']['r_fm']) == len(result['preview']['imag_total']) > 8
+    assert result['candidate']['reference_kind'] == 'publication'
+    assert result['candidate']['reference_url'] == 'https://doi.org/10.1016/S0375-9474(02)01321-0'
+    invalid = client.get(endpoint, params={**system, 'energy_mev': 0})
+    assert invalid.status_code == 400
 
 
 def candidate(id_, match='declared_range', **overrides):
     return {'id': id_, 'name': id_, 'source': 'Test catalog', 'applicability_match': match,
             'adapter_status': 'native', 'calculation_kind': 'published_formula_adapted',
             'energy_range_mev': [20, 70], 'mass_range': [45, 70], 'charge_range': [22, 30], **overrides}
+
+
+def test_initial_omp_only_uses_in_scope_valid_formulas(monkeypatch):
+    from app.main import app
+
+    rows = [candidate('extrapolation', 'nearby_reference', score=1000),
+            candidate('manual-only', automatic_use_disabled=True, score=1000),
+            candidate('nonphysical', score=200), candidate('valid', score=100)]
+    calls = []
+
+    def evaluate(candidate_id, projectile, target, energy, **kwargs):
+        calls.append((candidate_id, energy))
+        assert kwargs['preview_points'] == 0
+        return {'payload': {'v0': 45, 'r0': 0 if candidate_id == 'nonphysical' else 1.24}}
+
+    monkeypatch.setattr(global_omp, 'list_global_omp_candidates', lambda *args, **kwargs: {'items': rows})
+    monkeypatch.setattr(global_omp, 'evaluate_global_omp', evaluate)
+    client = TestClient(app)
+    query = {'projectile': 'p', 'target': 'Fe-56', 'energy_mev': 56, 'energy_frame': 'cm'}
+    result = client.get('/api/global-omp/initial', params=query)
+    assert result.status_code == 200
+    assert result.json()['candidate']['id'] == 'valid'
+    assert result.json()['payload']['imag_r0'] == 1.24
+    assert [name for name, _ in calls] == ['nonphysical', 'valid']
+    assert all(energy == pytest.approx(57) for _, energy in calls)
+    assert client.get('/api/global-omp/initial', params={**query, 'source_mode': 'ripl'}).json()['payload'] is None
+    assert client.get('/api/global-omp/initial', params={**query, 'energy_mev': 90}).json()['payload'] is None
 
 
 def test_tiers_scope_distance_and_source_are_deterministic():

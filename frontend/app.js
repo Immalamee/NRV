@@ -1,5 +1,6 @@
 const API = "/api";
-const palette = {deep:"#0D3A35", green:"#276152", laurel:"#B1B7AB", cream:"#FBF6F0", gray:"#71817b"};
+const palette = {deep:"#0D3A35", green:"#276152", laurel:"#B1B7AB", cream:"#FBF6F0", gray:"#71817b",
+  imaginary:"#2563b6", imaginaryStart:"#5687bf"};
 const state = {
   lang:"en", datasets:[], currentDataset:null, currentExperiment:null,
   opticalResult:null, workflow:null, workflowId:null, trace:[], selectedTrace:null, traceView:"decision",
@@ -777,7 +778,7 @@ Object.assign(I18N.ru, {
   dataset_not_compatible:"Текущий набор не соответствует выбранным частице, мишени или энергии.",
   calculation_dataset:"Набор для расчёта", clear_calculation_dataset:"Сброс", no_fit_data:"Выберите набор данных для подгонки.",
   auto_integration_grid:"Автонастройка сетки", integration_manual:"Ручная сетка интегрирования",
-  limit_parameter_drift:"Ограничивать изменение параметров",
+  limit_parameter_drift:"Лимит дрейфа",
   enforce_physical_bounds:"Соблюдать физические ограничения", agent_parameter_control:"Агент может менять формы и параметры потенциала",
   drift_normal:"Параметры менялись в обычных пределах", drift_moderate:"Изменения параметров превышают 10%", drift_large:"Большие изменения параметров требуют проверки", drift_extreme:"Очень большие изменения: стартовый OMP может быть неподходящим",
   physical_protocol:"Физический протокол", agent_actions:"Изменения агента", no_agent_actions:"Предварительных изменений агента не было",
@@ -840,6 +841,29 @@ function localizedText(value){
   return text;
 }
 function toast(message){const el=$("toast");el.textContent=message;el.classList.remove("hidden");setTimeout(()=>el.classList.add("hidden"),3500)}
+function reportOpticalFailure(error){
+  const raw=String(error?.message||error);
+  if(!/\b0002\b.*\bEcm\b.*\bRmax\b/is.test(raw)){
+    $("opticalSummary").textContent=raw;
+    toast(raw);
+    return;
+  }
+  const title=alphaText("Расчёт не выполнен","Calculation failed");
+  $("opticalSummary").textContent=title;
+  if(!$("optical").classList.contains("active")){toast(title);return;}
+  $("opticalErrorTitle").textContent=title;
+  $("opticalErrorReason").textContent=alphaText(
+    "Энергия столкновения в системе центра масс ниже потенциала на внешней границе Rₘₐₓ.",
+    "The center-of-mass collision energy is below the potential at the outer boundary Rₘₐₓ.");
+  $("opticalErrorAction").textContent=alphaText(
+    "Проверьте энергию реакции и её систему отсчёта, параметры потенциала и радиус интегрирования.",
+    "Check the reaction energy and its reference frame, the potential parameters and the integration radius.");
+  $("opticalErrorClose").setAttribute("aria-label",alphaText("Закрыть","Close"));
+  $("opticalErrorDetails").textContent=alphaText("Код и сообщение решателя","Solver code and message");
+  $("opticalErrorCode").textContent=raw;
+  const dialog=$("opticalError");
+  if(!dialog.open)dialog.showModal();
+}
 const activeRequests = new Set();
 window.addEventListener('pagehide', () => {for(const c of activeRequests)c.abort();if(state.activeOpticalJob)navigator.sendBeacon(API+'/jobs/'+encodeURIComponent(state.activeOpticalJob)+'/cancel',new Blob(['{}'],{type:'application/json'}));saveHubMessages();});
 async function api(path, options={}){
@@ -871,6 +895,7 @@ function applyTranslations(){
   document.querySelector('[data-trace-view="tools"]')?.replaceChildren(document.createTextNode(tr("tools_view")));
   document.querySelector('[data-trace-view="raw"]')?.replaceChildren(document.createTextNode(tr("raw_view")));
   renderCurrentDatasetState();
+  renderInitialPotential();
   updateGeometryReadout();
   updateElasticContext();
   updateAgentProgress(state.workflow);
@@ -1469,8 +1494,10 @@ async function init(){
       $("opticalStale")?.remove();
       renderSelectedDatasetCharts(datasetById(val("wsDataset")));
     }
+    scheduleInitialPotential();
     schedulePotentialPreview();
   });
+  $("sourceMode")?.addEventListener("change",scheduleInitialPotential);
   ["wsProjectile","wsTarget","wsEnergy","wsEnergyFrame"].forEach(id=>$(id)?.addEventListener("change",handleWorkspaceIdentityChange));
   $("wsDataset")?.addEventListener("change",handleDatasetSelectorChange);
   for(const name of ["input","change"])$("optical")?.addEventListener(name,event=>{
@@ -1494,6 +1521,7 @@ async function init(){
     }
   }catch(error){toast(error.message);}
   await restoreOpticalWorkspace();
+  scheduleInitialPotential();
   scheduleCalculatorReadiness();
   renderCurrentDatasetState();updateGeometryReadout();loadModules();updateWorkflowStatus(null);$("interventionJson")?.addEventListener("input",()=>$("interventionJson").dataset.touched="1");schedulePotentialPreview(0);
 }
@@ -1564,7 +1592,7 @@ function renderSelectedDatasetCharts(d){
   $("ompCurvesButton").hidden=true;
   $("chiBadge").textContent="χ² —";
   $("fitBadge").textContent=tr("no_fit");
-  $("opticalSummary").innerHTML=d?`<div class="notice">${esc(tr("dataset_selected"))}: ${esc(d.title||d.id)}</div>`:"";
+  $("opticalSummary").innerHTML=d?`<p class="es-dataset-status">${esc(tr("dataset_selected"))}: ${esc(d.title||d.id)}</p>`:"";
   $("parameterComparison").innerHTML="";
   $("legacyResultTable").innerHTML="";
   drawExperimentOnly("opticalCrossChart",d);
@@ -1581,12 +1609,13 @@ function drawExperimentOnly(chartId,dataset){
     angleUnit:dataset?.x_unit});
 }
 
-function setCurrentDatasetLocal(d,{syncSystem=false,renderCharts=true,preview=true}={}){
+function setCurrentDatasetLocal(d,{syncSystem=false,renderCharts=true,preview=true,initialPotential=true}={}){
   state.currentDataset=d||null;
   if(d){ensureDatasetOption(d);$("wsDataset").value=d.id||"";if(syncSystem){$("wsProjectile").value=particleText(d.projectile)||val("wsProjectile");$("wsTarget").value=particleText(d.target)||val("wsTarget");if(Number.isFinite(Number(d.energy_mev)))setOpticalField("wsEnergy",d.energy_mev);if(d.energy_frame)$("wsEnergyFrame").value=d.energy_frame;}state.currentExperiment=d;}
   else{$("wsDataset").value="";}
   syncWorkspaceFields();renderCurrentDatasetState();applyAutoAngularWindow();
   if(renderCharts){state.opticalResult=null;renderSolverComparison(null);renderSelectedDatasetCharts(d);}
+  if(syncSystem&&initialPotential)scheduleInitialPotential();
   if(preview){state.potentialChartMode="preview";schedulePotentialPreview();}
   if(selectedCalculator())scheduleCalculatorReadiness();
 }
@@ -1639,6 +1668,7 @@ async function handleWorkspaceIdentityChange(event){
   const d=datasetById(val("wsDataset"));
   state.opticalResult=null;
   renderSelectedDatasetCharts(d);
+  scheduleInitialPotential();
   await applyWorkspace({quiet:true});
   syncWorkspaceFields();renderCurrentDatasetState();updateElasticContext();
   if(["wsProjectile","wsTarget"].includes(event?.target?.id))await refreshParticipantGeometry();
@@ -1646,13 +1676,21 @@ async function handleWorkspaceIdentityChange(event){
 }
 async function refreshParticipantGeometry(){
   const pairs=[["wsProjectile","projectileRadiusR0"],["wsTarget","targetRadiusR0"]];
-  await Promise.all(pairs.map(async([source,input])=>{try{const card=await api(`/nuclides/${encodeURIComponent(val(source))}`);const a=Number(card?.nucleus?.a),radius=Number(card?.derived?.radius_fm_estimate);if(Number.isFinite(a)&&a>0&&Number.isFinite(radius))setOpticalField(input,radius/Math.cbrt(a));}catch{}}));
+  await Promise.all(pairs.map(async([source,input])=>{
+    const notation=val(source);
+    try{
+      const card=await api(`/nuclides/${encodeURIComponent(notation)}`);
+      const a=Number(card?.nucleus?.a),radius=Number(card?.derived?.radius_fm_estimate);
+      if(val(source)===notation&&Number.isFinite(a)&&a>0&&Number.isFinite(radius))setOpticalField(input,radius/Math.cbrt(a));
+    }catch{}
+  }));
   updateGeometryReadout();schedulePotentialPreview();
 }
 async function useExperimentSearchSystem(){
-  $("wsProjectile").value=val("expProjectile").trim();$("wsTarget").value=val("expTarget").trim();const energy=Number(val("expEnergy"));if(Number.isFinite(energy)&&energy>0)setOpticalField("wsEnergy",energy);setCurrentDatasetLocal(null);await refreshParticipantGeometry();await applyWorkspace();
+  $("wsProjectile").value=val("expProjectile").trim();$("wsTarget").value=val("expTarget").trim();const energy=Number(val("expEnergy"));if(Number.isFinite(energy)&&energy>0)setOpticalField("wsEnergy",energy);setCurrentDatasetLocal(null);scheduleInitialPotential();await refreshParticipantGeometry();await applyWorkspace();
 }
 function applySampleProfile(profile, select=true){
+  clearInitialPotential();
   const ws=profile.workspace||{}, p=profile.optical_parameters||{};
   const calculator=p.external_calculator?"external:"+p.external_calculator.calculator_id:null;
   if(calculator&&!calculatorProfiles.has(calculator)){
@@ -1668,7 +1706,7 @@ function applySampleProfile(profile, select=true){
   renderCalculatorFields(p.external_calculator);
   syncWorkspaceFields();updateComponentStates();updateGeometryReadout();if(select&&ws.dataset_frame_id)$("wsDataset").value=ws.dataset_frame_id;renderCurrentDatasetState();applyAutoAngularWindow();schedulePotentialPreview();
 }
-async function loadSample(){try{const data=await api("/sample/load",{method:"POST",body:"{}"});await refreshDatasetSelector();applySampleProfile(data.profile,true);setCurrentDatasetLocal(data.dataset,{syncSystem:true});renderExperiment(data.dataset);await applyWorkspace({quiet:true});toast(tr("sample_loaded"));}catch(e){toast(e.message)}}
+async function loadSample(){try{const data=await api("/sample/load",{method:"POST",body:"{}"});await refreshDatasetSelector();applySampleProfile(data.profile,true);setCurrentDatasetLocal(data.dataset,{syncSystem:true,initialPotential:false});renderExperiment(data.dataset);await applyWorkspace({quiet:true});toast(tr("sample_loaded"));}catch(e){toast(e.message)}}
 
 
 function saveWorkspaceFile(){
@@ -1687,7 +1725,7 @@ async function loadWorkspaceFile(event){
     if(!snapshot||typeof snapshot!=="object"||!snapshot.workspace||!snapshot.optical_parameters)throw new Error(tr("invalid_workspace"));
     applySampleProfile({workspace:snapshot.workspace,optical_parameters:snapshot.optical_parameters},false);
     await refreshDatasetSelector();
-    if(snapshot.selected_dataset_id){const selected=datasetById(snapshot.selected_dataset_id);if(selected)setCurrentDatasetLocal(selected,{syncSystem:true});else setCurrentDatasetLocal(null);}
+    if(snapshot.selected_dataset_id){const selected=datasetById(snapshot.selected_dataset_id);if(selected)setCurrentDatasetLocal(selected,{syncSystem:true,initialPotential:false});else setCurrentDatasetLocal(null);}
     state.trace=Array.isArray(snapshot.execution_trace)?snapshot.execution_trace:[];state.workflow=snapshot.workflow_state||null;state.workflowId=snapshot.workflow_id||snapshot.workflow_state?.workflow_id||null;updateWorkflowStatus(state.workflow||{workflow_id:state.workflowId,status:state.workflowId?"paused":""});renderTrace();await applyWorkspace();
     updateScientificFitAvailability();
     toast(tr("workspace_opened")+(snapshot.optical_parameters.solver_mode==="fast"?" · "+tr("workspace_fast_solver_replaced"):""));
@@ -1829,10 +1867,74 @@ const POTENTIAL_FORM_IDS=[
   "projectileRadiusR0","targetRadiusR0","coulombR0","projectileSpin","soV0","soW0","soR0","soA",
   "rmax","radialStep"
 ];
+const STARTING_POTENTIAL_FIELDS=POTENTIAL_FORM_IDS.filter(id=>!["rmax","radialStep","projectileRadiusR0","targetRadiusR0"].includes(id));
+
+function renderInitialPotential(){
+  const target=$("opticalStartingPotential");
+  if(!target)return;
+  const current=state.initialPotential?.key===initialPotentialQuery().toString()?state.initialPotential:null;
+  const name=current?.name;
+  target.textContent=name ? alphaText("Начальный потенциал","Starting potential")+" · "+name
+    : current?.unmatched ? alphaText("Для этой реакции нет подходящего глобального потенциала.","No global potential matches this reaction.") : "";
+}
+function clearInitialPotential(){
+  state.initialPotentialRequest?.controller.abort();
+  state.initialPotentialRequest=null;
+  state.initialPotential=null;
+  renderInitialPotential();
+}
+function initialPotentialQuery(){
+  return new URLSearchParams({projectile:val("wsProjectile").trim(),target:val("wsTarget").trim(),
+    energy_mev:String(num("wsEnergy")),energy_frame:val("wsEnergyFrame"),source_mode:val("sourceMode")});
+}
+function scheduleInitialPotential(){
+  const query=initialPotentialQuery(),key=query.toString(),previous=state.initialPotential;
+  if(selectedCalculator()||val("sourceMode")==="manual"){
+    clearInitialPotential();
+    return;
+  }
+  if(previous?.key===key||state.initialPotentialRequest?.key===key||state.manualPotentialKey===key)return;
+  state.manualPotentialKey=null;
+  state.initialPotentialRequest?.controller.abort();
+  state.initialPotentialRequest=null;
+  renderInitialPotential();
+  if(!query.get("projectile")||!query.get("target")||!(num("wsEnergy")>0))return;
+  const controller=new AbortController();
+  const readFields=()=>STARTING_POTENTIAL_FIELDS.map(id=>[id,val(id)]);
+  const snapshot=JSON.stringify(readFields()),prior=previous?.fallback||readFields();
+  const request={key,controller};
+  state.initialPotentialRequest=request;
+  request.promise=api(`/global-omp/initial?${query}`,{signal:controller.signal,timeoutMs:8000}).then(result=>{
+    if(controller.signal.aborted||initialPotentialQuery().toString()!==key||
+      selectedCalculator()||snapshot!==JSON.stringify(readFields()))return;
+    if(result.payload){
+      applyOpticalPayloadToCalculator(result.payload,{initial:true});
+      state.initialPotential={key,name:result.candidate.name,fallback:prior};
+    }else{
+      if(previous?.fallback){
+        for(const [id,value] of prior)setOpticalField(id,value);
+        updateComponentStates();updateGeometryReadout();schedulePotentialPreview(0);
+      }
+      state.initialPotential={key,unmatched:true};
+    }
+    renderInitialPotential();
+  }).catch(()=>{}).finally(()=>{
+    if(state.initialPotentialRequest===request)state.initialPotentialRequest=null;
+  });
+}
 function bindFormState(){
   POTENTIAL_FORM_IDS.forEach(id=>{
     const element=$(id);if(!element)return;
-    const handler=()=>{state.potentialChartMode="preview";updateComponentStates();updateGeometryReadout();schedulePotentialPreview();};
+    const handler=()=>{
+      if(STARTING_POTENTIAL_FIELDS.includes(id)){
+        clearInitialPotential();
+        state.manualPotentialKey=initialPotentialQuery().toString();
+      }
+      state.potentialChartMode="preview";
+      updateComponentStates();
+      updateGeometryReadout();
+      schedulePotentialPreview();
+    };
     element.addEventListener("input",handler);element.addEventListener("change",handler);
   });
 }
@@ -1871,8 +1973,8 @@ function updateGeometryReadout(){
   const ap=massNumber(val("wsProjectile")),at=massNumber(val("wsTarget"));
   const pr=Number.isFinite(ap)?num("projectileRadiusR0")*Math.cbrt(ap):NaN;
   const tradius=Number.isFinite(at)?num("targetRadiusR0")*Math.cbrt(at):NaN;
-  if($("projectileRadiusR"))$("projectileRadiusR").value=opticalNumber(nrvNumberValue(pr),3);
-  if($("targetRadiusR"))$("targetRadiusR").value=opticalNumber(nrvNumberValue(tradius),3);
+  if($("projectileRadiusR"))$("projectileRadiusR").value=nrvNumberValue(pr).replace(".",",")||"—";
+  if($("targetRadiusR"))$("targetRadiusR").value=nrvNumberValue(tradius).replace(".",",")||"—";
 }
 function safeFilename(value){return String(value||"nrv-chart").trim().replace(/[^a-zA-Z0-9а-яА-ЯёЁ._-]+/g,"-").replace(/^-+|-+$/g,"")||"nrv-chart";}
 function chartTitle(id){
@@ -2019,14 +2121,17 @@ async function runOptical(fit){
   state.opticalSubmitting=true;
   updateScientificFitAvailability();
   const summary=$("opticalSummary"),stage=fit?"fit":"baseline";
+  let snapshot,revision;
   try{
+    while(state.initialPotentialRequest)await state.initialPotentialRequest.promise;
     const payload=opticalPayload(fit), external=Boolean(payload.external_calculator);
     const previous=state.opticalResult?.input;
     if(external&&!payload.dataset_frame_id&&previous?.external_calculator?.calculator_id===payload.external_calculator.calculator_id
       &&["projectile","target","energy_mev","energy_frame"].every(key=>previous[key]===payload[key])){
       payload.dataset_frame_id=previous.dataset_frame_id;
     }
-    const revision=state.opticalInputRevision||0,snapshot=opticalInputSnapshot();
+    revision=state.opticalInputRevision||0;
+    snapshot=opticalInputSnapshot();
     if(fit&&!external&&!payload.dataset_frame_id){
       summary.textContent=tr("no_fit_data");
       toast(tr("no_fit_data"));
@@ -2051,9 +2156,14 @@ async function runOptical(fit){
     renderTrace();
     updateAgentProgress({status:"complete"});
   }catch(error){
-    summary.textContent=error.message;
-    updateAgentProgress({status:/cancel/i.test(error.message)?"cancelled":"failed",current_stage:stage});
-    toast(error.message);
+    if(snapshot&&(revision!==(state.opticalInputRevision||0)||snapshot!==opticalInputSnapshot())){
+      updateAgentProgress({status:"idle"});
+      return;
+    }
+    const cancelled=/cancel/i.test(error.message);
+    updateAgentProgress({status:cancelled?"cancelled":"failed",current_stage:stage});
+    if(cancelled)summary.textContent=tr("workflow_stopped");
+    else reportOpticalFailure(error);
   }finally{
     state.opticalSubmitting=false;
     updateScientificFitAvailability();
@@ -2094,6 +2204,7 @@ async function runOMPWorkflow(autoFit=true){
   };
   try{
     updateAgentProgress({status:"running",current_stage:"experiment",progress:1});
+    while(state.initialPotentialRequest)await state.initialPotentialRequest.promise;
     const p=opticalPayload(false),selected=selectedFitParams();
     snapshot=opticalInputSnapshot();
     const payload={projectile:p.projectile,target:p.target,energy_mev:p.energy_mev,energy_frame:p.energy_frame,dataset_id:val("wsDataset")||null,source_mode:p.external_calculator?"auto":val("sourceMode"),solver_mode:p.solver_mode,...fittingPreferences(),external_calculator:p.external_calculator,candidate_limit:8,auto_fit:Boolean(autoFit),fit_parameter_sets:selected.length?[selected]:null,fit_max_steps:Math.min(50,num("fitSteps")),fit_stop_relative:num("fitStop"),max_parameter_change:Math.max(0,num("fitDrift")),limit_parameter_drift:Boolean($("fitLimitDrift")?.checked),enforce_physical_bounds:Boolean($("fitPhysicalBounds")?.checked),agent_parameter_control:Boolean($("agentParameterControl")?.checked),manual_parameters:p,locale:state.lang,save_state:true,trace_level:"full"};
@@ -2131,7 +2242,7 @@ async function runOMPWorkflow(autoFit=true){
       if(job.status==="failed")throw new Error(job.error||job.message);
       if(job.status==="cancelled"){updateAgentProgress({status:'cancelled'});$("opticalSummary").innerHTML=`<div class="notice">${esc(tr("workflow_stopped"))}</div>`;break}
     }
-  }catch(e){updateAgentProgress({status:'failed'});toast(e.message);$("opticalSummary").textContent=e.message}
+  }catch(e){updateAgentProgress({status:'failed'});reportOpticalFailure(e);}
   finally{
     if(state.activeOpticalJob===jobId)state.activeOpticalJob=null;
     state.opticalSubmitting=false;
@@ -2683,7 +2794,7 @@ async function selectOMP(index){
     drawPotentialPreview("ompPreview",d.preview);$("applyOmpBtn").disabled=Boolean(selectedCalculator());$("applyOmpBtn").title=c.automatic_use_disabled?tr("automatic_disabled"):"";
   }catch(e){toast(e.message)}
 }
-function applySelectedOMP(){const p=state.selectedOmp?.payload;if(!p)return;const map={real_form:"realForm",imaginary_form:"imagForm",v0:"v0",r0:"r0",a:"a0",surface_v0:"surfaceV0",surface_w0:"surfaceW0",surface_real_r0:"surfaceRealR0",surface_real_a:"surfaceRealA",surface_imag_r0:"surfaceImagR0",surface_imag_a:"surfaceImagA",w0:"w0",imag_r0:"imagR0",imag_a:"imagA",projectile_radius_r0:"projectileRadiusR0",target_radius_r0:"targetRadiusR0",coulomb_r0:"coulombR0",projectile_spin:"projectileSpin",spin_orbit_v0:"soV0",spin_orbit_w0:"soW0",spin_orbit_real_r0:"soR0",spin_orbit_real_a:"soA"};Object.entries(map).forEach(([key,id])=>{if(p[key]!==undefined&&$(id))setOpticalField(id,p[key])});closeModal("ompModal");updateComponentStates();updateGeometryReadout();schedulePotentialPreview(0);toast(tr("candidate_applied"));}
+function applySelectedOMP(){const p=state.selectedOmp?.payload;if(!p)return;clearInitialPotential();const map={real_form:"realForm",imaginary_form:"imagForm",v0:"v0",r0:"r0",a:"a0",surface_v0:"surfaceV0",surface_w0:"surfaceW0",surface_real_r0:"surfaceRealR0",surface_real_a:"surfaceRealA",surface_imag_r0:"surfaceImagR0",surface_imag_a:"surfaceImagA",w0:"w0",imag_r0:"imagR0",imag_a:"imagA",projectile_radius_r0:"projectileRadiusR0",target_radius_r0:"targetRadiusR0",coulomb_r0:"coulombR0",projectile_spin:"projectileSpin",spin_orbit_v0:"soV0",spin_orbit_w0:"soW0",spin_orbit_real_r0:"soR0",spin_orbit_real_a:"soA"};Object.entries(map).forEach(([key,id])=>{if(p[key]!==undefined&&$(id))setOpticalField(id,p[key])});closeModal("ompModal");updateComponentStates();updateGeometryReadout();schedulePotentialPreview(0);toast(tr("candidate_applied"));}
 function closeModal(id){$(id).classList.add("hidden")}
 
 let isotopeRole="projectile";
@@ -2848,7 +2959,13 @@ function opticalNumber(value,digits=2){
   return (opticalFormats[state.lang]||opticalFormats.en)[digits===3?1:0].format(n);
 }
 function fmt(v){if(v===null||v===undefined||v==='')return '—';const n=Number(v);if(!Number.isFinite(n))return "—";if(Math.abs(n)>=1000||Math.abs(n)<.001&&n!==0)return n.toExponential(3);return Number(n.toPrecision(5)).toString();}
-function svgBase(id){const root=$(id);const w=Math.max(root.clientWidth,320),h=Math.max(root.clientHeight,220),large=root.classList.contains("enlarged")||w>=900;return {root,w,h,m:{l:large?88:70,r:large?24:18,t:large?24:18,b:large?58:48},font:{tick:large?16:12,exponent:large?12:9,axis:large?17:13,legend:large?14:11}};}
+function svgBase(id){
+  const root=$(id),compact=root.matches("[data-omp-chart],[data-dataset-chart]")&&root.clientWidth<320;
+  const w=Math.max(root.clientWidth,compact?160:320),h=Math.max(root.clientHeight,220);
+  if(compact)return {root,w,h,m:{l:42,r:12,t:15,b:40},font:{tick:10,exponent:8,axis:11,legend:10}};
+  const large=root.classList.contains("enlarged")||w>=900;
+  return {root,w,h,m:{l:large?88:70,r:large?24:18,t:large?24:18,b:large?58:48},font:{tick:large?16:12,exponent:large?12:9,axis:large?17:13,legend:large?14:11}};
+}
 function niceTickStep(range,target=6,base=1){
   const safe=Math.max(Math.abs(Number(range))||0.000001,0.000001),rough=safe/Math.max(2,target),power=Math.floor(Math.log10(rough/base)),unit=base*Math.pow(10,power),ratio=rough/unit;
   const choices=base===15?[1,2,3,5,10]:[1,2,2.5,5,10];return unit*choices.find(x=>ratio<=x)||unit*10;
@@ -2971,12 +3088,12 @@ function drawCrossSection(id,angles,exp,errors,before,after,opts={}){
 function drawPotential(id,before,after){
   if(id!=="chartModalContent")chartRenderers.set(id,target=>drawPotential(target,before,after));
   if(!before?.r_fm){$(id).innerHTML=`<div class="empty">${esc(tr("no_potential"))}</div>`;registerChartExport(id,{title:chartTitle(id)});return}
-  const series=[{r:before.r_fm,y:before.central_real_total||before.real_total,label:"V start",color:palette.deep,dash:"5 3"},{r:before.r_fm,y:before.imag_total,label:"W start",color:palette.laurel,dash:"5 3"}];if(after?.r_fm){series.push({r:after.r_fm,y:after.central_real_total||after.real_total,label:"V fit",color:palette.green});series.push({r:after.r_fm,y:after.imag_total,label:"W fit",color:palette.gray})}drawLinearSeries(id,series,"r, fm","V, W, MeV",{optical:true,radiusX:true});
+  const series=[{r:before.r_fm,y:before.central_real_total||before.real_total,label:"V start",color:palette.deep,dash:"5 3"},{r:before.r_fm,y:before.imag_total,label:"W start",color:after?.r_fm?palette.imaginaryStart:palette.imaginary,dash:"5 3"}];if(after?.r_fm){series.push({r:after.r_fm,y:after.central_real_total||after.real_total,label:"V fit",color:palette.green});series.push({r:after.r_fm,y:after.imag_total,label:"W fit",color:palette.imaginary})}drawLinearSeries(id,series,"r, fm","V, W, MeV",{optical:true,radiusX:true});
 }
 function drawPotentialPreview(id,p){
   if(id!=="chartModalContent")chartRenderers.set(id,target=>drawPotentialPreview(target,p));
   if(!p){$(id).innerHTML=`<div class="empty">${esc(tr("no_preview"))}</div>`;registerChartExport(id,{title:chartTitle(id)});return}
-  const series=[{r:p.r_fm,y:p.central_real_total||p.real_total,label:tr("real"),color:palette.deep},{r:p.r_fm,y:p.imag_total,label:tr("imaginary"),color:palette.green}];drawLinearSeries(id,series,"r, fm","V, W, MeV",{optical:true,radiusX:true});
+  const series=[{r:p.r_fm,y:p.central_real_total||p.real_total,label:tr("real"),color:palette.deep},{r:p.r_fm,y:p.imag_total,label:tr("imaginary"),color:palette.imaginary}];drawLinearSeries(id,series,"r, fm","V, W, MeV",{optical:true,radiusX:true});
 }
 function drawLinearSeries(id,series,xLabel,yLabel){
   const {root,w,h,m,font}=svgBase(id);const xs=series.flatMap(s=>s.r||[]).map(Number),ys=series.flatMap(s=>s.y||[]).map(Number).filter(Number.isFinite);
@@ -3188,7 +3305,7 @@ async function resolveElement(){
 async function chooseIsotope(value){
   const destination=state.nuclideDestination||(isotopeRole==="projectile"?"wsProjectile":"wsTarget");if($(destination))$(destination).value=value;closeModal("nuclideModal");
   if(destination.startsWith("exp")){if(isotopeRole==="projectile")$("expProjectile").value=value;else $("expTarget").value=value;return;}
-  syncWorkspaceFields();await refreshParticipantGeometry();
+  syncWorkspaceFields();scheduleInitialPotential();await refreshParticipantGeometry();
 }
 
 function autofitQualityValue(trial){const q=trial.after_quality||trial.quality||trial.before_quality||{};for(const key of ["chi2_per_point","chi2","weighted_rmse","rmse","robust_score"]){const value=Number(q[key]);if(Number.isFinite(value))return value;}return Number.POSITIVE_INFINITY;}
@@ -3206,7 +3323,8 @@ function numericalProtocolHtml(trial){
   return `<details class="numerical-protocol"><summary>${esc(tr("numerical_protocol"))}</summary>${rows?`<table><thead><tr><th>#</th><th>Action</th><th>h, fm</th><th>Rmax, fm</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`:""}<div class="notice"><b>Starting OMP h/2:</b> ${convergence.convergence_checked?(convergence.converged?"converged":"not converged"):"not checked"} · max Δ=${fmt(convergence.maximum_relative_curve_change)} · ${esc(convergence.decision||"")}</div>${fittedLine}</details>`;
 }
 function opticalInputMap(){return {real_form:"realForm",imaginary_form:"imagForm",solver_mode:"solverMode",v0:"v0",r0:"r0",a:"a0",surface_v0:"surfaceV0",surface_w0:"surfaceW0",surface_real_r0:"surfaceRealR0",surface_real_a:"surfaceRealA",surface_imag_r0:"surfaceImagR0",surface_imag_a:"surfaceImagA",w0:"w0",imag_r0:"imagR0",imag_a:"imagA",projectile_radius_r0:"projectileRadiusR0",target_radius_r0:"targetRadiusR0",coulomb_r0:"coulombR0",projectile_spin:"projectileSpin",spin_orbit_v0:"soV0",spin_orbit_w0:"soW0",spin_orbit_real_r0:"soR0",spin_orbit_real_a:"soA",rmax:"rmax",radial_step:"radialStep",lcut:"lcut",lmax:"lmax",output_angle_min_deg:"angleMin",output_angle_max_deg:"angleMax",output_angle_step_deg:"angleStep"};}
-function applyOpticalPayloadToCalculator(payload,{preview=true}={}){
+function applyOpticalPayloadToCalculator(payload,{preview=true,initial=false}={}){
+  if(!initial)clearInitialPotential();
   if(payload?.external_calculator){
     const solver="external:"+payload.external_calculator.calculator_id;
     if(calculatorProfiles.has(solver)){
@@ -3218,6 +3336,7 @@ function applyOpticalPayloadToCalculator(payload,{preview=true}={}){
   // Optional radii/diffuseness use the same fallback values as the solver.
   const fallback={imag_r0:'r0',imag_a:'a',surface_real_r0:'surface_r0',surface_real_a:'surface_a',surface_imag_r0:'surface_r0',surface_imag_a:'surface_a',spin_orbit_real_r0:'spin_orbit_r0',spin_orbit_real_a:'spin_orbit_a'};
   Object.entries(opticalInputMap()).forEach(([key,id])=>{const value=payload?.[key]??(fallback[key]?payload?.[fallback[key]]:payload?.[key]);if(value!==undefined&&$(id))setOpticalField(id,id==="solverMode"?manualSolverMode(value):value)});
+  if(initial&&payload.projectile_spin==null)setOpticalField("projectileSpin","");
   updateComponentStates();updateGeometryReadout();if(preview){state.potentialChartMode='preview';schedulePotentialPreview(0);}
 }
 function applyAutofitStartingParameters(index){const trial=state.autofitTrials[index]||{},starting=trial.starting_parameters||trial.stage_input_parameters||trial.parameters||trial.calculation?.requested_input||trial.calculation?.input;if(!starting)return toast(tr("no_data"));applyOpticalPayloadToCalculator(starting);closeModal("autofitModal");showPage("optical");toast(tr("starting_parameters_loaded"));}
@@ -3274,7 +3393,7 @@ function hubCss(){return `
 .hub-msg{max-width:84%;padding:12px 14px;border-radius:15px;line-height:1.5;white-space:pre-wrap}.hub-msg.user{align-self:flex-end;background:${palette.deep};color:white;border-bottom-right-radius:5px}.hub-msg.assistant{align-self:flex-start;background:#f2f4ef;color:#263a35;border-bottom-left-radius:5px}.hub-msg small{display:block;opacity:.68;margin-top:7px}.hub-msg-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.hub-msg-actions button{border:1px solid rgba(13,58,53,.18);background:white;color:${palette.deep};border-radius:9px;padding:7px 9px;cursor:pointer}
 .hub-stage{display:none;min-height:640px}.hub-stage.active{display:block}.hub-home.hidden{display:none}.hub-stage-head{display:flex;justify-content:space-between;gap:14px;align-items:center;margin-bottom:12px}.hub-stage-head h2{margin:0;color:${palette.deep}}.hub-stage-body{min-height:580px}.hub-placeholder-card{padding:28px;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px}.hub-placeholder-card h2{margin:0 0 10px;color:${palette.deep};font-size:30px}.hub-placeholder-card p{color:#536560;line-height:1.6}.hub-placeholder-mark{border-radius:18px;background:linear-gradient(145deg,${palette.deep},${palette.green});color:white;padding:22px;display:flex;align-items:flex-end;min-height:180px;font-size:18px;font-weight:700}
 .hub-drawer-backdrop{position:fixed;inset:0;background:rgba(10,30,27,.18);z-index:9996;opacity:0;pointer-events:none;transition:.18s}.hub-drawer-backdrop.open{opacity:1;pointer-events:auto}.hub-drawer{position:fixed;left:0;top:0;bottom:0;width:min(410px,90vw);z-index:9997;background:${palette.cream};box-shadow:18px 0 44px rgba(13,58,53,.18);transform:translateX(-105%);transition:.22s;display:flex;flex-direction:column}.hub-drawer.open{transform:translateX(0)}.hub-drawer-head{padding:19px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(13,58,53,.1)}.hub-drawer-head b{color:${palette.deep};font-size:18px}.hub-drawer-scroll{overflow:auto;padding:12px 14px 24px}.hub-group{border-bottom:1px solid rgba(13,58,53,.08);padding:8px 0}.hub-group summary{cursor:pointer;font-weight:750;color:${palette.deep};padding:9px 8px}.hub-group-items{display:grid;gap:5px;padding:3px 0 9px}.hub-group-items button{border:0;background:transparent;text-align:left;padding:9px 10px;border-radius:9px;color:#364a45;cursor:pointer}.hub-group-items button:hover{background:rgba(39,97,82,.08);color:${palette.deep}}.hub-group-items button small{display:block;color:#7a8984;margin-top:3px}
-.hub-map-card{position:relative;overflow:hidden;height:650px;border-radius:18px;border:1px solid rgba(13,58,53,.12);background:linear-gradient(#fff,#fbfcfa)}.hub-map-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid rgba(13,58,53,.09);background:rgba(255,255,255,.96);position:relative;z-index:5}.hub-map-toolbar input{width:180px;border:1px solid rgba(13,58,53,.18);border-radius:9px;padding:8px 10px}.hub-map-viewport{height:594px;position:relative;overflow:hidden;cursor:grab;touch-action:none;background-image:linear-gradient(rgba(13,58,53,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(13,58,53,.035) 1px,transparent 1px);background-size:24px 24px}.hub-map-viewport.dragging{cursor:grabbing}.hub-map-surface{position:absolute;transform-origin:0 100%;will-change:transform}.hub-nuclide{position:absolute;width:23px;height:23px;padding:0;border:1px solid rgba(13,58,53,.2);border-radius:4px;font-size:8px;line-height:8px;color:#19362f;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(13,58,53,.08)}.hub-nuclide b{font-size:8px}.hub-nuclide.stable{background:#cfe1b9}.hub-nuclide.alpha{background:#f3d5a4}.hub-nuclide.beta-minus{background:#b9d7ea}.hub-nuclide.beta-plus{background:#efc1c8}.hub-nuclide.proton{background:#dfc9ee}.hub-nuclide.radioactive{background:#eadfbd}.hub-nuclide.estimated{background:#eceee9;border-style:dashed}.hub-map-legend{position:absolute;right:14px;top:64px;z-index:6;background:rgba(255,255,255,.94);border:1px solid rgba(13,58,53,.14);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(13,58,53,.08);font-size:12px}.hub-map-legend b{display:block;margin-bottom:7px;color:${palette.deep}}.hub-leg{display:flex;align-items:center;gap:7px;margin:5px 0}.hub-leg i{width:12px;height:12px;border-radius:3px;border:1px solid rgba(13,58,53,.18)}
+.hub-map-card{position:relative;overflow:hidden;height:650px;border-radius:18px;border:1px solid rgba(13,58,53,.12);background:linear-gradient(#fff,#fbfcfa)}.hub-map-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid rgba(13,58,53,.09);background:rgba(255,255,255,.96);position:relative;z-index:5}.hub-map-toolbar input{width:180px;border:1px solid rgba(13,58,53,.18);border-radius:9px;padding:8px 10px}.hub-map-viewport{height:594px;position:relative;overflow:hidden;cursor:grab;touch-action:none;background-image:linear-gradient(rgba(13,58,53,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(13,58,53,.035) 1px,transparent 1px);background-size:24px 24px}.hub-map-viewport.dragging{cursor:grabbing}.hub-map-surface{position:absolute;transform-origin:0 0;inset:0 auto auto 0;will-change:transform}.hub-nuclide{position:absolute;width:23px;height:23px;padding:0;border:1px solid rgba(13,58,53,.2);border-radius:4px;font-size:8px;line-height:8px;color:#19362f;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(13,58,53,.08)}.hub-nuclide b{font-size:8px}.hub-nuclide.stable{background:#cfe1b9}.hub-nuclide.alpha{background:#f3d5a4}.hub-nuclide.beta-minus{background:#b9d7ea}.hub-nuclide.beta-plus{background:#efc1c8}.hub-nuclide.proton{background:#dfc9ee}.hub-nuclide.radioactive{background:#eadfbd}.hub-nuclide.estimated{background:#eceee9;border-style:dashed}.hub-map-legend{position:absolute;right:14px;top:64px;z-index:6;background:rgba(255,255,255,.94);border:1px solid rgba(13,58,53,.14);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(13,58,53,.08);font-size:12px}.hub-map-legend b{display:block;margin-bottom:7px;color:${palette.deep}}.hub-leg{display:flex;align-items:center;gap:7px;margin:5px 0}.hub-leg i{width:12px;height:12px;border-radius:3px;border:1px solid rgba(13,58,53,.18)}
 .hub-tooltip{position:fixed;z-index:10020;width:260px;background:#fff;border:1px solid rgba(13,58,53,.16);border-radius:12px;padding:12px;box-shadow:0 14px 40px rgba(13,58,53,.16);pointer-events:none}.hub-tooltip.hidden{display:none}.hub-tooltip h4{margin:0 0 8px;color:${palette.deep}}.hub-tooltip dl{display:grid;grid-template-columns:1fr auto;gap:5px 10px;margin:0;font-size:12px}.hub-tooltip dt{color:#65756f}.hub-tooltip dd{margin:0;font-weight:650;color:#2a403a;text-align:right}
 @media(max-width:980px){.hub-placeholder-card{grid-template-columns:1fr}.hub-nuclide-content{grid-template-columns:1fr}.hub-data-card.wide{grid-column:auto}.hub-shell{padding:18px 14px 24px}}
 
@@ -3386,6 +3505,9 @@ function bindHubEvents(){
       case "confirm-plan": void (message.plan?.standard?confirmHubResearch(message):confirmHubPlan(message)); break;
       case "research-mode": void updateHubResearchChoice(message,"mode",{mode:button.dataset.mode}); break;
       case "research-omp-choice": void updateHubResearchChoice(message,"omp-choice",{candidate_id:button.dataset.candidateId}); break;
+      case "research-omp-preview": showHubPlanOmpPreview(message,button.closest(".hub-omp-view"),button.dataset.candidateId); break;
+      case "research-dataset-preview": void paintHubPlanDataset(message,button.closest(".hub-dataset-view"),button.dataset.datasetKey); break;
+      case "research-dataset-choice": void chooseHubResearchDataset(message,button); break;
       case "research-continue": void continueHubResearch(message); break;
       case "research-channel": void sendHubMessage(button.textContent.trim()); break;
       case "research-calculator": void openHubResearchCalculator(message,button); break;
@@ -3403,8 +3525,7 @@ function bindHubEvents(){
         break;
       }
       case "plan-dataset":
-        if(message.plan?.standard)void showHubResearchDataset(message,button.dataset.datasetKey).catch(error=>toast(error.message));
-        else void openHubPlanDataset(message,button);
+        void openHubPlanDataset(message,button);
         break;
       case "plan-step":
         message.planOpenStep=button.getAttribute("aria-expanded")==="true"?"":button.dataset.planStep;
@@ -3486,7 +3607,7 @@ function saveHubMessages(){
   state.hub.conversationId||=crypto.randomUUID();
 }
 function hubDatasets(message){
-  if(message.plan?.standard){const frame=hubResearchState(message).frame;return frame?[frame]:[];}
+  if(message.plan?.standard)return [];
   return message.data?.datasets||message.data?.exfor?.dataset_frames||[];
 }
 const hubMessageNodes=new WeakMap();
@@ -3514,6 +3635,8 @@ function renderHubMessages({scrollToEnd=false}={}){
     const focusInsideDetails=node.contains(focused)&&focused.closest(".hub-plan-step-body");
     const planDetails=[...node.querySelectorAll("details:not([data-hub-frame])")].map(card=>card.open);
     const frameDetails=new Map([...node.querySelectorAll("details[data-hub-frame]")].map(card=>[card.dataset.hubFrame,card.open]));
+    clearHubOmpPreview(node.querySelector(".hub-omp-inline"));
+    clearHubPlanDatasetCharts(node);
     node.innerHTML=hubMessageHtml(m,i);
     if(focusedStep!==undefined||focusInsideDetails){
       const key=focusedStep??m.planOpenStep;
@@ -3523,6 +3646,9 @@ function renderHubMessages({scrollToEnd=false}={}){
     node.querySelectorAll("details:not([data-hub-frame])").forEach((card,j)=>{if(planDetails[j]!==undefined)card.open=planDetails[j];});
     node.querySelectorAll("details[data-hub-frame]").forEach(card=>{if(frameDetails.has(card.dataset.hubFrame))card.open=frameDetails.get(card.dataset.hubFrame);});
     if(m.plan?.standard)void paintHubResearch(m,node,i);
+    bindHubPlanDatasetViews(m,node);
+    const ompView=node.querySelector(".hub-omp-view");
+    if(ompView)showHubPlanOmpPreview(m,ompView);
     hubDatasets(m).forEach((frame,j)=>{
       const id="hubDataset"+i+"_"+j;
       const chart=$(id);
@@ -3532,7 +3658,11 @@ function renderHubMessages({scrollToEnd=false}={}){
         {yLabel:frame.y_unit,xLabel:"θ_"+(frame.angle_frame||"unknown")+", deg"});
     });
   });
-  while(root.children.length>state.hub.messages.length)root.lastElementChild.remove();
+  while(root.children.length>state.hub.messages.length){
+    clearHubOmpPreview(root.lastElementChild.querySelector(".hub-omp-inline"));
+    clearHubPlanDatasetCharts(root.lastElementChild);
+    root.lastElementChild.remove();
+  }
   if(!state.hub.messages.length)root.innerHTML=`<p class="hub-chat-empty">${esc(tr("hub_greeting"))}</p>`;
   root.scrollTop=follow?root.scrollHeight:top;
   bindChartExpansion();
@@ -3626,40 +3756,21 @@ function hubExforLink(value){
   }catch{}
   return "";
 }
-function hubPlanDataHtml(out,standard=false,group=""){
+function hubPlanDataHtml(out,view=null){
+  if(view)return hubPlanDatasetPicker(out,view);
   const external="https://www-nds.iaea.org/exfor/";
   const renderRow=item=>{
     const selected=item.dataset_key===out.selected?.dataset_key;
     const source=item.source==="exfor_api"?"EXFOR":alphaText("Набор измерений","Measurement dataset");
-    const title=[group?[source,item.source_id||item.id].filter(Boolean).join(" "):source,
-      item.energy_mev==null?"":hubResultEnergy(item.energy_mev,item.energy_frame)].filter(Boolean).join(", ");
-    const limitation={
-      energy_tolerance:alphaText("За пределами допуска по энергии","Outside the energy tolerance"),
-      observable_incompatible:alphaText("Несовместимая наблюдаемая","Incompatible observable"),
-      units_incompatible:alphaText("Несовместимые единицы","Incompatible units"),
-      frame_incompatible:alphaText("Несовместимая система отсчёта","Incompatible reference frame"),
-      unusable_points:alphaText("Набор точек не подходит для подгонки","Point set is unsuitable for fitting"),
-    }[item.selection_issue];
-    const description=group?`<label class="hub-dataset-choice"><input type="radio" name="${esc(group)}"
-      data-hub-action="research-dataset-choice" data-dataset-key="${esc(item.dataset_key)}"${selected&&item.can_select?" checked":""}
-      ${item.can_select?"":" disabled"}><span>${esc(title)}${limitation?`<small>${esc(limitation)}</small>`:""}</span></label>`:
-      (selected?`<b>${esc(alphaText("Выбран","Selected"))}</b>, `:"")+esc(title);
+    const title=[source,hubResultEnergy(item.energy_mev,item.energy_frame)].filter(Boolean).join(", ");
+    const description=(selected?`<b>${esc(alphaText("Выбран","Selected"))}</b>, `:"")+esc(title);
     return `<li>${description}
       <div class="hub-msg-actions"><button type="button" data-hub-action="plan-dataset" data-dataset-key="${esc(item.dataset_key)}">
-      ${esc(group?alphaText("Просмотр","Preview"):alphaText("Открыть набор данных","Open dataset"))}</button>
+      ${esc(alphaText("Открыть набор данных","Open dataset"))}</button>
       ${hubExforLink(item.source_url)?`<a href="${esc(hubExforLink(item.source_url))}" target="_blank" rel="noopener noreferrer">EXFOR</a>`:""}</div></li>`;
   };
   const candidates=out.candidates||[];
-  if(group){
-    const options=out.selected&&!candidates.some(row=>row.dataset_key===out.selected.dataset_key)?[out.selected,...candidates]:candidates;
-    return `<fieldset class="hub-dataset-picker"><legend>${esc(alphaText("Набор для подгонки","Dataset for fitting"))}</legend>
-      <ul class="hub-research-dataset hub-dataset-options">${options.map(renderRow).join("")}</ul></fieldset>`;
-  }
   const openExfor=`<a href="${external}" target="_blank" rel="noopener noreferrer">${esc(alphaText("Открыть базу EXFOR","Open EXFOR database"))}</a>`;
-  if(standard&&out.selected){
-    const other=candidates.filter(row=>row.dataset_key!==out.selected.dataset_key);
-    return `<ul class="hub-research-dataset">${renderRow(out.selected)}</ul>${other.length?`<details><summary>${esc(alphaText("Другие наборы","Other datasets"))}</summary><ul>${other.map(renderRow).join("")}</ul></details>`:""}`;
-  }
   return `${candidates.length?`<ol>${candidates.map(renderRow).join("")}</ol>`:""}${openExfor}`;
 }
 function hubScientificOutput(action,out){
@@ -3959,8 +4070,8 @@ function hubPlanDiagram(message,index,describeOptions){
   const available=entries.filter(({step})=>step.input||step.output);
   const datasetEntry=available.find(({step})=>step.action==="data"&&
     (step.output?.candidates?.some(row=>Object.hasOwn(row,"can_select"))||step.output?.selected?.can_select));
-  const datasetGroup=entry=>!message.planSuperseded&&!message.planDismissed&&!plan.branches&&entry===datasetEntry
-    ?`hub-datasets-${index}-${entry.key}`:"";
+  const canChooseDataset=entry=>!message.planSuperseded&&!message.planDismissed&&!plan.branches&&entry===datasetEntry;
+  const datasetView=entry=>plan.standard?{index,stepKey:entry.key,editable:canChooseDataset(entry)}:null;
   const scientificActions=["q_value","kinematics","channels","fusion"];
   const defaultAction=(stage==="potential"?"potential":stage==="baseline"?"calculate":plan.standard&&!plan.job_id?"data":null);
   const initial=available.find(({step})=>step.action==="potential"&&step.output?.failure_reason)
@@ -4039,15 +4150,9 @@ function hubPlanDiagram(message,index,describeOptions){
     const outcome=results.get(hubPlanStepIdentity(step));
     const editable=!message.planSuperseded&&!message.planDismissed&&
       (plan.execution_mode!=="semi_automatic"||!plan.job_id||message.planStatus==="review_baseline");
-    const data=step.action==="data"?hubPlanDataHtml(step.output||{},plan.standard,datasetGroup(active))
+    const data=step.action==="data"?hubPlanDataHtml(step.output||{},datasetView(active))
       :scientificActions.includes(step.action)&&!step.output?.error&&step.output?.ok!==false?hubScientificOutput(step.action,step.output):"";
-    const options=step.output?.options||step.output?.shortlist||[];
-    const ompOptions=step.action==="potential"&&options.length?
-      '<ul class="hub-research-dataset hub-omp-options">'+options.map(row=>'<li><span>'+
-        esc(hubPotentialDisplayName(row.name)||row.name)+'<small>'+esc([row.source,hubOmpScopeText(row)].filter(Boolean).join(". "))+'</small></span>'+
-        (row.id===step.output.id?' <b>'+esc(alphaText("Стартовый","Starting OMP"))+'</b>':
-          editable&&(stage==="potential"||stage==="baseline")?' <button type="button" data-hub-action="research-omp-choice" data-candidate-id="'+
-          esc(row.id)+'">'+esc(alphaText("Выбрать","Select"))+'</button>':'')+'</li>').join("")+'</ul>':'';
+    const ompOptions=step.action==="potential"?hubPlanOmpOptions(plan,step,active.key,index,editable&&(stage==="potential"||stage==="baseline")):"";
     const exclusions=step.action==="potential"&&step.output?.exclusions?.length?
       '<details><summary>'+esc(alphaText("Исключённые ОМП","Excluded OMPs"))+'</summary><ul>'+step.output.exclusions.map(row=>
         '<li>'+esc([row.name||row.candidate_id,hubOmpReason(row.reason)].filter(Boolean).join(". "))+'</li>').join("")+'</ul></details>':'';
@@ -4056,8 +4161,8 @@ function hubPlanDiagram(message,index,describeOptions){
         '<div><dt>'+esc(key)+'</dt><dd>'+esc(opticalNumber(value))+' '+(key==="r0"||key==="a"?"fm":"MeV")+'</dd></div>').join("")+'</dl>':'';
     const energy=hubResultEnergy(step.input?.energy_mev,step.input?.energy_frame);
     const potential=hubPotentialDisplayName(step.output?.name||step.output?.preferred_omp);
-    const detail=[energy&&alphaText(`Энергия этого шага — ${energy}.`,`This step uses ${energy}.`),
-      potential&&alphaText(`Стартовый ОМП — ${potential}.`,`Starting OMP — ${potential}.`),
+    const detail=[step.action!=="potential"&&energy&&alphaText(`Энергия этого шага — ${energy}.`,`This step uses ${energy}.`),
+      step.action!=="potential"&&potential&&alphaText(`Стартовый ОМП — ${potential}.`,`Starting OMP — ${potential}.`),
       step.action==="potential"&&hubOmpReason(step.output?.failure_reason)]
       .filter(Boolean).map(text=>'<p>'+esc(text)+'</p>').join("");
     const failed=outcome?.status==="failed"||step.output?.error||step.output?.ok===false;
@@ -4066,9 +4171,9 @@ function hubPlanDiagram(message,index,describeOptions){
     panel='<div class="hub-plan-step-body" id="'+panelId+'"><strong>'+esc(name(step.action))+'</strong>'
       +detail+data+ompOptions+ompParameters+exclusions+(stateText?'<p>'+esc(stateText)+'</p>':'')+'</div>';
   }
-  const datasets=datasetEntry&&datasetGroup(datasetEntry)&&active?.step.action!=="data"?
+  const datasets=datasetEntry&&canChooseDataset(datasetEntry)&&active?.step.action!=="data"?
     `<details class="hub-plan-step-body hub-dataset-review"><summary>${esc(alphaText("Выбрать датасет","Select dataset"))}</summary>
-    ${hubPlanDataHtml(datasetEntry.step.output,plan.standard,datasetGroup(datasetEntry))}</details>`:"";
+    ${hubPlanDataHtml(datasetEntry.step.output,datasetView(datasetEntry))}</details>`:"";
   return '<div class="hub-plan-diagram">'+diagrams+panel+datasets+'</div>';
 }
 function hubPlanEditor(plan,index){
@@ -4181,7 +4286,7 @@ const hubPlanFrames=new WeakMap();
 function getHubPlanFrame(message,key){
   let frames=hubPlanFrames.get(message);
   if(!frames){frames=new Map();hubPlanFrames.set(message,frames);}
-  const cacheKey=message.plan.id+"/"+key;
+  const cacheKey=JSON.stringify([message.plan.id,message.plan.revision,message.plan.job_id,key]);
   if(!frames.has(cacheKey)){
     const query=new URLSearchParams({conversation_id:state.hub.conversationId,key});
     if(message.plan.job_id){query.set("job_id",message.plan.job_id);query.set("revision",message.plan.revision);}
@@ -4320,7 +4425,6 @@ async function editHubReaction(message,editor){
     describeHubPlanRevision(updated,plan,next);
     Object.assign(updated,{plan:next,planOpenStep:next.standard?undefined:"",planError:null,planSnapshot:next.uses_workspace?message.planSnapshot:undefined});
     delete updated.standardDatasetKey;
-    delete hubResearchState(updated).frame;
     saveHubMessages();
     renderHubMessages({scrollToEnd:updated!==message});
     const card=$("hubMessages").querySelector(`[data-hub-index="${hub.messages.indexOf(updated)}"]`);
@@ -4711,7 +4815,7 @@ async function useHubDataset(index,datasetIndex){
  }catch(error){toast(error.message)}
 }
 function hubFirst(obj,paths){for(const path of paths){let cur=obj,ok=true;for(const key of path.split(".")){if(cur&&typeof cur==="object"&&key in cur)cur=cur[key];else{ok=false;break}}if(ok&&cur!==null&&cur!==undefined&&cur!=="")return cur;}return null;}
-function applyHubReaction(index){const r=state.hub.messages[index]?.reaction;if(!r)return;const p=hubFirst(r,["projectile.normalized","projectile","reaction.projectile","entities.projectile.normalized"]),t=hubFirst(r,["target.normalized","target","reaction.target","entities.target.normalized"]),e=Number(hubFirst(r,["energy_mev","beam_energy_mev","reaction.energy_mev","energy.value"]));if(p&&$("wsProjectile"))$("wsProjectile").value=particleText(p);if(t&&$("wsTarget"))$("wsTarget").value=particleText(t);if(Number.isFinite(e)&&$("wsEnergy"))setOpticalField("wsEnergy",e);syncWorkspaceFields();renderCurrentDatasetState();state.hub.explicitContext=hubWorkspaceContext();toast(tr("workspace_updated"));}
+function applyHubReaction(index){const r=state.hub.messages[index]?.reaction;if(!r)return;const p=hubFirst(r,["projectile.normalized","projectile","reaction.projectile","entities.projectile.normalized"]),t=hubFirst(r,["target.normalized","target","reaction.target","entities.target.normalized"]),e=Number(hubFirst(r,["energy_mev","beam_energy_mev","reaction.energy_mev","energy.value"]));if(p&&$("wsProjectile"))$("wsProjectile").value=particleText(p);if(t&&$("wsTarget"))$("wsTarget").value=particleText(t);if(Number.isFinite(e)&&$("wsEnergy"))setOpticalField("wsEnergy",e);syncWorkspaceFields();scheduleInitialPotential();renderCurrentDatasetState();state.hub.explicitContext=hubWorkspaceContext();toast(tr("workspace_updated"));}
 
 async function loadHubSections(){try{state.hub.sections=await api("/hub/sections");renderHubDrawer()}catch(e){$("hubDrawerScroll").innerHTML=`<div class="notice">${esc(e.message)}</div>`}}
 function renderHubDrawer(){
@@ -4801,8 +4905,21 @@ async function loadHubMapData(){
 }
 
 function hubDecayClass(item){return decayClass(item)}
-function renderHubMapCells(){const root=$("hubMapSurface"),items=state.hub.nuclides;if(!root)return;const cell=24,maxN=Math.max(1,...items.map(x=>x.n)),maxZ=Math.max(1,...items.map(x=>x.z));root.style.width=`${(maxN+4)*cell}px`;root.style.height=`${(maxZ+4)*cell}px`;root.innerHTML=items.map(x=>`<button class="hub-nuclide ${hubDecayClass(x)} ${nuclideInk(x)}" style="left:${x.n*cell}px;bottom:${x.z*cell}px;background:${nuclideBaseColor(x)}" title="${esc(nuclideDescription(x))}" aria-label="${esc(nuclideDescription(x))}" data-nuclide="${esc(x.label)}" onmouseenter="hubHoverNuclide(event,'${esc(x.label)}')" onmouseleave="hubLeaveNuclide()" onclick="event.stopPropagation();openHubNuclide('${esc(x.label)}',{origin:this,fromMap:true})">${nuclidePaint(x)}<span>${esc(x.a||"")}</span><b>${esc(String(x.symbol||x.label).replace(/[-\d]/g,""))}</b></button>`).join("");if($('hubMapPreview'))$('hubMapPreview').style.display='none';hubResetMap();}
-function hubApplyMapTransform(){const r=$('hubMapSurface'),m=state.hub.map;if(r)r.style.transform=`translate(${m.x}px,${m.y}px) scale(${m.scale})`;}
+function hubNuclideInk(item){
+  if(item.decay_segments?.length>1&&item.decay_segments.every(({category})=>!['stable','beta-minus','sf'].includes(category))){
+    return 'ink-dark';
+  }
+  return nuclideInk(item);
+}
+function renderHubMapCells(){const root=$("hubMapSurface"),items=state.hub.nuclides;if(!root)return;const cell=24,maxN=Math.max(1,...items.map(x=>x.n)),maxZ=Math.max(1,...items.map(x=>x.z));root.style.width=`${(maxN+4)*cell}px`;root.style.height=`${(maxZ+4)*cell}px`;root.innerHTML=items.map(x=>`<button class="hub-nuclide ${hubDecayClass(x)} ${hubNuclideInk(x)}" style="left:${x.n*cell}px;bottom:${x.z*cell}px;background:${nuclideBaseColor(x)}" aria-label="${esc(x.label)}" data-nuclide="${esc(x.label)}" onmouseenter="hubHoverNuclide(event,'${esc(x.label)}')" onmouseleave="hubLeaveNuclide()" onclick="event.stopPropagation();openHubNuclide('${esc(x.label)}',{origin:this,fromMap:true})">${nuclidePaint(x)}<span>${esc(x.a||"")}</span><b>${esc(String(x.symbol||x.label).replace(/[-\d]/g,""))}</b></button>`).join("");if($('hubMapPreview'))$('hubMapPreview').style.display='none';hubResetMap();}
+function hubApplyMapTransform(){
+  const surface=$("hubMapSurface"),{scale,x,y}=state.hub.map;
+  if(!surface)return;
+  // Re-rasterize enlarged labels instead of magnifying a cached 1× layer.
+  const zoom=Math.max(1,scale);
+  if(Number(surface.style.zoom)!==zoom)surface.style.zoom=zoom;
+  surface.style.transform=`translate(${x/zoom}px,${y/zoom}px) scale(${scale/zoom})`;
+}
 function hubResetMap(){
  const r=$('hubMapSurface'),v=$('hubMapViewport');if(!r||!v)return;
  const width=parseFloat(r.style.width)||4200,height=parseFloat(r.style.height)||2900;
@@ -4812,17 +4929,79 @@ function hubResetMap(){
 function hubZoomMap(f){const m=state.hub.map;const old=m.scale,next=Math.max(.08,Math.min(4,old*Number(f||1)));const v=$('hubMapViewport');if(!v)return;const px=v.clientWidth/2,py=v.clientHeight/2;m.x=px-(px-m.x)*next/old;m.y=py-(py-m.y)*next/old;m.scale=next;hubApplyMapTransform();}
 function bindHubMapViewport(){const v=$('hubMapViewport');if(!v)return;
  state.hub.mapResizeObserver?.disconnect();state.hub.mapResizeObserver=new ResizeObserver(()=>hubResetMap());state.hub.mapResizeObserver.observe(v);
- v.addEventListener('wheel',e=>{e.preventDefault();const m=state.hub.map,rect=v.getBoundingClientRect(),old=m.scale,next=Math.max(.08,Math.min(4,old*(e.deltaY<0?1.12:.89))),px=e.clientX-rect.left,py=e.clientY-rect.top;m.x=px-(px-m.x)*next/old;m.y=py-(py-m.y)*next/old;m.scale=next;hubApplyMapTransform()},{passive:false});
- v.addEventListener('pointerdown',e=>{if(e.target.closest('.hub-nuclide'))return;e.preventDefault();const m=state.hub.map;m.dragging=true;m.startX=e.clientX-m.x;m.startY=e.clientY-m.y;v.classList.add('dragging');v.setPointerCapture(e.pointerId);});
- v.addEventListener('pointermove',e=>{const m=state.hub.map;if(!m.dragging)return;e.preventDefault();m.x=e.clientX-m.startX;m.y=e.clientY-m.startY;hubApplyMapTransform()});
- const stop=()=>{state.hub.map.dragging=false;v.classList.remove('dragging')};v.addEventListener('pointerup',stop);v.addEventListener('pointercancel',stop);
+ v.addEventListener('wheel',e=>{e.preventDefault();hubLeaveNuclide();const m=state.hub.map,rect=v.getBoundingClientRect(),old=m.scale,next=Math.max(.08,Math.min(4,old*(e.deltaY<0?1.12:.89))),px=e.clientX-rect.left,py=e.clientY-rect.top;m.x=px-(px-m.x)*next/old;m.y=py-(py-m.y)*next/old;m.scale=next;hubApplyMapTransform()},{passive:false});
+ let pointer, suppressClick=false;
+ v.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary||e.button!==0)return;
+   suppressClick=false;
+   pointer={id:e.pointerId,x:e.clientX,y:e.clientY,mapX:state.hub.map.x,mapY:state.hub.map.y};
+   hubLeaveNuclide();
+ });
+ v.addEventListener('pointermove',e=>{
+   if(pointer?.id!==e.pointerId)return;
+   const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y,m=state.hub.map;
+   if(!m.dragging){
+     if(Math.hypot(dx,dy)<5)return;
+     m.dragging=true;
+     suppressClick=true;
+     hubLeaveNuclide();
+     v.classList.add('dragging');
+     v.setPointerCapture(e.pointerId);
+   }
+   m.x=pointer.mapX+dx;
+   m.y=pointer.mapY+dy;
+   hubApplyMapTransform();
+ });
+ const stop=e=>{
+   if(pointer?.id!==e.pointerId)return;
+   pointer=null;
+   state.hub.map.dragging=false;
+   v.classList.remove('dragging');
+ };
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])v.addEventListener(name,stop);
+ v.addEventListener('pointerleave',e=>{if(!state.hub.map.dragging)stop(e);hubLeaveNuclide();});
+ v.addEventListener('click',e=>{
+   if(suppressClick&&e.detail){e.preventDefault();e.stopPropagation();suppressClick=false;}
+ },true);
  v.addEventListener('dragstart',e=>e.preventDefault());
 }
 
 async function hubSearchNuclide(){const q=$("hubNuclideSearch")?.value.trim();if(!q)return;const direct=state.hub.nuclides.find(x=>x.label.toLowerCase()===q.toLowerCase()||`${x.symbol}${x.a}`.toLowerCase()===q.replace(/[-\s]/g,"").toLowerCase());if(direct){const cell=24,v=$("hubMapViewport");state.hub.map.scale=Math.max(1.35,state.hub.map.scale);state.hub.map.x=(v?.clientWidth||800)/2-(direct.n*cell+cell/2)*state.hub.map.scale;state.hub.map.y=(v?.clientHeight||560)/2-(parseFloat($("hubMapSurface").style.height)-direct.z*cell-cell/2)*state.hub.map.scale;hubApplyMapTransform();openHubNuclide(direct.label);return}try{const d=await api("/input/resolve",{method:"POST",body:JSON.stringify({value:q,role:"participant",use_llm:true})});const label=d?.nucleus?.normalized||d?.normalized||d?.candidates?.[0]?.normalized;if(label)openHubNuclide(label);else toast(tr("no_choices"))}catch(e){toast(e.message)}}
 
-function hubHoverNuclide(event,label){hubLeaveNuclide();const x=event.clientX,y=event.clientY;state.hub.hoverTimer=setTimeout(()=>{const item=state.hub.nuclides.find(row=>row.label===label),tip=$('hubTooltip');if(!item||!tip)return;tip.textContent=nuclideDescription(item);tip.style.left=`${Math.max(8,Math.min(window.innerWidth-280,x+16))}px`;tip.style.top=`${Math.max(8,Math.min(window.innerHeight-220,y+16))}px`;tip.classList.remove('hidden')},250)}
-function hubLeaveNuclide(){if(state.hub.hoverTimer)clearTimeout(state.hub.hoverTimer);state.hub.hoverTimer=null;$("hubTooltip")?.classList.add("hidden")}
+function hubHoverNuclide(event,label){
+  hubLeaveNuclide();
+  if(state.hub.map.dragging||event.buttons)return;
+  const {clientX:x,clientY:y}=event,cell=event.currentTarget;
+  state.hub.hoverTimer=setTimeout(()=>{
+    const item=state.hub.nuclides.find(row=>row.label===label),tip=$("hubTooltip");
+    if(!item||!tip||!cell.matches(":hover"))return;
+    const {a,z,n,symbol,half_life:half,primary_decay:decay,abundance,mass_excess_kev:mass}=item;
+    const number=new Intl.NumberFormat(state.lang,{maximumFractionDigits:2});
+    const halfLife=String(half||"").replace(/^(\S+)\s+(\S+)\s+(\d+(?:\.\d+)?)$/, "$1 ± $3 $2");
+    const mode={A:"α","B-":"β⁻","B+":"β⁺/EC",B:"β",SF:alphaText("Спонтанное деление","Spontaneous fission")}[decay]||decay;
+    const branch=item.decay_modes?.find(row=>row.mode===decay&&!row.possible)?.branch_pct;
+    const decayLabel=mode&&Number.isFinite(branch)?mode+" "+number.format(branch)+" %":mode;
+    const rows=[
+      [alphaText("Период полураспада","Half-life"),item.stable?alphaText("Стабильное","Stable"):halfLife],
+      [alphaText("Канал распада","Decay mode"),decayLabel],
+      [alphaText("Распространённость","Abundance"),abundance&&number.format(abundance.value)+" %"],
+      [alphaText("Избыток массы","Mass excess"),Number.isFinite(mass)&&number.format(mass/1000)+" "+alphaText("МэВ","MeV")]
+    ];
+    (document.fullscreenElement||document.body).append(tip);
+    tip.innerHTML=`<header><strong><sup>${esc(a)}</sup>${esc(symbol)}</strong><span>Z ${esc(z)} &nbsp; N ${esc(n)} &nbsp; A ${esc(a)}</span></header>
+      <dl>${rows.filter(([,value])=>value).map(([name,value])=>`<div><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>`;
+    tip.classList.remove("hidden");
+    const {width,height}=tip.getBoundingClientRect();
+    tip.style.left=`${Math.max(8,Math.min(innerWidth-width-8,x+16))}px`;
+    tip.style.top=`${Math.max(8,y+16+height>innerHeight?y-height-12:y+16)}px`;
+  },240);
+}
+function hubLeaveNuclide(){
+  clearTimeout(state.hub.hoverTimer);
+  state.hub.hoverTimer=null;
+  const tip=$("hubTooltip");
+  if(tip){tip.classList.add("hidden");if(tip.parentElement!==document.body)document.body.append(tip);}
+}
 function openHubNuclide(label,options={}){
   hubLeaveNuclide();
   const panel=state.hub.cardPanel;

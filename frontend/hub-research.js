@@ -43,6 +43,7 @@ async function updateHubResearchChoice(message,action,changes){
     if(updated!==message){message.planSuperseded=true;state.hub.messages.push(updated);}
     updated.plan=plan;
     updated.planOpenStep=action==='dataset-choice'?String(plan.steps.findIndex(step=>step.action==='data')):undefined;
+    if(action==='dataset-choice')updated.standardDatasetKey=changes.dataset_key;
     delete updated.planError;
     saveHubMessages();renderHubMessages({scrollToEnd:updated!==message});
     return updated;
@@ -146,35 +147,124 @@ function restoreHubResearch(){
     if(message.plan.job_id&&!message.standardVariants&&!['failed','cancelled'].includes(message.planStatus)){
       void watchHubResearch(message);
     }
-    if(message.standardDatasetKey)void showHubResearchDataset(message,message.standardDatasetKey).catch(()=>{});
   }
 }
 
-async function showHubResearchDataset(message,key){
-  const generation=state.hub.generation;
-  const cache=hubResearchState(message), planId=message.plan.id, preview=Symbol();
-  cache.preview=preview;
-  const frame=await getHubPlanFrame(message,key);
-  if(generation!==state.hub.generation||message.plan.id!==planId||cache.preview!==preview)return;
-  cache.frame=frame;
-  message.standardDatasetKey=key;
-  const entry=hubMessageNodes.get(message);
-  if(entry)entry.signature=null;
-  saveHubMessages();renderHubMessages();
+function hubPlanDatasetRows(out){
+  const rows=(out.candidates||[]).filter(row=>row.dataset_key);
+  return out.selected?.dataset_key&&!rows.some(row=>row.dataset_key===out.selected.dataset_key)?[out.selected,...rows]:rows;
+}
+
+function hubPlanDatasetPicker(out,{index,stepKey,editable}){
+  const rows=hubPlanDatasetRows(out);
+  if(!rows.length)return `<a href="https://www-nds.iaea.org/exfor/" target="_blank" rel="noopener noreferrer">
+    ${esc(alphaText('Открыть базу EXFOR','Open EXFOR database'))}</a>`;
+  const limitations={
+    energy_tolerance:alphaText('За пределами допуска по энергии','Outside the energy tolerance'),
+    observable_incompatible:alphaText('Несовместимая наблюдаемая','Incompatible observable'),
+    units_incompatible:alphaText('Несовместимые единицы','Incompatible units'),
+    frame_incompatible:alphaText('Несовместимая система отсчёта','Incompatible reference frame'),
+    unusable_points:alphaText('Набор точек не подходит для подгонки','Point set is unsuitable for fitting'),
+  };
+  return `<fieldset class="hub-dataset-picker">
+    ${editable?`<legend>${esc(alphaText('Набор для подгонки','Dataset for fitting'))}</legend>`:''}
+    <div class="hub-dataset-view" data-dataset-step="${esc(stepKey)}">
+      <ul class="hub-research-dataset hub-dataset-options">${rows.map(row=>{
+        const key=esc(row.dataset_key);
+        const title=[row.source==='exfor_api'?'EXFOR':'',row.source_id||row.id].filter(Boolean).join(' ')||
+          alphaText('Набор измерений','Measurement dataset');
+        const details=[hubResultEnergy(row.energy_mev,row.energy_frame),limitations[row.selection_issue]].filter(Boolean).join('. ');
+        const choice=editable&&row.can_select?(row.dataset_key===out.selected?.dataset_key
+          ?`<b>${esc(alphaText('Выбран','Selected'))}</b>`
+          :`<button type="button" data-hub-action="research-dataset-choice" data-dataset-key="${key}">${esc(alphaText('Выбрать','Select'))}</button>`):'';
+        return `<li><button class="hub-candidate-entry" type="button" data-hub-action="research-dataset-preview"
+          data-dataset-key="${key}" aria-pressed="false"><span>${esc(title)}</span>${details?`<small>${esc(details)}</small>`:''}</button>${choice}</li>`;
+      }).join('')}</ul>
+      <section class="hub-dataset-inline">
+        <p data-dataset-status class="muted" role="status" hidden></p>
+        <div id="hubDatasetPreview${index}_${stepKey}" class="chart" data-dataset-chart hidden></div>
+        <footer>
+          <a data-dataset-source class="source-link" target="_blank" rel="noopener noreferrer" hidden>EXFOR ↗</a>
+          <details data-dataset-points hidden><summary>${esc(alphaText('Точки и погрешности','Points and uncertainties'))}</summary>
+            <div class="hub-data-table" tabindex="0"></div>
+          </details>
+        </footer>
+      </section>
+    </div>
+  </fieldset>`;
+}
+
+function bindHubPlanDatasetViews(message,node){
+  for(const view of node.querySelectorAll('.hub-dataset-view')){
+    const details=view.closest('.hub-dataset-review');
+    if(details)details.addEventListener('toggle',()=>{if(details.open)void paintHubPlanDataset(message,view);});
+    if(!details||details.open)void paintHubPlanDataset(message,view);
+  }
+}
+
+function clearHubPlanDatasetCharts(node){
+  for(const chart of node.querySelectorAll('[data-dataset-chart]')){
+    chartRenderers.delete(chart.id);
+    chartExports.delete(chart.id);
+  }
+}
+
+async function paintHubPlanDataset(message,view,key){
+  if(!view?.isConnected)return;
+  const output=message.plan.steps[Number(view.dataset.datasetStep)]?.output||{};
+  const rows=hubPlanDatasetRows(output);
+  const row=rows.find(item=>item.dataset_key===(key||message.standardDatasetKey))||output.selected||rows[0];
+  if(!row?.dataset_key)return;
+  const chart=view.querySelector('[data-dataset-chart]'),status=view.querySelector('[data-dataset-status]');
+  const source=view.querySelector('[data-dataset-source]'),points=view.querySelector('[data-dataset-points]');
+  if(view.dataset.previewKey===row.dataset_key&&!chart.hidden)return;
+  const request=Symbol();
+  const previous=hubResearchState(message);
+  (previous.datasetPreviews??=new WeakMap()).set(view,request);
+  view.dataset.previewKey=row.dataset_key;
+  view.querySelectorAll('[data-hub-action="research-dataset-preview"]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(button.dataset.datasetKey===row.dataset_key));
+  });
+  if(key){message.standardDatasetKey=row.dataset_key;saveHubMessages();}
+  status.hidden=false;
+  status.textContent=tr('hub_loading');
+  chart.hidden=points.hidden=true;
+  chart.replaceChildren();
+  chartRenderers.delete(chart.id);
+  chartExports.delete(chart.id);
+  const url=hubExforLink(row.source_url);
+  source.hidden=!url;
+  if(url)source.href=url;
+  const current=()=>view.isConnected&&previous.datasetPreviews.get(view)===request;
+  try{
+    const frame=await getHubPlanFrame(message,row.dataset_key);
+    if(!current())return;
+    if(!frame.points?.length)throw new Error('Empty experimental dataset');
+    chart.dataset.exportTitle=[frame.source_id||frame.id,hubResultEnergy(frame.energy_mev,frame.energy_frame)].filter(Boolean).join(', ');
+    chart.setAttribute('aria-label',chart.dataset.exportTitle);
+    chart.hidden=false;
+    status.hidden=true;
+    drawExperimentOnly(chart.id,frame);
+    points.querySelector('.hub-data-table').innerHTML=`<table><thead><tr><th scope="col">θ, °</th>
+      <th scope="col">${esc(frame.y_unit)}</th><th scope="col">±</th></tr></thead><tbody>${frame.points.map(point=>
+        `<tr><td>${esc(fmt(point.angle_deg??point.angle))}</td><td>${esc(fmt(point.value??point.data))}</td>
+          <td>${esc(fmt(pointUncertainty(point)))}</td></tr>`).join('')}</tbody></table>`;
+    points.hidden=false;
+  }catch(error){
+    if(!current())return;
+    chart.hidden=true;
+    status.hidden=false;
+    status.textContent=alphaText('Набор данных недоступен.','Dataset is unavailable.');
+  }
 }
 
 async function chooseHubResearchDataset(message,choice){
   const fieldset=choice.closest('fieldset');
-  const previous=hubPlanDataset(message.plan)?.dataset_key;
   fieldset.disabled=true;
   try{
     const updated=await updateHubResearchChoice(message,'dataset-choice',{dataset_key:choice.dataset.datasetKey});
     if(updated){
-      hubMessageNodes.get(updated)?.node.querySelector('.hub-dataset-choice input:checked')?.focus({preventScroll:true});
-    }else if(fieldset.isConnected){
-      for(const radio of fieldset.querySelectorAll('input[type="radio"]')){
-        radio.checked=radio.dataset.datasetKey===previous&&!radio.disabled;
-      }
+      hubMessageNodes.get(updated)?.node.querySelector('.hub-dataset-options [aria-pressed="true"]')?.focus({preventScroll:true});
     }
   }finally{fieldset.disabled=false;}
 }
@@ -401,4 +491,121 @@ async function openHubResearchCalculator(message,button){
     updateScientificFitAvailability();
   }catch(error){if(generation===state.hub.generation)toast(error.message);}
   finally{button.disabled=false;}
+}
+function hubPlanOmpRows(step){
+  const output=step.output||{};
+  return output.options?.length?output.options:output.shortlist?.length?output.shortlist:
+    output.id?[output]:[];
+}
+
+function hubOmpPreviewConditions(plan,step){
+  const branch=plan.branches?.[(step.branch??1)-1]||plan;
+  const [projectile,target]=step.system||[branch.projectile,branch.target];
+  const energy=step.energy??step.input?.energy_mev??(branch.energies?.length===1?branch.energies[0]:null);
+  const frame=step.energy!=null?branch.frame:step.input?.energy_frame||branch.frame;
+  return {projectile,target,energy,frame:frame||'lab'};
+}
+
+function hubOmpPreviewParams(id,{projectile,target,energy,frame}){
+  if(!/^(?:builtin|rose|ripl|ripl-analogue):[\w-]+$/.test(id||'')||!projectile||!target||
+      !Number.isFinite(Number(energy))||Number(energy)<=0||!['lab','cm','per_nucleon'].includes(frame))return null;
+  return new URLSearchParams({projectile,target,energy_mev:energy,energy_frame:frame});
+}
+
+function hubPlanOmpOptions(plan,step,stepKey,index,editable){
+  const rows=hubPlanOmpRows(step);
+  if(!rows.length)return '';
+  const conditions=hubOmpPreviewConditions(plan,step);
+  const canPreview=rows.some(row=>hubOmpPreviewParams(row.id,conditions));
+  const list='<ul class="hub-research-dataset hub-omp-options">'+rows.map(row=>{
+    const name=hubPotentialDisplayName(row.name)||row.name||row.id;
+    const label='<span>'+esc(name)+'</span><small>'+esc([row.source,hubOmpScopeText(row)].filter(Boolean).join('. '))+'</small>';
+    const entry=hubOmpPreviewParams(row.id,conditions)?
+      '<button class="hub-candidate-entry" type="button" data-hub-action="research-omp-preview" aria-pressed="false"'+
+      ' data-candidate-id="'+esc(row.id)+'">'+label+'</button>':'<div class="hub-candidate-entry">'+label+'</div>';
+    const choice=editable&&row.id?(row.id===step.output.id?'<b>'+esc(alphaText('Выбран','Selected'))+'</b>':
+      '<button type="button" data-hub-action="research-omp-choice" data-candidate-id="'+esc(row.id)+'">'+
+      esc(alphaText('Выбрать','Select'))+'</button>'):'';
+    return '<li>'+entry+choice+'</li>';
+  }).join('')+'</ul>';
+  return canPreview?`<div class="hub-omp-view" data-omp-step="${esc(stepKey)}">${list}
+    <section class="hub-omp-inline">
+      <p data-omp-status class="muted" role="status" hidden></p>
+      <div id="hubOmpPreviewChart${index}" class="chart" data-omp-chart hidden></div>
+      <footer>
+        <span data-omp-reference class="muted"></span>
+        <a data-omp-source class="source-link" target="_blank" rel="noopener noreferrer" hidden></a>
+      </footer>
+    </section>
+  </div>`:list;
+}
+
+const hubOmpPreviewRequests=new WeakMap();
+function clearHubOmpPreview(host){
+  if(!host)return;
+  hubOmpPreviewRequests.get(host)?.abort();
+  const chartId=host.querySelector('[data-omp-chart]')?.id;
+  chartRenderers.delete(chartId);
+  chartExports.delete(chartId);
+}
+
+function showHubPlanOmpPreview(message,view,id){
+  if(!view)return;
+  const stepKey=view.dataset.ompStep;
+  const plan=message.plan,step=plan?.steps?.[Number(stepKey)];
+  if(step?.action!=='potential')return;
+  const conditions=hubOmpPreviewConditions(plan,step);
+  const choices=hubPlanOmpRows(step).filter(row=>hubOmpPreviewParams(row.id,conditions));
+  const cache=hubResearchState(message);
+  const picks=cache.ompPreviewPicks??=new Map();
+  const selectionKey=JSON.stringify([stepKey,step.output.id]);
+  const row=choices.find(row=>row.id===(id||picks.get(selectionKey)))||
+    choices.find(row=>row.id===step.output.id)||choices[0];
+  if(!row)return;
+  picks.set(selectionKey,row.id);
+  view.querySelectorAll('[data-hub-action="research-omp-preview"]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(button.dataset.candidateId===row.id));
+  });
+  void paintHubOmpPreview(view.querySelector('.hub-omp-inline'),row,conditions);
+}
+
+async function paintHubOmpPreview(host,row,conditions){
+  const params=hubOmpPreviewParams(row.id,conditions);
+  if(!params)return;
+  clearHubOmpPreview(host);
+  const controller=new AbortController();
+  hubOmpPreviewRequests.set(host,controller);
+  const part=name=>host.querySelector('[data-omp-'+name+']');
+  const chart=part('chart'),status=part('status'),source=part('source'),reference=part('reference');
+  const showSource=entry=>{
+    if(!entry.reference_url?.startsWith('https://'))return;
+    source.href=entry.reference_url;
+    source.textContent=entry.reference_kind==='catalog'?'RIPL-4 ↗':alphaText('Публикация ↗','Publication ↗');
+    source.hidden=false;
+  };
+  reference.textContent=row.reference||'';
+  source.hidden=chart.hidden=true;
+  showSource(row);
+  chart.replaceChildren();
+  status.hidden=false;
+  status.textContent=tr('hub_loading');
+  const current=()=>!controller.signal.aborted&&host.isConnected;
+  try{
+    const data=await api('/global-omp/evaluate/'+encodeURIComponent(row.id)+'?'+params,{signal:controller.signal});
+    if(!current())return;
+    const candidate=data.candidate||{};
+    reference.textContent=candidate.reference||row.reference||'';
+    showSource(candidate);
+    if(!data.preview?.r_fm?.length)throw new Error('Empty potential preview');
+    chart.dataset.exportTitle=hubPotentialDisplayName(row.name||candidate.name)||row.id;
+    chart.setAttribute('aria-label',chart.dataset.exportTitle);
+    chart.hidden=false;
+    status.hidden=true;
+    drawPotentialPreview(chart.id,data.preview);
+  }catch(error){
+    if(current()){
+      status.textContent=alphaText('График потенциала недоступен.','Potential graph is unavailable.');
+      chart.hidden=true;
+    }
+  }
 }

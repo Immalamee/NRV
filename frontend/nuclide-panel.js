@@ -3,6 +3,7 @@
 
   const words = {
     close: ["Закрыть карточку", "Close nuclide card"],
+    properties: ["Свойства ядра", "Nuclide properties"],
     alpha: ["Рассчитать α-распад", "Calculate α decay"],
     beta: ["Рассчитать β / EC", "Calculate β / EC"],
     unsupported: ["Модуль не поддерживает это ядро", "This nuclide is outside the module's scope"],
@@ -101,9 +102,12 @@
       <div class="ncp-header-actions"><button type="button" class="hub-soft-btn" data-action="language" data-focus="language"></button>
       <button type="button" class="hub-soft-btn ncp-close" data-action="close" data-focus="close">×</button></div></header>
       <div id="hubNuclideContent">
-        <div data-section="identity"></div><div data-section="status" role="status"></div>
+        <div data-section="status" role="status"></div>
+        <div class="ncp-columns ncp-overview">
+          <section data-section="identity"></section><section data-section="levels"></section>
+        </div>
         <div class="ncp-columns"><section data-section="mass"></section><section data-section="geometry"></section></div>
-        <section data-section="decays"></section><section data-section="levels"></section>
+        <section data-section="decays"></section>
         <section data-section="q_values"></section><section data-section="sources"></section>
       </div>`;
     document.body.append(panel);
@@ -144,8 +148,7 @@
       return scientific ? text + exponentText(exponent) : text;
     }
 
-    function quantity(data, { showUnit = true, showSource = false, digits = 6 } = {}) {
-      if (!Number.isFinite(data?.value)) return missing();
+    function quantityText(data, { showUnit = true, digits = 6 } = {}) {
       const limits = { lt: "<", le: "≤", gt: ">", ge: "≥", ap: "≈", "<=": "≤", ">=": "≥", "~": "≈" };
       const limit = data.limit ? (limits[String(data.limit).toLowerCase()] ?? data.limit) : "";
       const precision = Number.isInteger(data.precision) && data.precision >= 0 ? data.precision : 0;
@@ -165,8 +168,13 @@
       if (Number.isFinite(data.plus)) text += " +" + number(data.plus, digits);
       if (Number.isFinite(data.minus)) text += " −" + number(data.minus, digits);
       const suffix = showUnit && unit(data.unit);
-      return `<span class="ncp-number">${safe(text)}${suffix ? " " + safe(suffix) : ""}</span>` +
-        (showSource ? source(data.source) : "");
+      return text + (suffix ? " " + suffix : "");
+    }
+
+    function quantity(data, options = {}) {
+      if (!Number.isFinite(data?.value)) return missing();
+      return `<span class="ncp-number">${safe(quantityText(data, options))}</span>` +
+        (options.showSource ? source(data.source) : "");
     }
 
     function cardCache(key) {
@@ -187,7 +195,7 @@
       card.requests.clear();
     }
 
-    function load(card, suffix, timeoutMs = 5600) {
+    function load(card, suffix, timeoutMs = 15000) {
       const url = "/hub/nuclides/" + encodeURIComponent(card.label) + suffix;
       let entry = inflight.get(url);
       if (!entry || entry.controller.signal.aborted) {
@@ -223,7 +231,7 @@
       const disabledBeta = flags ? !flags.beta : !Number.isInteger(id.z) || id.z < 1;
       const status = typeof id.stable === "boolean"
         ? `<span class="ncp-chip ${id.stable ? "ncp-stable" : ""}">${t(id.stable ? "stable" : "radioactive")}</span>` : "";
-      return `<div class="ncp-facts">${["z","n","a"].map(key => `<span>${key.toUpperCase()} <b>${Number.isInteger(id[key]) ? id[key] : missing()}</b></span>`).join("")}
+      return `<h3>${t("properties")}</h3><div class="ncp-facts">${["z","n","a"].map(key => `<span>${key.toUpperCase()} <b>${Number.isInteger(id[key]) ? id[key] : missing()}</b></span>`).join("")}
         <span><abbr title="${safe(t("spin"))}">Jπ</abbr> <b>${id.spin ? spin(id.spin) + source(id.spin_source) : missing()}</b></span>
         <span><abbr title="${safe(t("half"))}">T½</abbr> <b>${quantity(id.half, { showSource: true })}</b></span>
         ${id.abundance ? `<span>${t("abundance")} <b>${quantity(id.abundance, { showSource: true })}</b></span>` : ""}
@@ -236,7 +244,7 @@
       return `<h3>${t(kind)}</h3>` + (rows.length ? `<dl>${rows.map(([key, value]) => {
         const label = /^beta[2346]$/.test(key) ? "β" + "₀₁₂₃₄₅₆"[Number(key[4])] : t(key);
         const quality = value.quality === "estimated" ? `<small>${t(value.quality)}</small>` : "";
-        return `<div><dt>${safe(label)}</dt><dd>${quantity(value, { showSource: true, digits: key === "atomic" ? 12 : value.quality === "model" ? 4 : 6 })}${quality}</dd></div>`;
+        return `<div><dt>${safe(label)}</dt><dd>${quantity(value, { showSource: value.source !== "NRV_MODEL", digits: kind === "mass" ? 2 : value.quality === "model" ? 4 : 6 })}${quality}</dd></div>`;
       }).join("")}</dl>` : `<p class="ncp-empty">${t(pending ? "pending" : "noData")}</p>`);
     }
 
@@ -270,15 +278,22 @@
     }
 
     function diagram(rows) {
-      const max = Math.max(1, ...rows.map(row => row.energy.value));
-      const marks = rows.map(row => {
-        const y = 186 - (row.energy.value / max) * 160;
-        return `<line x1="40" x2="92" y1="${y}" y2="${y}"/>`;
+      const peak = Math.max(0, ...rows.map(row => row.energy.value));
+      const top = 14, bottom = 178, spacing = 18;
+      const ordered = [...rows].sort((a, b) => b.energy.value - a.energy.value);
+      let previous = top - spacing;
+      const marks = ordered.map((row, i) => {
+        const y = peak > 0 ? bottom - (row.energy.value / peak) * (bottom - top) : top;
+        const labelY = Math.max(previous + spacing, Math.min(y, bottom - spacing * (ordered.length - 1 - i)));
+        previous = labelY;
+        const label = quantityText(row.energy, { showUnit: false });
+        const spinLabel = row.spin ? "  " + spin(row.spin.startsWith("(") ? row.spin : "(" + row.spin + ")") : "";
+        return `<g><line x1="8" x2="65" y1="${y}" y2="${y}"/>
+          <path d="M65 ${y} H72 L88 ${labelY} H93"/>
+          <text x="99" y="${labelY}" dominant-baseline="central">${safe(label)}${spinLabel}</text></g>`;
       }).join("");
-      return `<figure class="ncp-diagram"><svg aria-hidden="true" viewBox="0 0 104 204">
-        <path d="M20 26V186 M16 26H24 M16 186H24"/>
-        <text x="14" y="22" text-anchor="start">${safe(number(max))}</text><text x="14" y="200">0</text>${marks}</svg>
-        <figcaption>Eₓ, ${unit("keV")}<ol>${rows.map(row => `<li>${quantity(row.energy, { showUnit: false })} · ${row.spin ? spin(row.spin) : "—"}</li>`).join("")}</ol></figcaption></figure>`;
+      return `<figure class="ncp-diagram"><figcaption>Eₓ, ${unit("keV")}</figcaption>
+        <svg role="img" aria-label="${safe(t("diagram"))}" viewBox="0 0 260 ${peak > 0 ? 190 : 27}">${marks}</svg></figure>`;
     }
 
     const isGround = row => row.energy.value === 0 && !row.offset;

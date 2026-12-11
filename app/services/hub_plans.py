@@ -511,7 +511,7 @@ def _potential(projectile, target, energy_lab, *, source='auto', audit=None, pre
             excluded.extend(exclusion_record(row, 'screening_limit') for row in choices[7:])
             choices = [*choices[:7], scope(explicit, target, energy_lab)]
             excluded = [row for row in excluded if row['candidate_id'] != preferred]
-    metadata = ('id', 'name', 'source', 'reference', 'adapter_status', *SCOPE_FIELDS)
+    metadata = ('id', 'name', 'source', 'reference', 'reference_url', 'reference_kind', 'adapter_status', *SCOPE_FIELDS)
     prepared = [{key: row.get(key) for key in metadata} for row in choices]
     evidence = {'shortlist': prepared, 'exclusions': excluded, 'diagnostics': catalog.get('diagnostics', [])}
     if audit is not None:

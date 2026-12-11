@@ -115,7 +115,8 @@ def _single(payload: Any) -> dict[str, Any]:
     return {}
 
 
-def ensdf_bundle(notation: str, *, timeout: float = 4.0, force: bool = False) -> dict[str, Any]:
+def ensdf_bundle(notation: str, *, timeout: float = 4.0, force: bool = False,
+                 retry_transient: bool = False) -> dict[str, Any]:
     """Retrieve a compact ENSDF bundle. Failures are data, not exceptions, for the UI."""
     nucleus = parse_nucleus(str(notation or '').strip())
     if not nucleus:
@@ -124,17 +125,13 @@ def ensdf_bundle(notation: str, *, timeout: float = 4.0, force: bool = False) ->
     key = f"ensdf:{name.lower()}"
     if not force:
         hit = _cached(key)
-        if hit is not None:
+        if hit is not None and (not retry_transient or (
+            hit.get('available') and not hit.get('errors') and hit.get('cache_status') != 'stale-cache'
+        )):
             return hit
-        cache_path = _CACHE_DIR / f'{name}.json'
-        with _CACHE_LOCK:
-            if cache_path.is_file() and time.time() - cache_path.stat().st_mtime < _CACHE_TTL_S:
-                try:
-                    cached = json.loads(cache_path.read_text(encoding='utf-8'))
-                    cached['cache_status'] = 'disk-cache'
-                    return _store(key, cached)
-                except (OSError, ValueError):
-                    pass
+        cached = read_ensdf_snapshot(notation)
+        if cached.get('cache_status') == 'disk-cache' and not cached.get('errors'):
+            return _store(key, cached)
     encoded = urllib.parse.quote(name, safe="-")
     started = time.time()
     bundle: dict[str, Any] = {
@@ -150,25 +147,35 @@ def ensdf_bundle(notation: str, *, timeout: float = 4.0, force: bool = False) ->
         "errors": [],
     }
     calls = (
-        ('nuclide', f'/nuclides?name={encoded}&limit=1'),
         ('levels', f'/levels?nuclide={encoded}&document-type=adopted&limit=80'),
-        ('decays', f'/decays?nuclide={encoded}&limit=80'),
         ('q_values', f'/qvalues?nuclide={encoded}&document-type=adopted&limit=80'),
         ('release', '/meta/release'),
     )
-    def run_call(field: str, path: str) -> tuple[str, str, Any, Exception | None]:
-        try:
-            if field == 'decays':
-                info = _single(_fetch_json(f'/nuclides?name={encoded}&limit=1', timeout=timeout))
-                if info.get('id') is None:
-                    return field, path, [], None
-                path = f"/decays?parent-nuclide-id={int(info['id'])}&limit=80"
-            return field, path, _fetch_json(path, timeout=timeout), None
-        except Exception as exc:  # converted to provenance below; never breaks local NRV use
-            return field, path, None, exc
+    deadline = time.monotonic() + 10 if retry_transient else None
 
-    with ThreadPoolExecutor(max_workers=len(calls)) as pool:
-        futures = [pool.submit(run_call, field, path) for field, path in calls]
+    def run_call(field: str, path: str) -> tuple[str, str, Any, Exception | None]:
+        for attempt in range(2 if retry_transient else 1):
+            try:
+                remaining = deadline - time.monotonic() if deadline is not None else 2 * timeout
+                if remaining <= 0:
+                    raise TimeoutError('ENSDF response exceeded its deadline')
+                return field, path, _fetch_json(path, timeout=min(timeout, remaining / 2)), None
+            except Exception as exc:  # preserve diagnostics and allow the local card to render
+                status = exc.response.status_code if isinstance(exc, requests.HTTPError) and exc.response is not None else None
+                transient = isinstance(exc, (requests.Timeout, requests.ConnectionError, TimeoutError))
+                if not retry_transient or attempt or not (transient or status in {429, 500, 502, 503, 504}):
+                    return field, path, None, exc
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        identity = pool.submit(run_call, 'nuclide', f'/nuclides?name={encoded}&limit=1')
+        futures = [identity] + [pool.submit(run_call, field, path) for field, path in calls]
+        _, _, data, error = identity.result()
+        nuclide_id = _single(data).get('id')
+        if (isinstance(nuclide_id, int) and not isinstance(nuclide_id, bool) and nuclide_id >= 0
+                or isinstance(nuclide_id, str) and nuclide_id.isascii() and nuclide_id.isdecimal()):
+            futures.append(pool.submit(run_call, 'decays', f'/decays?parent-nuclide-id={nuclide_id}&limit=80'))
+        elif error is not None or nuclide_id is not None:
+            bundle['errors'].append({'endpoint': '/decays', 'error': 'ENSDF nuclide ID unavailable'})
         for future in as_completed(futures):
             field, path, data, error = future.result()
             if error is None:

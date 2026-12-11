@@ -6,7 +6,7 @@ let chartRows=null,chartZMax=1;
 function chartMaxZ(){if(chartRows!==state.hub.nuclides){chartRows=state.hub.nuclides;chartZMax=Math.max(1,...chartRows.map(x=>x.z));}return chartZMax;}
 const overview={dataMode:'decay',coordinateMode:'zn',blend:0,selected:null,raf:0,mini:null,layer:null};
 const oldMapSection=renderHubNuclideMapSection,oldCells=renderHubMapCells,oldApply=hubApplyMapTransform,oldDescription=nuclideDescription,oldLegend=nuclideLegend;
-function chartCancel(){cancelAnimationFrame(overview.raf);overview.raf=0;const r=$('hubMapSurface');if(r){r.classList.remove('chart-morph');r.style.visibility='';r.style.display='';}const moving=document.getElementById('chartMotion');if(moving){moving.remove();chartLayout();oldApply();}}
+function chartCancel(){hubLeaveNuclide();cancelAnimationFrame(overview.raf);overview.raf=0;const r=$('hubMapSurface');if(r){r.classList.remove('chart-morph');r.style.visibility='';r.style.display='';}const moving=document.getElementById('chartMotion');if(moving){moving.remove();chartLayout();oldApply();}}
 function chartAnimate(duration,frame,done=()=>{}){chartCancel();if(matchMedia('(prefers-reduced-motion: reduce)').matches){frame(1);done();return;}const start=performance.now();const tick=now=>{if(!$('hubMapViewport')||state.hub.activeSection!=='nuclide_map'){chartCancel();return;}const t=Math.min(1,(now-start)/duration);frame(t);if(t<1)overview.raf=requestAnimationFrame(tick);else{overview.raf=0;done();}};overview.raf=requestAnimationFrame(tick);}
 function chartDimensions(){return {width:(Math.max(1,...state.hub.nuclides.map(x=>x.n+overview.blend*x.z))+3)*24,height:(chartMaxZ()+3)*24};}
 function chartLayout(){const root=$('hubMapSurface');if(!root)return;const dim=chartDimensions();root.style.width=dim.width+'px';root.style.height=dim.height+'px';for(let i=0;i<root.children.length;i++){const el=root.children[i],x=state.hub.nuclides[i],p=chartPoint(x,overview.blend);el.style.left='0';el.style.bottom='auto';el.style.top='0';el.style.transform=`translate(${p.x-12}px,${p.y-12}px)`;}chartDrawMini();}
@@ -21,7 +21,7 @@ hubResetMap=function(){chartCancel();const v=$('hubMapViewport');if(!v||!state.h
 renderHubMapCells=function(){oldCells();delete $('hubMapSurface').dataset.paint;chartLayout();chartPaint();hubResetMap();};
 renderHubNuclideMapSection=async function(){chartCancel();await oldMapSection();const card=document.querySelector('.hub-map-card');if(!card)return;const shell=document.createElement('div');shell.className='chart-workspace';const view=$('hubMapViewport');view.before(shell);shell.append(view);overview.mini=null;const panel=document.createElement('aside');panel.className='chart-overview';panel.innerHTML=`<div class="chart-switch" role="group" aria-label="Data"><button type="button" data-mode="decay" onclick="chartMode('decay')">Decay</button><button type="button" data-mode="mass" onclick="chartMode('mass')">Mass</button></div><div class="chart-switch" role="group" aria-label="Coordinates"><button type="button" data-coord="zn" onclick="chartCoordinates('zn')">Z-N format</button><button type="button" data-coord="az" onclick="chartCoordinates('az')">A-Z format</button></div><div class="chart-mini"><canvas id="chartMini" tabindex="0" role="img" aria-label="${alphaText('Обзор карты','Chart overview')}"></canvas><div id="chartMiniSelection" hidden></div><div id="chartMiniFrame"></div></div><form id="chartSearch"><label>Z<input id="chartZ" type="number" min="0" max="118" step="1" value="26" required></label><label>A<input id="chartA" type="number" min="1" step="1" value="56" required></label><button class="hub-soft-btn" type="submit">${alphaText('Найти','Search')}</button></form><div id="chartMessage" role="status"></div><div class="chart-axis">${overview.coordinateMode==='zn'?'N → · Z ↑':'A → · Z ↑'}</div>`;shell.prepend(panel);shell.append(document.querySelector('.hub-map-legend'));chartCompactToolbar(panel);document.querySelector('.chart-axis')?.remove();$('chartMini').onclick=chartMiniClick;$('chartMini').onkeydown=e=>{const delta={ArrowLeft:[-240,0],ArrowRight:[240,0],ArrowUp:[0,-240],ArrowDown:[0,240]}[e.key];if(!delta)return;e.preventDefault();const m=state.hub.map;chartFocus({x:(view.clientWidth/2-m.x)/m.scale+delta[0],y:(view.clientHeight/2-m.y)/m.scale+delta[1]});};overview.resize?.disconnect();overview.resize=new ResizeObserver(()=>{overview.mini=null;chartDrawMini();});overview.resize.observe($('chartMini'));view.addEventListener('wheel',chartCancel,{capture:true,passive:true});view.addEventListener('pointerdown',chartCancel,{capture:true});chartLayout();chartPaint();hubResetMap();};
 function chartMode(mode){overview.dataMode=mode;chartPaint();}
-function chartPaint(){const root=$('hubMapSurface');if(!root)return;if(root.dataset.paint!==overview.dataMode||root.dataset.selection!==String(overview.selected)){for(let i=0;i<root.children.length;i++){const e=root.children[i],x=state.hub.nuclides[i],mass=massInfo(x);e.classList.toggle('chart-selected',x.label===overview.selected);if(!e.querySelector('.chart-mass')){const s=document.createElement('small');s.className='chart-mass';e.append(s);}e.querySelector('.chart-mass').textContent=mass.value===null?'?':mass.value.toFixed(2);e.classList.toggle('mass-mode',overview.dataMode==='mass');e.querySelectorAll('.nuclide-paint').forEach(s=>s.style.display=overview.dataMode==='mass'?'none':'');e.style.background=overview.dataMode==='mass'?mass.color:nuclideBaseColor(x);if(overview.dataMode==='mass'){const rgb=mass.color.slice(1).match(/../g).map(v=>parseInt(v,16));e.style.color=(rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722)<125?'white':'black';}else e.style.removeProperty('color');e.title=nuclideDescription(x);e.setAttribute('aria-label',e.title);}root.dataset.paint=overview.dataMode;root.dataset.selection=String(overview.selected);}
+function chartPaint(){const root=$('hubMapSurface');if(!root)return;if(root.dataset.paint!==overview.dataMode||root.dataset.selection!==String(overview.selected)){for(let i=0;i<root.children.length;i++){const e=root.children[i],x=state.hub.nuclides[i],mass=massInfo(x);e.classList.toggle('chart-selected',x.label===overview.selected);if(!e.querySelector('.chart-mass')){const s=document.createElement('small');s.className='chart-mass';e.append(s);}e.querySelector('.chart-mass').textContent=mass.value===null?'?':mass.value.toFixed(2);e.classList.toggle('mass-mode',overview.dataMode==='mass');e.querySelectorAll('.nuclide-paint').forEach(s=>s.style.display=overview.dataMode==='mass'?'none':'');e.style.background=overview.dataMode==='mass'?mass.color:nuclideBaseColor(x);if(overview.dataMode==='mass'){const rgb=mass.color.slice(1).match(/../g).map(v=>parseInt(v,16));e.style.color=(rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722)<125?'white':'black';}else e.style.removeProperty('color');e.setAttribute('aria-label',overview.dataMode==='mass'?nuclideDescription(x):x.label);}root.dataset.paint=overview.dataMode;root.dataset.selection=String(overview.selected);}
  document.querySelectorAll('[data-mode]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.mode===overview.dataMode));document.querySelectorAll('[data-coord]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.coord===overview.coordinateMode));const legend=document.querySelector('.hub-map-legend');if(legend)legend.innerHTML=overview.dataMode==='mass'?`<b>${esc(tr('hub_legend'))}</b>`+MASS_COLORS.map((c,i)=>`<div class="hub-leg"><i style="background:${c}"></i>${-100+i*25} … ${-75+i*25}</div>`).join('')+`<div class="hub-leg"><i style="background:#808080"></i>${alphaText('Нет данных','Unknown')}</div>`:oldLegend();chartDrawMini();}
 nuclideDescription=function(x){if(overview.dataMode!=='mass')return oldDescription(x);const m=massInfo(x);return `${x.label} · Z=${x.z}, A=${x.a}, N=${x.n} · ${alphaText('Избыток массы','Mass excess')}: ${m.value??'?'} MeV · AME2020${m.outside?' · '+alphaText('Вне шкалы','Outside range'):''}${x.estimated?' · '+alphaText('Оценочная масса','Estimated mass'):''}`;};
 function chartCoordinates(mode){if(mode===overview.coordinateMode&&!overview.raf)return;chartCancel();const start=overview.blend,end=mode==='az'?1:0,m=state.hub.map,v=$('hubMapViewport'),selected=state.hub.nuclides.find(x=>x.label===overview.selected);const wy=(v.clientHeight/2-m.y)/m.scale,z=chartMaxZ()+1.5-wy/24,wx=(v.clientWidth/2-m.x)/m.scale,n=wx/24-.5-start*z;overview.coordinateMode=mode;chartPaint();const root=$('hubMapSurface');root.style.display='none';chartAnimate(560,t=>{overview.blend=start+(end-start)*(t*t*(3-2*t));const p=selected?chartPoint(selected,overview.blend):{x:(n+overview.blend*z+.5)*24,y:wy};m.x=v.clientWidth/2-p.x*m.scale;m.y=v.clientHeight/2-p.y*m.scale;chartFrame();chartMotionFrame();},()=>{document.getElementById('chartMotion')?.remove();root.style.visibility='';root.style.display='';chartLayout();hubApplyMapTransform();});const a=document.querySelector('.chart-axis');if(a)a.textContent=mode==='az'?'A → · Z ↑':'N → · Z ↑';}
@@ -78,9 +78,12 @@ function chartMotionFrame(){
   canvas.height=pixelHeight;
  }
  const ctx=canvas.getContext('2d'),m=state.hub.map;
+ const fontSize=8*m.scale;
  ctx.resetTransform();
  ctx.clearRect(0,0,pixelWidth,pixelHeight);
  ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.textAlign='center';
+ ctx.textBaseline='middle';
  for(const x of state.hub.nuclides){
   const p=chartPoint(x,overview.blend),px=p.x*m.scale+m.x,py=p.y*m.scale+m.y,size=23*m.scale;
   if(px< -size||py< -size||px>width+size||py>height+size)continue;
@@ -97,6 +100,23 @@ function chartMotionFrame(){
     ctx.fill();
     begin=end;
    }
+  }
+  if(fontSize>=6){
+   const light=hubNuclideInk(x).includes('ink-light');
+   ctx.fillStyle=light?'white':'#132d26';
+   if(overview.dataMode==='mass'){
+    const [r,g,b]=massInfo(x).color.slice(1).match(/../g).map(v=>parseInt(v,16));
+    ctx.fillStyle=r*.2126+g*.7152+b*.0722<125?'white':'#132d26';
+   }
+   ctx.font=`${fontSize}px system-ui`;
+   ctx.fillText(x.a,px,py-fontSize/2);
+   ctx.font=`bold ${fontSize}px system-ui`;
+   ctx.fillText(String(x.symbol||x.label).replace(/[-\d]/g,''),px,py+fontSize/2);
+  }
+  if(x.label===overview.selected){
+   ctx.strokeStyle='#174d42';
+   ctx.lineWidth=2;
+   ctx.strokeRect(px-size/2-1,py-size/2-1,size+2,size+2);
   }
  }
  chartDrawMini();

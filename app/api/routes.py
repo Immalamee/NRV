@@ -7,6 +7,7 @@ from tempfile import SpooledTemporaryFile
 from pathlib import Path
 import threading
 import time
+from math import isfinite
 from typing import Annotated, Literal
 import zipfile
 
@@ -66,7 +67,7 @@ from app.services.executable_sandbox import (MAX_TIMEOUT as MODULE_MAX_TIMEOUT, 
                                                ModuleSandboxError, discover_modules,
                                                get_module, resolve_run_artifact, run_module)
 from app.services.external_resources import resource_registry
-from app.services.global_omp import evaluate_global_omp, list_global_omp_candidates
+from app.services.global_omp import evaluate_global_omp, initial_global_omp, list_global_omp_candidates
 from app.services.published_nucleon_omps import reference_article_path
 from app.services.input_resolver import resolve_nuclear_token, resolve_reaction_input
 from app.services.integration_defaults import recommended_integration_parameters
@@ -1209,6 +1210,22 @@ def global_omp_candidates(projectile: str, target: str, energy_mev: float, limit
 
 
 
+@router.get("/global-omp/initial")
+def global_omp_initial(projectile: str, target: str, energy_mev: float,
+                       energy_frame: Literal["lab", "cm", "per_nucleon"] = "lab",
+                       source_mode: Literal["auto", "ripl", "formula"] = "auto"):
+    from app.services.optical_model import _energy_frames, parse_system
+
+    try:
+        system = parse_system(projectile, target)
+        energy_lab = _energy_frames(energy_mev, energy_frame, system)["energy_lab_mev"]
+        if not isfinite(energy_lab) or energy_lab <= 0:
+            raise ValueError("Projectile energy must be positive and finite")
+        return initial_global_omp(projectile, target, energy_lab, source_mode)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @router.get("/global-omp/reference-article/{article_id}")
 def global_omp_reference_article(article_id: str):
     path = reference_article_path(article_id)
@@ -1217,9 +1234,16 @@ def global_omp_reference_article(article_id: str):
     return FileResponse(path, filename=path.name, media_type="application/pdf")
 
 @router.get("/global-omp/evaluate/{candidate_id:path}")
-def global_omp_evaluate(candidate_id: str, projectile: str, target: str, energy_mev: float):
+def global_omp_evaluate(candidate_id: str, projectile: str, target: str, energy_mev: float,
+                        energy_frame: Literal["lab", "cm", "per_nucleon"] = "lab"):
+    from app.services.optical_model import _energy_frames, parse_system
+
     try:
-        return evaluate_global_omp(candidate_id, projectile, target, energy_mev)
+        energy_lab = (energy_mev if energy_frame == "lab" else
+                      _energy_frames(energy_mev, energy_frame, parse_system(projectile, target))["energy_lab_mev"])
+        if not isfinite(energy_lab) or energy_lab <= 0:
+            raise ValueError("Projectile energy must be positive and finite")
+        return {**evaluate_global_omp(candidate_id, projectile, target, energy_lab), "energy_lab_mev": energy_lab}
     except (ValueError, RIPL4Error) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

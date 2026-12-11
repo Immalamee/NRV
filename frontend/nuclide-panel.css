@@ -6,6 +6,8 @@
   overflow: auto;
   overscroll-behavior: contain;
   overflow-anchor: none;
+  contain: paint;
+  will-change: transform;
   background: #f9f6ef;
   color: #173932;
   box-shadow: -16px 0 46px #153d3230;
@@ -38,7 +40,20 @@
 .ncp-title .ncp-close { width: 40px; height: 40px; flex: 0 0 40px; font-size: 21px; padding: 0; line-height: 1; }
 #hubNuclideContent { display: grid; gap: 12px; padding: 13px 20px 24px; }
 .ncp-facts, .ncp-actions, .ncp-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+#hubNuclideContent .ncp-overview {
+  align-items: stretch;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 0;
+  background: #fff;
+  border: 1px solid #d9e4dc;
+  border-radius: 12px;
+}
+#hubNuclideContent .ncp-overview > section { border: 0; border-radius: 0; background: transparent; }
+#hubNuclideContent .ncp-overview > section + section { border-inline-start: 1px solid #edf1ed; }
+.ncp-facts { font-size: 16px; }
 .ncp-facts > span:not(.ncp-chip) { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
+.ncp-facts > span:nth-child(4), .ncp-facts > span:nth-child(5) { flex-basis: 100%; }
+.ncp-overview .ncp-actions { margin-top: 16px; }
 .ncp-facts abbr { text-decoration: none; }
 .ncp-actions { margin-top: 9px; gap: 6px; }
 .ncp-actions small { color: #4a6057; }
@@ -93,11 +108,12 @@
 [data-section="decays"] th:last-child { width: 22%; }
 .hub-nuclide-panel summary { cursor: pointer; color: #285849; font-weight: 600; }
 #ncp-sources { scroll-margin-top: 72px; }
-.ncp-diagram { display: flex; gap: 12px; align-items: center; }
-.ncp-diagram svg { width: min(40%, 124px); height: auto; }
-.ncp-diagram :is(path,line) { stroke: #247253; fill: none; stroke-width: 1.35; }
-.ncp-diagram text { font-size: 10px; fill: #315c4b; }
-.ncp-diagram ol { margin: 3px 0; padding-inline-start: 20px; }
+.ncp-diagram { margin-top: 8px; }
+.ncp-diagram figcaption { color: #4a6057; font-size: 12px; }
+.ncp-diagram svg { display: block; width: 100%; height: auto; }
+.ncp-diagram line { stroke: #247253; stroke-width: 1.6; }
+.ncp-diagram path { stroke: #668f7e; fill: none; stroke-width: .8; }
+.ncp-diagram text { font-size: 12px; fill: #173932; font-variant-numeric: tabular-nums; }
 .hub-nuclide-panel pre {
   max-width: 100%;
   padding: 10px;
@@ -107,7 +123,11 @@
   overflow-wrap: anywhere;
 }
 @container (max-width: 600px) {
-  .ncp-columns { grid-template-columns: 1fr; }
+  .ncp-columns:not(.ncp-overview) { grid-template-columns: 1fr; }
+}
+@container (max-width: 530px) {
+  #hubNuclideContent .ncp-overview { grid-template-columns: 1fr; }
+  #hubNuclideContent .ncp-overview > section + section { border-inline-start: 0; border-top: 1px solid #edf1ed; }
 }
 @media (max-width: 480px) {
   .hub-nuclide-panel { width: 100vw; }

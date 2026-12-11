@@ -328,7 +328,7 @@ _PENDING = {}
 _LOCK = Lock()
 
 
-def _background(key, fn):
+def _background(key, fn, *, timeout=4.5):
     with _LOCK:
         for old_key, pending in list(_PENDING.items()):
             if pending.done():
@@ -338,7 +338,7 @@ def _background(key, fn):
             if len(_PENDING) >= 3:
                 raise TimeoutError('Nuclide source is busy')
             pending = _PENDING[key] = _POOL.submit(fn)
-    return pending.result(timeout=4.5)
+    return pending.result(timeout=timeout)
 
 
 def panel_card(notation, *, live=False, retry=False):
@@ -351,10 +351,10 @@ def panel_card(notation, *, live=False, retry=False):
     bundle = {}
     if live:
         def refresh():
-            return gateway.ensdf_bundle(nucleus.normalized, timeout=1.8, force=retry)
+            return gateway.ensdf_bundle(nucleus.normalized, timeout=2.5, force=retry, retry_transient=True)
 
         try:
-            bundle = _background(('summary', nucleus.normalized), refresh)
+            bundle = _background(('summary', nucleus.normalized), refresh, timeout=12)
         except (OSError, ValueError, TimeoutError):
             bundle = dict(gateway.read_ensdf_snapshot(nucleus.normalized), errors=True)
             if bundle.get('available'):

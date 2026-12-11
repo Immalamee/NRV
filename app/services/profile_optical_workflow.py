@@ -447,7 +447,7 @@ class ProfileCurves:
         return ready
 
 
-def prepare_candidates(backend, inputs):
+def prepare_candidates(backend, inputs, *, allow_extrapolation=True):
     from app.services.global_omp import evaluate_global_omp, list_global_omp_candidates
     from app.services.omp_screening import shortlist
 
@@ -456,7 +456,10 @@ def prepare_candidates(backend, inputs):
 
     def catalog():
         response = list_global_omp_candidates(projectile, target, backend.lab_energy, limit=100)
-        return shortlist(response["items"], target, backend.lab_energy, inputs["source_mode"], limit)[0]
+        rows = shortlist(response["items"], target, backend.lab_energy, inputs["source_mode"], limit)[0]
+        if allow_extrapolation:
+            return rows
+        return [row for row in rows if not row["requires_experimental_validation"] and not row["outside"]]
 
     exclusions = []
     starts = backend.candidates(inputs, catalog,
@@ -793,8 +796,14 @@ def run_profile_stages(state, start_index, stop_after, save_state, emit, cancell
     stage = "global_omp"
     try:
         backend = ProfileCurves(inputs["external_calculator"], inputs, cancelled, journal)
+        comparison, comparison_reason = None, None
+        try:
+            comparison = Comparison.from_dataset(dataset, backend.profile, backend.system, backend.lab_energy,
+                                                 allow_rutherford=bool(inputs.get("dataset_id")))
+        except (ValueError, TypeError, KeyError) as exc:
+            comparison_reason = (artifacts.get("experiment", {}).get("exfor") or {}).get("reason") or str(exc)
         if start_index <= 1:
-            starts, exclusions = prepare_candidates(backend, inputs)
+            starts, exclusions = prepare_candidates(backend, inputs, allow_extrapolation=comparison is not None)
             artifacts["global_omp"] = {"candidates": starts, "exclusions": exclusions}
             if not starts:
                 raise CalculatorError(candidate_error(exclusions))
@@ -807,12 +816,6 @@ def run_profile_stages(state, start_index, stop_after, save_state, emit, cancell
             if pause(state, stage, stop_after, save_state):
                 return True
         stage = "baseline"
-        comparison, comparison_reason = None, None
-        try:
-            comparison = Comparison.from_dataset(dataset, backend.profile, backend.system, backend.lab_energy,
-                                                 allow_rutherford=bool(inputs.get("dataset_id")))
-        except (ValueError, TypeError, KeyError) as exc:
-            comparison_reason = (artifacts.get("experiment", {}).get("exfor") or {}).get("reason") or str(exc)
         starts = artifacts["global_omp"]["candidates"]
         backend.origins = {row["id"]: {name: (value, row.get("sources", {}).get(name, "profile start"))
                            for name, value in row["options"].items()} for row in starts}

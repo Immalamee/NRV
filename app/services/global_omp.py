@@ -427,7 +427,7 @@ def list_global_omp_candidates(projectile: str, target: str, energy_mev: float, 
     rows.sort(key=lambda item: float(item.get("score") or -1e9), reverse=True)
     return {
         "query": {"projectile": projectile, "target": target, "energy_mev": energy_mev},
-        "items": rows[: max(1, limit)],
+        "items": [{**row, **_reference_links(row)} for row in rows[:max(1, limit)]],
         "selection_policy": [
             "exact reaction/energy benchmark",
             "published RIPL-4 applicability and native adapter support",
@@ -442,6 +442,66 @@ def list_global_omp_candidates(projectile: str, target: str, energy_mev: float, 
         ],
         "diagnostics": diagnostics,
     }
+
+
+def initial_global_omp(projectile: str, target: str, energy_lab: float, source_mode: str) -> dict[str, Any]:
+    """Resolve an in-scope starting potential without experimental screening."""
+    from app.services.omp_screening import shortlist
+
+    catalog = list_global_omp_candidates(projectile, target, energy_lab, limit=100, include_external=False)
+    rows = [row for row in catalog['items'] if str(row.get('calculation_kind', '')).startswith('published_formula')]
+    eligible, _ = shortlist(rows, target, energy_lab, source_mode, limit=len(rows))
+    for row in eligible:
+        if row['screening_level'] != 1:
+            break
+        if row['outside'] or row.get('evaluation_error'):
+            continue
+        try:
+            evaluated = evaluate_global_omp(row['id'], projectile, target, energy_lab, preview_points=0)
+            fields = evaluated['payload']
+            candidate = OpticalModelInput(projectile=projectile, target=target, energy_mev=energy_lab, **fields)
+            values = candidate.model_dump()
+            for field, fallback in {
+                'imag_r0': 'r0', 'imag_a': 'a', 'surface_real_r0': 'surface_r0', 'surface_real_a': 'surface_a',
+                'surface_imag_r0': 'surface_r0', 'surface_imag_a': 'surface_a',
+                'spin_orbit_real_r0': 'spin_orbit_r0', 'spin_orbit_real_a': 'spin_orbit_a',
+            }.items():
+                if values[field] is None:
+                    values[field] = values[fallback]
+            radii = ('r0', 'a', 'imag_r0', 'imag_a', 'surface_real_r0', 'surface_real_a',
+                     'surface_imag_r0', 'surface_imag_a', 'spin_orbit_real_r0', 'spin_orbit_real_a')
+            if not fields or not all(np.isfinite(values[key]) and values[key] > 0 for key in radii):
+                continue
+            potential = build_potential(candidate, parse_system(projectile, target))
+            if not all(np.isfinite(potential[key]).all() for key in ('central', 'spin_orbit')):
+                continue
+            keys = ('real_form', 'imaginary_form', 'v0', 'w0', 'surface_v0', 'surface_w0',
+                    'spin_orbit_v0', 'spin_orbit_w0', 'projectile_spin')
+            payload = {key: values[key] for key in (*keys, *radii)}
+            payload['coulomb_r0'] = potential['geometry']['coulomb_r0']
+            return {'candidate': {'id': row['id'], 'name': row['name']}, 'payload': payload}
+        except (ValueError, RIPL4Error, ArithmeticError):
+            continue
+    return {'candidate': None, 'payload': None}
+
+
+_PUBLICATION_URLS = {
+    "becchetti-greenlees-1969": "https://doi.org/10.1103/PhysRev.182.1190",
+    "koning-delaroche-2003": "https://doi.org/10.1016/S0375-9474(02)01321-0",
+    "varner-ch89-1991": "https://doi.org/10.1016/0370-1573(91)90039-O",
+    "builtin:cook-1982-li6": "https://www.sciencedirect.com/science/article/pii/0375947482905139",
+    "builtin:cook-1982-li7": "https://www.sciencedirect.com/science/article/pii/0375947482905139",
+    "rose:rose-kd-global": "https://doi.org/10.1016/S0375-9474(02)01321-0",
+    "rose:rose-wlh-global": "https://doi.org/10.1103/PhysRevLett.127.182502",
+}
+_RIPL_CATALOG_URL = "https://github.com/IAEA-NDS/RIPL-4/blob/main/optical/om-data/om-index.txt"
+
+
+def _reference_links(candidate):
+    if candidate["source"] == "RIPL-4":
+        return {"reference_url": _RIPL_CATALOG_URL, "reference_kind": "catalog"}
+    publication = _PUBLICATION_URLS.get(candidate.get("reference_article_id") or candidate["id"])
+    return {"reference_url": publication, "reference_kind": "publication"} if publication else {}
 
 
 def evaluate_global_omp(candidate_id: str, projectile: str, target: str, energy_mev: float, *,
@@ -510,6 +570,8 @@ def evaluate_global_omp(candidate_id: str, projectile: str, target: str, energy_
         warnings = calculated.get("warnings") or []
     else:
         raise ValueError("candidate_id must start with ripl:, ripl-analogue:, rose:, or builtin:")
+
+    source.update(_reference_links(source))
 
     fields = {k: v for k, v in payload.items() if k in OpticalModelInput.model_fields}
     if preview_points == 0:
