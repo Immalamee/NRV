@@ -1,0 +1,55 @@
+name: NRV
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - name: Установка
+        run: .\scripts\setup_windows.bat
+      - run: .\.venv-nrv\Scripts\python.exe -m pip install -r requirements-dev.txt
+      - run: .\.venv-nrv\Scripts\ruff.exe check .
+      - run: .\.venv-nrv\Scripts\ruff.exe format --check .
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:ui
+      - run: pnpm test:structure
+      - name: Расчёты и API
+        env:
+          NRV_CALCULATOR_TEST_PACK: data/calculators.zip
+        run: .\.venv-nrv\Scripts\python.exe -m pytest -q -rs
+      - name: Edge
+        run: .\.venv-nrv\Scripts\python.exe -m scripts.run_ui hub_home_ui hub_chat_ui chart_compact nuclide_panel_ui optical_diagnostics_ui nrv1_ui hub_plans_ui
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: docker build -f scripts/calculator-runner.Dockerfile -t nrv-calculator-runner:local scripts
+      - name: Изоляция калькулятора
+        env:
+          NRV_CALCULATOR_IMAGE: nrv-calculator-runner:local
+        run: python -m pytest -q tests/test_calculator_import.py::test_unknown_package_runs_in_the_queued_container

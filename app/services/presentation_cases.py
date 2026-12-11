@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from typing import Any
 
-from app.config import APP_ROOT
+from app.config import PROJECT_ROOT
 from app.services.dataset_frame import canonical_dataset_frame
 
-_CASES_PATH = APP_ROOT / "example_data" / "presentation_reactions.json"
+_CASES_PATH = PROJECT_ROOT / "examples" / "presentation_reactions.json"
 
 
 def _load() -> list[dict[str, Any]]:

@@ -16,15 +16,12 @@ E2_MEV_FM = 1.4399645
 U_MEV = 931.494102
 C_FM_S = 2.99792458e23
 YEAR_S = 3.1557e7
-SECONDS_PER_YEAR = YEAR_S  # Public compatibility name used by reference scripts.
+SECONDS_PER_YEAR = YEAR_S
 LN2 = math.log(2.0)
 M_ALPHA_U = 4.00260325413
 MASS_EXCESS_HE4_KEV = 2424.9
 
-# The values below are the explicit acceptance/reference cases supplied for the
-# rebuilt NRV alpha-decay module. They are used only when the local NRV card
-# cannot provide the corresponding measured quantity. They are tagged as such
-# in the response and never masquerade as freshly retrieved database data.
+# Значения для тех случаев, когда в локальной карточке нет измерения
 REFERENCE: dict[str, dict[str, Any]] = {
     "U-238": {
         "q_mev": 4.26976,
@@ -42,17 +39,34 @@ REFERENCE: dict[str, dict[str, Any]] = {
         "exp_lines_keV": [4198.00, 4151.00, 4038.00],
         "daughter": {"notation": "Th-234", "half_life_s": 24.10 * 86400.0, "alpha_branch_pct": 0.0},
     },
-    "Fm-255": {"q_mev": 7.2406, "exp_half_life_s": 20.07*3600,
-        "spin_parity": "7/2+", "daughter_spin_parity": "1/2+",
-        "reference_source": "ENSDF 255Fm alpha decay, NNDC snapshot 2026-10-12"},
-    "Cf-251": {"q_mev": 6.1770, "exp_half_life_s": 898*YEAR_S,
-        "spin_parity": "1/2+", "daughter_spin_parity": "9/2-",
-        "reference_source": "ENSDF September 2022; alpha approximately 100%"},
-    "Cm-247": {"q_mev": 5.354, "exp_half_life_s": 1.56e7*YEAR_S,
-        "spin_parity": "9/2-", "daughter_spin_parity": "7/2+", "alpha_branch_pct": 100.,
-        "reference_source": "ENSDF March 2014"},
-    "Pu-243": {"exp_half_life_s": 4.956*3600, "spin_parity": "7/2+", "alpha_branch_pct": 0.,
-        "reference_source": "ENSDF September 2013: beta-minus 100%; alpha chain ends here"},
+    "Fm-255": {
+        "q_mev": 7.2406,
+        "exp_half_life_s": 20.07 * 3600,
+        "spin_parity": "7/2+",
+        "daughter_spin_parity": "1/2+",
+        "reference_source": "ENSDF 255Fm alpha decay, NNDC snapshot 2026-10-12",
+    },
+    "Cf-251": {
+        "q_mev": 6.1770,
+        "exp_half_life_s": 898 * YEAR_S,
+        "spin_parity": "1/2+",
+        "daughter_spin_parity": "9/2-",
+        "reference_source": "ENSDF September 2022; alpha approximately 100%",
+    },
+    "Cm-247": {
+        "q_mev": 5.354,
+        "exp_half_life_s": 1.56e7 * YEAR_S,
+        "spin_parity": "9/2-",
+        "daughter_spin_parity": "7/2+",
+        "alpha_branch_pct": 100.0,
+        "reference_source": "ENSDF March 2014",
+    },
+    "Pu-243": {
+        "exp_half_life_s": 4.956 * 3600,
+        "spin_parity": "7/2+",
+        "alpha_branch_pct": 0.0,
+        "reference_source": "ENSDF September 2013: beta-minus 100%; alpha chain ends here",
+    },
     "Th-232": {"q_mev": 4.0816, "exp_half_life_s": 1.405e10 * YEAR_S},
     "U-234": {"q_mev": 4.8577, "exp_half_life_s": 2.455e5 * YEAR_S},
     "Th-230": {"q_mev": 4.7697, "exp_half_life_s": 7.54e4 * YEAR_S},
@@ -61,7 +75,6 @@ REFERENCE: dict[str, dict[str, Any]] = {
     "Cm-244": {"q_mev": 5.9020, "exp_half_life_s": 18.10 * YEAR_S},
     "Cf-252": {"q_mev": 6.2170, "exp_half_life_s": 2.645 * YEAR_S},
     "Po-210": {"q_mev": 5.4074, "exp_half_life_s": 138.376 * 86400.0},
-    # Evaluated reference masses/spins only; never isotope-specific potential calibration.
     "Nd-144": {
         "q_mev": 1.90642,
         "exp_half_life_s": 2.29e15 * YEAR_S,
@@ -83,12 +96,125 @@ REFERENCE: dict[str, dict[str, Any]] = {
 }
 
 _SYMBOLS = [
-    "n", "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne", "Na", "Mg", "Al", "Si", "P", "S", "Cl", "Ar", "K", "Ca",
-    "Sc", "Ti", "V", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn", "Ga", "Ge", "As", "Se", "Br", "Kr", "Rb", "Sr", "Y", "Zr",
-    "Nb", "Mo", "Tc", "Ru", "Rh", "Pd", "Ag", "Cd", "In", "Sn", "Sb", "Te", "I", "Xe", "Cs", "Ba", "La", "Ce", "Pr", "Nd",
-    "Pm", "Sm", "Eu", "Gd", "Tb", "Dy", "Ho", "Er", "Tm", "Yb", "Lu", "Hf", "Ta", "W", "Re", "Os", "Ir", "Pt", "Au", "Hg",
-    "Tl", "Pb", "Bi", "Po", "At", "Rn", "Fr", "Ra", "Ac", "Th", "Pa", "U", "Np", "Pu", "Am", "Cm", "Bk", "Cf", "Es", "Fm",
-    "Md", "No", "Lr", "Rf", "Db", "Sg", "Bh", "Hs", "Mt", "Ds", "Rg", "Cn", "Nh", "Fl", "Mc", "Lv", "Ts", "Og",
+    "n",
+    "H",
+    "He",
+    "Li",
+    "Be",
+    "B",
+    "C",
+    "N",
+    "O",
+    "F",
+    "Ne",
+    "Na",
+    "Mg",
+    "Al",
+    "Si",
+    "P",
+    "S",
+    "Cl",
+    "Ar",
+    "K",
+    "Ca",
+    "Sc",
+    "Ti",
+    "V",
+    "Cr",
+    "Mn",
+    "Fe",
+    "Co",
+    "Ni",
+    "Cu",
+    "Zn",
+    "Ga",
+    "Ge",
+    "As",
+    "Se",
+    "Br",
+    "Kr",
+    "Rb",
+    "Sr",
+    "Y",
+    "Zr",
+    "Nb",
+    "Mo",
+    "Tc",
+    "Ru",
+    "Rh",
+    "Pd",
+    "Ag",
+    "Cd",
+    "In",
+    "Sn",
+    "Sb",
+    "Te",
+    "I",
+    "Xe",
+    "Cs",
+    "Ba",
+    "La",
+    "Ce",
+    "Pr",
+    "Nd",
+    "Pm",
+    "Sm",
+    "Eu",
+    "Gd",
+    "Tb",
+    "Dy",
+    "Ho",
+    "Er",
+    "Tm",
+    "Yb",
+    "Lu",
+    "Hf",
+    "Ta",
+    "W",
+    "Re",
+    "Os",
+    "Ir",
+    "Pt",
+    "Au",
+    "Hg",
+    "Tl",
+    "Pb",
+    "Bi",
+    "Po",
+    "At",
+    "Rn",
+    "Fr",
+    "Ra",
+    "Ac",
+    "Th",
+    "Pa",
+    "U",
+    "Np",
+    "Pu",
+    "Am",
+    "Cm",
+    "Bk",
+    "Cf",
+    "Es",
+    "Fm",
+    "Md",
+    "No",
+    "Lr",
+    "Rf",
+    "Db",
+    "Sg",
+    "Bh",
+    "Hs",
+    "Mt",
+    "Ds",
+    "Rg",
+    "Cn",
+    "Nh",
+    "Fl",
+    "Mc",
+    "Lv",
+    "Ts",
+    "Og",
 ]
 _Z_BY_SYMBOL = {symbol.lower(): z for z, symbol in enumerate(_SYMBOLS) if z > 0}
 
@@ -146,7 +272,16 @@ def _number(value: Any) -> float | None:
         v = float(value)
         return v if math.isfinite(v) else None
     if isinstance(value, dict):
-        for key in ("value", "val", "number", "energy", "energy_keV", "mass_excess_kev", "branching", "branch_pct"):
+        for key in (
+            "value",
+            "val",
+            "number",
+            "energy",
+            "energy_keV",
+            "mass_excess_kev",
+            "branching",
+            "branch_pct",
+        ):
             if key in value:
                 out = _number(value[key])
                 if out is not None:
@@ -187,7 +322,9 @@ def _find_text(card: dict[str, Any], names: tuple[str, ...]) -> str | None:
 
 
 def _mass_excess_kev(card: dict[str, Any]) -> float | None:
-    return _find_numeric(card, ("mass_excess_kev", "massExcessKev", "mass_excess", "massexcess", "mass excess keV"))
+    return _find_numeric(
+        card, ("mass_excess_kev", "massExcessKev", "mass_excess", "massexcess", "mass excess keV")
+    )
 
 
 def _spin_parity(card: dict[str, Any]) -> str | None:
@@ -195,11 +332,7 @@ def _spin_parity(card: dict[str, Any]) -> str | None:
 
 
 def _parse_half_life_seconds(value: Any) -> float | None:
-    """Normalize T1/2 into seconds, never guessing a missing unit for dict values.
-
-    Accept ordinary ENSDF/NRV strings including `4.47·10^9 y`, `24.1 d`,
-    `138.4 суток`, `3.1E-8 s` and numeric seconds with explicit key.
-    """
+    """Для периода полураспада в словаре нужна единица измерения, результат возвращается в секундах"""
     if value is None:
         return None
     if isinstance(value, dict):
@@ -216,34 +349,62 @@ def _parse_half_life_seconds(value: Any) -> float | None:
         if "value" in value:
             unit = str(value.get("unit") or value.get("units") or "").strip()
             if unit:
-                return _parse_half_life_seconds(f'{value["value"]} {unit}')
+                return _parse_half_life_seconds(f"{value['value']} {unit}")
         return None
     if isinstance(value, (float, int)) and not isinstance(value, bool):
         n = float(value)
         return n if math.isfinite(n) and n > 0 else None
-    raw = str(value).strip().lower().replace("−", "-").replace("—", "-").replace("∞", "stable")
+    raw = str(value).strip().lower().replace("−", "-").replace("\u2014", "-").replace("∞", "stable")
     if any(x in raw for x in ("stable", "стабил")):
         return math.inf
     trans = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺", "0123456789-+")
     raw = raw.translate(trans).replace("×", "*").replace("·", "*")
-    # 4.47 * 10^9 years; 4.47 x 10+9 y; 4.47e9 yr
-    raw = re.sub(r"(\d[\d.,]*)\s*\*\s*10\s*\^?\s*([+-]?\d+)",r"\1e\2",raw)
-    raw = re.sub(r"(\d[\d.,]*)\s+x\s*10\s*\^?\s*([+-]?\d+)",r"\1e\2",raw)
+    # В источниках встречаются 4.47 × 10⁹ лет, 4.47 x 10+9 y и 4.47e9 yr
+    raw = re.sub(r"(\d[\d.,]*)\s*\*\s*10\s*\^?\s*([+-]?\d+)", r"\1e\2", raw)
+    raw = re.sub(r"(\d[\d.,]*)\s+x\s*10\s*\^?\s*([+-]?\d+)", r"\1e\2", raw)
     raw = re.sub(r"(?<=\d)\(\d+\)", "", raw)
-    match = re.search(r"([-+]?\d+(?:[.,]\d+)?(?:e[-+]?\d+)?)\s*(?:\d+\s+)?([a-zа-яµμ]+)?",raw)
+    match = re.search(r"([-+]?\d+(?:[.,]\d+)?(?:e[-+]?\d+)?)\s*(?:\d+\s+)?([a-zа-яµμ]+)?", raw)
     if not match:
         return None
     number = float(match.group(1).replace(",", "."))
     unit = (match.group(2) or "").lower().rstrip(".")
     factors = {
-        "s": 1, "sec": 1, "second": 1, "seconds": 1, "с": 1, "сек": 1,
-        "ms": 1e-3, "мс": 1e-3,
-        "us": 1e-6, "µs": 1e-6, "μs": 1e-6, "мкс": 1e-6,
-        "ns": 1e-9, "нс": 1e-9,
-        "m": 60, "min": 60, "minute": 60, "мин": 60,
-        "h": 3600, "hr": 3600, "hour": 3600, "ч": 3600,
-        "d": 86400, "day": 86400, "days": 86400, "сут": 86400, "суток": 86400, "дней": 86400,
-        "y": YEAR_S, "yr": YEAR_S, "year": YEAR_S, "years": YEAR_S, "лет": YEAR_S, "год": YEAR_S, "года": YEAR_S, "г": YEAR_S,
+        "s": 1,
+        "sec": 1,
+        "second": 1,
+        "seconds": 1,
+        "с": 1,
+        "сек": 1,
+        "ms": 1e-3,
+        "мс": 1e-3,
+        "us": 1e-6,
+        "µs": 1e-6,
+        "μs": 1e-6,
+        "мкс": 1e-6,
+        "ns": 1e-9,
+        "нс": 1e-9,
+        "m": 60,
+        "min": 60,
+        "minute": 60,
+        "мин": 60,
+        "h": 3600,
+        "hr": 3600,
+        "hour": 3600,
+        "ч": 3600,
+        "d": 86400,
+        "day": 86400,
+        "days": 86400,
+        "сут": 86400,
+        "суток": 86400,
+        "дней": 86400,
+        "y": YEAR_S,
+        "yr": YEAR_S,
+        "year": YEAR_S,
+        "years": YEAR_S,
+        "лет": YEAR_S,
+        "год": YEAR_S,
+        "года": YEAR_S,
+        "г": YEAR_S,
     }
     if unit not in factors:
         return None
@@ -252,17 +413,22 @@ def _parse_half_life_seconds(value: Any) -> float | None:
 
 
 def _half_life_from_card(card: dict[str, Any]) -> float | None:
-    if not isinstance(card, dict): return None
-    scopes = [card] + [card[k] for k in ("nucleus", "ground_state", "summary", "properties") if isinstance(card.get(k), dict)]
+    if not isinstance(card, dict):
+        return None
+    scopes = [card] + [
+        card[k] for k in ("nucleus", "ground_state", "summary", "properties") if isinstance(card.get(k), dict)
+    ]
     for scope in scopes:
         for key in ("half_life_s", "half_life_seconds", "t12_s", "T_s"):
             if key in scope:
                 v = _parse_half_life_seconds(scope[key])
-                if v is not None: return v
+                if v is not None:
+                    return v
         for key in ("half_life", "halfLife", "t12", "T12", "half_life_text", "halfLifeText", "t_half"):
             if key in scope:
                 v = _parse_half_life_seconds(scope[key])
-                if v is not None: return v
+                if v is not None:
+                    return v
     return None
 
 
@@ -307,7 +473,6 @@ def _extract_levels(card: dict[str, Any]) -> list[dict[str, Any]]:
                 jpi = str(item[key])
                 break
         levels.append({"energy_keV": float(energy), "jpi": jpi})
-    # deduplicate by energy to avoid mixed local/adapter envelopes
     dedup: dict[int, dict[str, Any]] = {}
     for level in levels:
         dedup.setdefault(round(level["energy_keV"] * 1000), level)
@@ -321,19 +486,21 @@ def _parse_spin(jpi: str | None) -> tuple[float, int] | None:
     m = re.fullmatch(r"\(?\s*(\d+(?:\.\d+)?)(?:\s*/\s*(\d+))?\s*([+-])\s*\)?", text)
     if not m:
         return None
-    num = float(m.group(1)); den = int(m.group(2) or 1)
-    if not den or abs(2*num/den-round(2*num/den)) > 1e-10:
+    num = float(m.group(1))
+    den = int(m.group(2) or 1)
+    if not den or abs(2 * num / den - round(2 * num / den)) > 1e-10:
         return None
-    return num / den, -1 if m.group(3) == '-' else 1
+    return num / den, -1 if m.group(3) == "-" else 1
 
 
 def allowed_angular_momenta(parent_jpi: str | None, daughter_jpi: str | None) -> list[int] | None:
-    """None means unknown spin; [] means a forbidden alpha transition."""
+    """None означает, что спин неизвестен, а пустой список - что переход запрещён"""
     p = _parse_spin(parent_jpi)
     d = _parse_spin(daughter_jpi)
     if not p or not d:
         return None
-    ip, pp = p; id_, pd = d
+    ip, pp = p
+    id_, pd = d
     lo = int(math.ceil(abs(ip - id_) - 1e-12))
     hi = int(math.floor(ip + id_ + 1e-12))
     return [L for L in range(max(0, lo), hi + 1) if pp == pd * ((-1) ** L)]
@@ -397,7 +564,9 @@ def _safe_exp_array(x: np.ndarray) -> np.ndarray:
     return np.exp(np.clip(x, -700.0, 700.0))
 
 
-def potential_array(r: np.ndarray, Z: int, A: int, V0: float, r0: float, a: float, L: int, mu_mev: float) -> np.ndarray:
+def potential_array(
+    r: np.ndarray, Z: int, A: int, V0: float, r0: float, a: float, L: int, mu_mev: float
+) -> np.ndarray:
     r = np.asarray(r, dtype=float)
     rr = np.maximum(r, 1e-9)
     R0 = r0 * (A - 4) ** (1.0 / 3.0)
@@ -406,7 +575,7 @@ def potential_array(r: np.ndarray, Z: int, A: int, V0: float, r0: float, a: floa
     zd = Z - 2
     vc = np.where(rr > R0, 2.0 * zd * E2_MEV_FM / rr, zd * E2_MEV_FM * (3.0 - (rr / R0) ** 2) / R0)
     if L > 0:
-        vcent = HBARC_MEV_FM ** 2 * L * (L + 1) / (2.0 * mu_mev * rr ** 2)
+        vcent = HBARC_MEV_FM**2 * L * (L + 1) / (2.0 * mu_mev * rr**2)
     else:
         vcent = np.zeros_like(rr)
     return vn + vc + vcent
@@ -416,7 +585,9 @@ def potential_value(r: float, Z: int, A: int, V0: float, r0: float, a: float, L:
     return float(potential_array(np.asarray([r], dtype=float), Z, A, V0, r0, a, L, mu_mev)[0])
 
 
-def _find_roots(Z: int, A: int, Q: float, V0: float, r0: float, a: float, L: int, mu_mev: float, *, step: float = 0.02) -> list[float]:
+def _find_roots(
+    Z: int, A: int, Q: float, V0: float, r0: float, a: float, L: int, mu_mev: float, *, step: float = 0.02
+) -> list[float]:
     coulomb_guess = 2.0 * max(1, Z - 2) * E2_MEV_FM / max(Q, 1e-6)
     rmax = max(120.0, min(600.0, coulomb_guess * 1.35 + 20.0))
     grid = np.arange(1e-4, rmax + step, step, dtype=float)
@@ -435,7 +606,7 @@ def _find_roots(Z: int, A: int, Q: float, V0: float, r0: float, a: float, L: int
                 lo = mid
                 flo = fm
         roots.append(0.5 * (lo + hi))
-    # Numerical grids can hit the same root twice at a grid node.
+    # Корень на узле сетки попадает сразу в два соседних интервала
     dedup: list[float] = []
     for root in roots:
         if not dedup or abs(root - dedup[-1]) > 1e-5:
@@ -445,9 +616,13 @@ def _find_roots(Z: int, A: int, Q: float, V0: float, r0: float, a: float, L: int
 
 def _turning_points(roots: list[float], L: int) -> tuple[float, float]:
     if len(roots) < 2:
-        raise ValueError("Fewer than two turning points found in the radial search window (up to 600 fm); the selected Q/potential may be outside this method's numerical range.")
-    # For L>0 the centrifugal 1/r² term creates an additional tiny-r root.
-    # The barrier roots are always the two outermost roots.
+        raise ValueError(
+            (
+                "Fewer than two turning points found in the radial search window (up to 600 "
+                "fm); the selected Q/potential may be outside this method's numerical range."
+            )
+        )
+    # При L > 0 центробежный член даёт лишний корень у нуля, поэтому берём два внешних
     return float(roots[-2]), float(roots[-1])
 
 
@@ -459,7 +634,9 @@ def _gl_integral(func: Callable[[np.ndarray], np.ndarray], left: float, right: f
     return float(0.5 * (right - left) * np.dot(_GL_W, values))
 
 
-def _wkb_for_q(Z: int, A: int, Q: float, V0: float, r0: float, a: float, L: int, *, rmin_fm: float = 2.0) -> dict[str, Any]:
+def _wkb_for_q(
+    Z: int, A: int, Q: float, V0: float, r0: float, a: float, L: int, *, rmin_fm: float = 2.0
+) -> dict[str, Any]:
     if Q <= 0.0:
         raise ValueError("Qα must be positive for alpha decay.")
     mu = _reduced_mass_mev(A)
@@ -471,14 +648,25 @@ def _wkb_for_q(Z: int, A: int, Q: float, V0: float, r0: float, a: float, L: int,
         r3,
     )
     G = (2.0 / HBARC_MEV_FM) * barrier_action
-    # Integrate the actual classically allowed well, including its inner
-    # centrifugal turning point. sin² removes the endpoint singularities.
+    # Подстановка через sin² убирает особенности на границах ямы
     inner_left = float(roots[-3]) if len(roots) >= 3 else 0.0
     span = r2 - inner_left
     dsdq = 0.5 * _gl_integral(
-        lambda t: 2*span*np.sin(t)*np.cos(t)*np.sqrt(2.0*mu/np.maximum(1e-15, Q-potential_array(inner_left+span*np.sin(t)**2, Z, A, V0, r0, a, L, mu))),
+        lambda t: (
+            2
+            * span
+            * np.sin(t)
+            * np.cos(t)
+            * np.sqrt(
+                2.0
+                * mu
+                / np.maximum(
+                    1e-15, Q - potential_array(inner_left + span * np.sin(t) ** 2, Z, A, V0, r0, a, L, mu)
+                )
+            )
+        ),
         0.0,
-        math.pi/2,
+        math.pi / 2,
     )
     if not math.isfinite(dsdq) or dsdq <= 0.0:
         raise ValueError("Could not evaluate the assault frequency inside the potential well.")
@@ -495,22 +683,47 @@ def _wkb_for_q(Z: int, A: int, Q: float, V0: float, r0: float, a: float, L: int,
         "P_status": "finite" if G < 700.0 else "nonzero_probability_below_float_range; use log10_P",
         "assault_frequency_s_inv": assault,
         "log10T_s": log10_t_s,
-        "T_s": 10.0 ** log10_t_s if -300.0 < log10_t_s < 300.0 else None,
+        "T_s": 10.0**log10_t_s if -300.0 < log10_t_s < 300.0 else None,
         "roots_fm": roots,
     }
 
 
-def _flattened_potential(grid: np.ndarray, Z: int, A: int, V0: float, r0: float, a: float, L: int, mu: float, rmin: float, rmax: float) -> np.ndarray:
+def _flattened_potential(
+    grid: np.ndarray,
+    Z: int,
+    A: int,
+    V0: float,
+    r0: float,
+    a: float,
+    L: int,
+    mu: float,
+    rmin: float,
+    rmax: float,
+) -> np.ndarray:
     v = potential_array(grid, Z, A, V0, r0, a, L, mu)
     vmin = potential_value(rmin, Z, A, V0, r0, a, L, mu)
     vmax = potential_value(rmax, Z, A, V0, r0, a, L, mu)
     return np.where(grid <= rmin, vmin, np.where(grid >= rmax, vmax, v))
 
 
-def _numerov_transmission_and_profile(Z: int, A: int, Q: float, V0: float, r0: float, a: float, L: int, *, rmin_fm: float = 2.0, rmax_fm: float = 100.0, h_fm: float = 0.005) -> dict[str, Any]:
+def _numerov_transmission_and_profile(
+    Z: int,
+    A: int,
+    Q: float,
+    V0: float,
+    r0: float,
+    a: float,
+    L: int,
+    *,
+    rmin_fm: float = 2.0,
+    rmax_fm: float = 100.0,
+    h_fm: float = 0.005,
+) -> dict[str, Any]:
     mu = _reduced_mass_mev(A)
     if rmax_fm / h_fm > 250000:
-        raise ValueError("Numerov grid is too large for this Q; choose a higher Q or a smaller matching range.")
+        raise ValueError(
+            "Numerov grid is too large for this Q; choose a higher Q or a smaller matching range."
+        )
     log_scale = 0.0
     grid = np.arange(1e-4, rmax_fm + h_fm * 0.5, h_fm, dtype=float)
     v = _flattened_potential(grid, Z, A, V0, r0, a, L, mu, rmin_fm, rmax_fm)
@@ -518,7 +731,7 @@ def _numerov_transmission_and_profile(Z: int, A: int, Q: float, V0: float, r0: f
     vmax = potential_value(rmax_fm, Z, A, V0, r0, a, L, mu)
     if Q <= vmin or Q <= vmax:
         raise ValueError("Numerov matching regions are not classically allowed for the selected parameters.")
-    f = 2.0 * mu * (Q - v) / (HBARC_MEV_FM ** 2)
+    f = 2.0 * mu * (Q - v) / (HBARC_MEV_FM**2)
     k3 = math.sqrt(max(1e-18, 2.0 * mu * (Q - vmax))) / HBARC_MEV_FM
     psi = np.zeros(grid.size, dtype=np.complex128)
     psi[-1] = np.exp(1j * k3 * grid[-1])
@@ -527,32 +740,31 @@ def _numerov_transmission_and_profile(Z: int, A: int, Q: float, V0: float, r0: f
     for n in range(grid.size - 2, 0, -1):
         denominator = 1.0 + hh12 * f[n - 1]
         psi[n - 1] = (
-            2.0 * psi[n] * (1.0 - 5.0 * hh12 * f[n])
-            - psi[n + 1] * (1.0 + hh12 * f[n + 1])
+            2.0 * psi[n] * (1.0 - 5.0 * hh12 * f[n]) - psi[n + 1] * (1.0 + hh12 * f[n + 1])
         ) / denominator
-        # U-238 amplitudes stay ~1e20, but this guard keeps extreme cases finite.
         if abs(psi[n - 1]) > 1e150:
-            psi[n - 1:] /= 1e100
+            psi[n - 1 :] /= 1e100
             log_scale += 100.0
     idx = int(np.argmin(np.abs(grid - rmin_fm)))
-    derivative = (psi[idx-2]-8*psi[idx-1]+8*psi[idx+1]-psi[idx+2])/(12*h_fm)
+    derivative = (psi[idx - 2] - 8 * psi[idx - 1] + 8 * psi[idx + 1] - psi[idx + 2]) / (12 * h_fm)
     k1 = math.sqrt(max(1e-18, 2.0 * mu * (Q - vmin))) / HBARC_MEV_FM
     A1 = 0.5 * (psi[idx] + derivative / (1j * k1)) * np.exp(-1j * k1 * grid[idx])
-    log10_p = min(0.0, math.log10(k3 / k1) - 2*math.log10(max(abs(A1),1e-300)) - 2*log_scale)
+    log10_p = min(0.0, math.log10(k3 / k1) - 2 * math.log10(max(abs(A1), 1e-300)) - 2 * log_scale)
     transmission = 10**log10_p if log10_p > -300 else None
     density = np.abs(psi) ** 2
     norm_region = density[grid <= max(rmin_fm + 1.0, min(15.0, rmax_fm * 0.2))]
     norm = float(np.max(norm_region)) if norm_region.size else float(np.max(density))
     wave_log10 = np.log10(np.maximum(density / max(norm, 1e-300), 1e-45))
-    # In the flat inner region u(r)=u(0)cos(kr)+u'(0)sin(kr)/k.
-    # Rotate out the arbitrary outgoing-wave phase before testing regularity.
-    origin = psi[idx]*math.cos(k1*grid[idx])-derivative/k1*math.sin(k1*grid[idx])
-    phase_index = int(np.argmin(np.abs(grid-max(rmin_fm+1.0, .5*2*(Z-2)*E2_MEV_FM/Q))))
-    phase = psi[phase_index]/max(abs(psi[phase_index]),1e-300)
-    origin_residual = float((origin*phase.conjugate()).real/max(math.sqrt(norm),1e-300))
+    # Фаза исходящей волны произвольна, поэтому перед проверкой u(0) её нужно убрать
+    origin = psi[idx] * math.cos(k1 * grid[idx]) - derivative / k1 * math.sin(k1 * grid[idx])
+    phase_index = int(np.argmin(np.abs(grid - max(rmin_fm + 1.0, 0.5 * 2 * (Z - 2) * E2_MEV_FM / Q))))
+    phase = psi[phase_index] / max(abs(psi[phase_index]), 1e-300)
+    origin_residual = float((origin * phase.conjugate()).real / max(math.sqrt(norm), 1e-300))
     return {
         "P": transmission,
-        "P_status": "finite" if transmission is not None else "nonzero_probability_below_float_range; use log10_P",
+        "P_status": "finite"
+        if transmission is not None
+        else "nonzero_probability_below_float_range; use log10_P",
         "log10_P": log10_p,
         "r_fm": grid,
         "potential_mev": v,
@@ -603,63 +815,62 @@ def empirical_log10_seconds(Z: int, A: int, Q: float, method: str) -> float | No
     raise ValueError(f"Unknown empirical method: {method}")
 
 
-def viola_seaborg_log10_seconds(Z: int, A: int, Q: float, method: str = 'vs_2') -> float | None:
-    if method not in {'vs_2', 'vs_3'}:
-        raise ValueError('Expected vs_2 or vs_3')
+def viola_seaborg_log10_seconds(Z: int, A: int, Q: float, method: str = "vs_2") -> float | None:
+    if method not in {"vs_2", "vs_3"}:
+        raise ValueError("Expected vs_2 or vs_3")
     return empirical_log10_seconds(Z, A, Q, method)
 
 
 def sobiczewski_log10_seconds(Z: int, A: int, Q: float) -> float | None:
-    return empirical_log10_seconds(Z, A, Q, 'sob')
+    return empirical_log10_seconds(Z, A, Q, "sob")
 
 
 def _initial_v0_formula(Z: int, A: int) -> float:
-    # Original NRV alpha-decay manual, Woods-Saxon starting depth.
     return -227.0 + 10.0 * (Z - 2) / ((A - 4) ** (1.0 / 3.0))
 
 
 def _default_v0(Z: int, A: int, notation: str) -> tuple[float, str]:
-    # AlphaDecay.pdf p.4: one published starting formula for every nucleus.
-    # Historical isotope-specific screen-regression depths are not physics.
+    # Начальная глубина по формуле из AlphaDecay.pdf, стр. 4
     return _initial_v0_formula(Z, A), "AlphaDecay.pdf p.4 starting potential (not node-adjusted)"
 
 
 @lru_cache(maxsize=128)
 def _node_adjusted_v0(Z: int, A: int, Q: float, r0: float, a: float, L: int) -> tuple[float, float]:
-    """First deeper regular solution, not a fit to an observed half-life.
-
-    AlphaDecay.pdf pp.4–5: adjust V0 until the inner wave obeys u(0)=0.
-    The outgoing solution and its flat matching regions use the same Numerov
-    convention as the displayed transmission probability.
+    """Углубляем яму до первого решения с u(0) = 0 по методике из AlphaDecay.pdf, стр. 4-5
+    Измеренный период полураспада в подборе глубины не участвует
     """
     from scipy.optimize import brentq
-    rmax=max(100.,2*(Z-2)*E2_MEV_FM/Q*1.25)
+
+    rmax = max(100.0, 2 * (Z - 2) * E2_MEV_FM / Q * 1.25)
+
     def residual(value):
-        return _numerov_transmission_and_profile(Z,A,Q,value,r0,a,L,rmax_fm=rmax)['origin_residual']
-    start=_initial_v0_formula(Z,A)
-    previous=None
+        return _numerov_transmission_and_profile(Z, A, Q, value, r0, a, L, rmax_fm=rmax)["origin_residual"]
+
+    start = _initial_v0_formula(Z, A)
+    previous = None
     for index in range(161):
-        depth=start-.5*index
+        depth = start - 0.5 * index
         try:
-            value=residual(depth)
+            value = residual(depth)
         except ValueError:
-            previous=None
+            previous = None
             continue
-        if abs(value)<1e-8:
-            return depth,value
-        if previous is not None and value*previous[1]<0:
-            solution=brentq(residual,depth,previous[0],xtol=1e-9)
-            error=residual(solution)
-            if abs(error)>1e-5:
-                raise ValueError('Numerov origin regularity did not converge for this alpha potential.')
-            return float(solution),error
-        previous=(depth,value)
-    raise ValueError('No regular alpha wave found within 80 MeV below the published initial potential. Specify a manual potential.')
+        if abs(value) < 1e-8:
+            return depth, value
+        if previous is not None and value * previous[1] < 0:
+            solution = brentq(residual, depth, previous[0], xtol=1e-9)
+            error = residual(solution)
+            if abs(error) > 1e-5:
+                raise ValueError("Numerov origin regularity did not converge for this alpha potential.")
+            return float(solution), error
+        previous = (depth, value)
+    raise ValueError(
+        "No regular alpha wave found within 80 MeV below the published initial potential. Specify a manual potential."
+    )
 
 
 def _isospin_asymmetry(Z: int, A: int) -> float:
-    # I=(N-Z)/A is the dimensionless neutron-proton asymmetry commonly used
-    # as the isospin/asymmetry parameter in nuclear systematics.
+    # Асимметрия ядра I = (N − Z) / A
     return (float(A - Z) - float(Z)) / float(A)
 
 
@@ -667,7 +878,9 @@ def _isospin_tz(Z: int, A: int) -> float:
     return 0.5 * float((A - Z) - Z)
 
 
-def _source_levels(notation: str, daughter_card: dict[str, Any], parent_jpi: str | None, Q_mev: float) -> tuple[list[dict[str, Any]], str]:
+def _source_levels(
+    notation: str, daughter_card: dict[str, Any], parent_jpi: str | None, Q_mev: float
+) -> tuple[list[dict[str, Any]], str]:
     local = _extract_levels(daughter_card)
     if local:
         levels: list[dict[str, Any]] = []
@@ -679,7 +892,14 @@ def _source_levels(notation: str, daughter_card: dict[str, Any], parent_jpi: str
             item["L"] = _minimum_L(parent_jpi, item.get("jpi"))
             levels.append(item)
         if not any(abs(item["energy_keV"]) < 1e-6 for item in levels):
-            levels.insert(0, {"energy_keV": 0.0, "jpi": _spin_parity(daughter_card), "L": _minimum_L(parent_jpi, _spin_parity(daughter_card))})
+            levels.insert(
+                0,
+                {
+                    "energy_keV": 0.0,
+                    "jpi": _spin_parity(daughter_card),
+                    "L": _minimum_L(parent_jpi, _spin_parity(daughter_card)),
+                },
+            )
         if levels:
             return levels[:16], "NRV_LOCAL"
     ref = _reference_levels(notation)
@@ -688,33 +908,37 @@ def _source_levels(notation: str, daughter_card: dict[str, Any], parent_jpi: str
     return [{"energy_keV": 0.0, "jpi": _spin_parity(daughter_card), "L": 0}], "ground_state_only"
 
 
-def _line_table(Z: int, A: int, q_mev: float, V0: float, r0: float, a: float, levels: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _line_table(
+    Z: int, A: int, q_mev: float, V0: float, r0: float, a: float, levels: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
     calculated: list[dict[str, Any]] = []
     for level in levels:
         e_kev = float(level.get("energy_keV") or 0.0)
         qi = q_mev - e_kev / 1000.0
         if qi <= 0.0:
             continue
-        if level.get('L') is None:
+        if level.get("L") is None:
             continue
-        L = int(level['L'])
+        L = int(level["L"])
         try:
             wkb = _wkb_for_q(Z, A, qi, V0, r0, a, L)
-            log_weight = math.log(wkb['assault_frequency_s_inv']) - float(wkb["G"])
+            log_weight = math.log(wkb["assault_frequency_s_inv"]) - float(wkb["G"])
         except Exception:
             continue
-        calculated.append({
-            "E_level_keV": e_kev,
-            "jpi": level.get("jpi"),
-            "L": L,
-            "allowed_l": level.get('allowed_l'),
-            "spin_assumed": level.get('spin_assumed', False),
-            "selection_rule": "minimum allowed l; other partial-wave amplitudes are not modelled",
-            "E_cm_keV": qi * 1000.0,
-            "E_lab_keV": qi * 1000.0 * (A - 4) / A,
-            "G": float(wkb["G"]),
-            "log_weight": log_weight,
-        })
+        calculated.append(
+            {
+                "E_level_keV": e_kev,
+                "jpi": level.get("jpi"),
+                "L": L,
+                "allowed_l": level.get("allowed_l"),
+                "spin_assumed": level.get("spin_assumed", False),
+                "selection_rule": "minimum allowed l; other partial-wave amplitudes are not modelled",
+                "E_cm_keV": qi * 1000.0,
+                "E_lab_keV": qi * 1000.0 * (A - 4) / A,
+                "G": float(wkb["G"]),
+                "log_weight": log_weight,
+            }
+        )
     if not calculated:
         return []
     top = max(item["log_weight"] for item in calculated)
@@ -727,18 +951,28 @@ def _line_table(Z: int, A: int, q_mev: float, V0: float, r0: float, a: float, le
 
 
 def _alpha_branch_from_card(card: dict[str, Any]) -> tuple[float | None, bool]:
-    """Return (known branch percentage, known alpha channel) without invented percentages."""
-    nucleus = card.get("nucleus") if isinstance(card.get("nucleus"),dict) else {}
+    """Для известного канала доля распадов может оставаться неизвестной"""
+    nucleus = card.get("nucleus") if isinstance(card.get("nucleus"), dict) else {}
     decays = card.get("decays") or card.get("known_decays") or nucleus.get("decays") or []
     if isinstance(decays, dict):
         decays = [decays]
     for item in decays if isinstance(decays, list) else []:
         if not isinstance(item, dict):
             continue
-        mode = " ".join(str(item.get(k, "")) for k in ("mode", "type", "decay", "channel", "name", "decay_mode")).lower()
+        mode = " ".join(
+            str(item.get(k, "")) for k in ("mode", "type", "decay", "channel", "name", "decay_mode")
+        ).lower()
         if not any(k in mode for k in ("alpha", "α", "a-decay", "a decay")):
             continue
-        for field in ("branch_pct", "branching_pct", "branching_ratio_percent", "intensity_pct", "probability_pct", "branching", "branch"):
+        for field in (
+            "branch_pct",
+            "branching_pct",
+            "branching_ratio_percent",
+            "intensity_pct",
+            "probability_pct",
+            "branching",
+            "branch",
+        ):
             if field not in item:
                 continue
             raw = item[field]
@@ -747,16 +981,21 @@ def _alpha_branch_from_card(card: dict[str, Any]) -> tuple[float | None, bool]:
                 continue
             units = str(item.get("unit") or item.get("branch_unit") or "").lower()
             if isinstance(raw, str) and "%" in raw or "%" in units:
-                return min(100.0,max(0.0,number)),True
+                return min(100.0, max(0.0, number)), True
             if field in ("branching", "branch") and 0 <= number <= 1:
                 return number * 100, True
-            return min(100.0,max(0.0,number)),True
-        return None,True
+            return min(100.0, max(0.0, number)), True
+        return None, True
     mode = str(card.get("decay_mode") or nucleus.get("decay_mode") or "").lower()
-    return None,any(x in mode for x in ("alpha", "α", "a-decay"))
+    return None, any(x in mode for x in ("alpha", "α", "a-decay"))
 
 
-def _decay_chain(nucleus: dict[str, Any], parent_half_s: float | None, parent_branch: float | None, provider: Callable[[str], dict[str, Any]] | None) -> list[dict[str, Any]]:
+def _decay_chain(
+    nucleus: dict[str, Any],
+    parent_half_s: float | None,
+    parent_branch: float | None,
+    provider: Callable[[str], dict[str, Any]] | None,
+) -> list[dict[str, Any]]:
     chain: list[dict[str, Any]] = []
     current = dict(nucleus)
     visited: set[str] = set()
@@ -766,15 +1005,14 @@ def _decay_chain(nucleus: dict[str, Any], parent_half_s: float | None, parent_br
             break
         visited.add(notation)
         ref = REFERENCE.get(notation, {})
-        card = _safe_card(provider,notation)
+        card = _safe_card(provider, notation)
         half = _half_life_from_card(card)
         if half is None:
             half = ref.get("exp_half_life_s")
         branch, alpha_exists = _alpha_branch_from_card(card)
         if branch is None:
             branch = ref.get("alpha_branch_pct")
-        # A source-specific alpha Q is evidence that the channel exists; it is NOT
-        # evidence for any particular branching percentage.
+        # По одному Qα нельзя определить долю распадов по этому каналу
         if ref.get("q_mev") is not None:
             alpha_exists = True
         if index == 0:
@@ -783,24 +1021,44 @@ def _decay_chain(nucleus: dict[str, Any], parent_half_s: float | None, parent_br
             alpha_exists = True
         if branch is not None and branch <= 0:
             alpha_exists = False
-        chain.append({"notation":notation,'label':notation,"Z":current["Z"],"A":current["A"],"T_s":half,
-                      "alpha_branch_pct":branch,"alpha_channel_known":alpha_exists,
-                      "stop_reason":None})
+        chain.append(
+            {
+                "notation": notation,
+                "label": notation,
+                "Z": current["Z"],
+                "A": current["A"],
+                "T_s": half,
+                "alpha_branch_pct": branch,
+                "alpha_channel_known": alpha_exists,
+                "stop_reason": None,
+            }
+        )
         if not alpha_exists:
-            chain[-1]["stop_reason"] = "stable" if half is not None and math.isinf(half) else "alpha_branch_zero_or_not_documented"
+            chain[-1]["stop_reason"] = (
+                "stable" if half is not None and math.isinf(half) else "alpha_branch_zero_or_not_documented"
+            )
             break
         try:
             daughter = daughter_of(current)
         except ValueError:
             chain[-1]["stop_reason"] = "no_daughter"
             break
-        dref = ref.get("daughter") if isinstance(ref.get("daughter"),dict) else None
+        dref = ref.get("daughter") if isinstance(ref.get("daughter"), dict) else None
         if dref and dref.get("notation") == daughter["notation"]:
-            chain.append({"notation":daughter["notation"],'label':daughter['notation'],"Z":daughter["Z"],"A":daughter["A"],
-                          "T_s":dref.get("half_life_s"),"alpha_branch_pct":dref.get("alpha_branch_pct"),
-                          "alpha_channel_known":False,"stop_reason":"alpha_branch_zero_or_not_documented"})
+            chain.append(
+                {
+                    "notation": daughter["notation"],
+                    "label": daughter["notation"],
+                    "Z": daughter["Z"],
+                    "A": daughter["A"],
+                    "T_s": dref.get("half_life_s"),
+                    "alpha_branch_pct": dref.get("alpha_branch_pct"),
+                    "alpha_channel_known": False,
+                    "stop_reason": "alpha_branch_zero_or_not_documented",
+                }
+            )
             break
-        current=daughter
+        current = daughter
     return chain
 
 
@@ -810,7 +1068,7 @@ def _half_life_payload(log10_s: float | None) -> dict[str, Any]:
     return {
         "available": True,
         "log10T": float(log10_s),
-        "T_s": 10.0 ** log10_s if -300.0 < log10_s < 300.0 else None,
+        "T_s": 10.0**log10_s if -300.0 < log10_s < 300.0 else None,
         "representation": "seconds" if -300.0 < log10_s < 300.0 else "log10_seconds",
         "log10_years": float(log10_s - math.log10(YEAR_S)),
     }
@@ -833,11 +1091,14 @@ def _half_life_curve(Z: int, A: int, q0: float, V0: float, r0: float, a: float, 
     return {"q_mev": [float(x) for x in q_values], "log10_years": curves, "current_q_mev": q0}
 
 
-def _potential_profile(Z: int, A: int, q: float, V0: float, r0: float, a: float, L: int, r2: float, r3: float, numerov=None) -> dict[str, Any]:
+def _potential_profile(
+    Z: int, A: int, q: float, V0: float, r0: float, a: float, L: int, r2: float, r3: float, numerov=None
+) -> dict[str, Any]:
     rmax = max(100.0, min(160.0, r3 * 1.25))
     if numerov is None:
-        numerov = _numerov_transmission_and_profile(Z, A, q, V0, r0, a, L, rmin_fm=2.0, rmax_fm=rmax, h_fm=0.005)
-    # Return ~650 points to keep the JSON/UI lightweight while retaining the shape.
+        numerov = _numerov_transmission_and_profile(
+            Z, A, q, V0, r0, a, L, rmin_fm=2.0, rmax_fm=rmax, h_fm=0.005
+        )
     total = len(numerov["r_fm"])
     stride = max(1, int(math.ceil(total / 650)))
     r = numerov["r_fm"][::stride]
@@ -847,7 +1108,7 @@ def _potential_profile(Z: int, A: int, q: float, V0: float, r0: float, a: float,
     return {
         "r_fm": [float(x) for x in r],
         "Veff_MeV": [float(x) for x in v],
-        "Veff_WKB_MeV": potential_array(r,Z,A,V0,r0,a,L,_reduced_mass_mev(A)).tolist(),
+        "Veff_WKB_MeV": potential_array(r, Z, A, V0, r0, a, L, _reduced_mass_mev(A)).tolist(),
         "wave_log10": [float(x) for x in wave],
         "Q_MeV": q,
         "r2_fm": r2,
@@ -890,28 +1151,40 @@ def calculate_alpha_decay(
     I: float | None = None,
     P: int | None = None,
 ) -> dict[str, Any]:
-    # Accept legacy parameter dictionaries at the integration boundary. The
-    # underlying equations and numerical inputs remain the same as keyword calls.
     if isinstance(notation, dict):
         data = notation
-        name = data.get('notation') or data.get('nucleus')
+        name = data.get("notation") or data.get("nucleus")
         if not isinstance(name, str):
             try:
                 name = f"{_SYMBOLS[int(data['Z'])]}-{int(data['A'])}"
             except (KeyError, TypeError, ValueError, IndexError) as exc:
-                raise ValueError('Use a nuclide name or valid Z and A') from exc
-        return calculate_alpha_decay(name,
-            q_alpha_mev=q_alpha_mev if q_alpha_mev is not None else data.get('Q_alpha_MeV'),
-            V0_mev=V0_mev if V0_mev is not None else data.get('V0_MeV'),
-            r0_fm=r0_fm if r0_fm is not None else data.get('r0_fm'),
-            a_fm=a_fm if a_fm is not None else data.get('a_fm'),
-            L=L if L is not None else data.get('L'), I=I if I is not None else data.get('I'),
-            P=P if P is not None else data.get('P'), card_provider=card_provider, include_curves=include_curves)
+                raise ValueError("Use a nuclide name or valid Z and A") from exc
+        return calculate_alpha_decay(
+            name,
+            q_alpha_mev=q_alpha_mev if q_alpha_mev is not None else data.get("Q_alpha_MeV"),
+            V0_mev=V0_mev if V0_mev is not None else data.get("V0_MeV"),
+            r0_fm=r0_fm if r0_fm is not None else data.get("r0_fm"),
+            a_fm=a_fm if a_fm is not None else data.get("a_fm"),
+            L=L if L is not None else data.get("L"),
+            I=I if I is not None else data.get("I"),
+            P=P if P is not None else data.get("P"),
+            card_provider=card_provider,
+            include_curves=include_curves,
+        )
     nucleus = parse_nuclide(notation)
     daughter = daughter_of(nucleus)
     Z, A = nucleus["Z"], nucleus["A"]
-    for name, val in (("Q", q_alpha_mev), ("V0", V0_mev), ("r0", r0_fm), ("a", a_fm), ("I", I), ("P", P), ("L", L)):
-        if val is not None and not math.isfinite(float(val)): raise ValueError(f"{name} must be finite.")
+    for name, val in (
+        ("Q", q_alpha_mev),
+        ("V0", V0_mev),
+        ("r0", r0_fm),
+        ("a", a_fm),
+        ("I", I),
+        ("P", P),
+        ("L", L),
+    ):
+        if val is not None and not math.isfinite(float(val)):
+            raise ValueError(f"{name} must be finite.")
     if V0_mev is not None and V0_mev >= 0.0:
         raise ValueError("V0 must be negative for an attractive Woods-Saxon nuclear well.")
 
@@ -920,20 +1193,18 @@ def calculate_alpha_decay(
     alpha_card = _safe_card(card_provider, "He-4")
     reference = REFERENCE.get(nucleus["notation"], {})
 
-    # Automatic Woods-Saxon / angular-momentum parameters are nucleus-specific
-    # outputs, not sticky UI inputs.  This prevents the previous nucleus from
-    # leaking V0 or L into the next calculation.
+    # При смене ядра глубину и L нужно вычислить заново
     r0_eff = 1.27 if r0_fm is None else float(r0_fm)
     a_eff = 0.65 if a_fm is None else float(a_fm)
     if r0_eff <= 0.0 or a_eff <= 0.0:
         raise ValueError("r0 and a must be positive.")
 
-    measured_parent_jpi = _spin_parity(parent_card) or reference.get('spin_parity')
-    measured_daughter_jpi = _spin_parity(daughter_card) or reference.get('daughter_spin_parity')
+    measured_parent_jpi = _spin_parity(parent_card) or reference.get("spin_parity")
+    measured_daughter_jpi = _spin_parity(daughter_card) or reference.get("daughter_spin_parity")
     parent_assumed = _parse_spin(measured_parent_jpi) is None
     daughter_assumed = _parse_spin(measured_daughter_jpi) is None
-    parent_jpi = measured_parent_jpi if not parent_assumed else ('0+' if A % 2 == 0 else '1/2+')
-    daughter_jpi = measured_daughter_jpi if not daughter_assumed else ('0+' if A % 2 == 0 else '1/2+')
+    parent_jpi = measured_parent_jpi if not parent_assumed else ("0+" if A % 2 == 0 else "1/2+")
+    daughter_jpi = measured_daughter_jpi if not daughter_assumed else ("0+" if A % 2 == 0 else "1/2+")
     if I is not None or P is not None:
         parsed_spin = _parse_spin(parent_jpi) or (0.0, 1)
         parent_jpi = _format_spin_jpi(
@@ -942,12 +1213,14 @@ def calculate_alpha_decay(
         )
     auto_L = _minimum_L(parent_jpi, daughter_jpi)
     if auto_L is None:
-        raise ValueError('Ground-state alpha transition forbidden by the spin/parity triangle and parity rules.')
+        raise ValueError(
+            "Ground-state alpha transition forbidden by the spin/parity triangle and parity rules."
+        )
     L_eff = auto_L if L is None else int(L)
     if L_eff < 0 or (L is not None and int(L) != L):
         raise ValueError("L must be a non-negative integer.")
     if L_eff not in allowed_angular_momenta(parent_jpi, daughter_jpi):
-        raise ValueError('Selected L violates the spin/parity selection rules for this transition.')
+        raise ValueError("Selected L violates the spin/parity selection rules for this transition.")
     L_source = "selection_rules" if L is None else "user"
 
     q_source = "user"
@@ -962,7 +1235,9 @@ def calculate_alpha_decay(
         q = float(reference["q_mev"])
         q_source = "acceptance_reference"
     if q is None:
-        raise ValueError("No Qα or compatible parent/daughter mass-excess values are available for this nuclide.")
+        raise ValueError(
+            "No Qα or compatible parent/daughter mass-excess values are available for this nuclide."
+        )
     if q <= 0.0:
         return {
             "ok": True,
@@ -976,22 +1251,39 @@ def calculate_alpha_decay(
 
     default_v0, v0_source = _default_v0(Z, A, nucleus["notation"])
     V0 = float(V0_mev) if V0_mev is not None else default_v0
-    node_residual=None
+    node_residual = None
     if V0_mev is not None:
         v0_source = "user"
     else:
-        V0,node_residual=_node_adjusted_v0(Z,A,q,r0_eff,a_eff,L_eff)
-        v0_source='Numerov u(0)=0: first deeper regular solution from AlphaDecay.pdf p.4 starting depth'
+        V0, node_residual = _node_adjusted_v0(Z, A, q, r0_eff, a_eff, L_eff)
+        v0_source = "Numerov u(0)=0: first deeper regular solution from AlphaDecay.pdf p.4 starting depth"
     v0_initial = _initial_v0_formula(Z, A)
 
-    chain_for_cache = _decay_chain(nucleus, _half_life_from_card(parent_card) or reference.get("exp_half_life_s"), reference.get("alpha_branch_pct"), card_provider)
+    chain_for_cache = _decay_chain(
+        nucleus,
+        _half_life_from_card(parent_card) or reference.get("exp_half_life_s"),
+        reference.get("alpha_branch_pct"),
+        card_provider,
+    )
     key = (
         json.dumps(chain_for_cache, sort_keys=True, default=str),
-        nucleus["notation"], round(q, 8), round(V0, 6), round(r0_eff, 6), round(a_eff, 6), int(L_eff), bool(include_curves),
-        # Presence bits prevent a reference-only result from shadowing a later local-data result in the same process.
-        bool(parent_card), bool(daughter_card), bool(alpha_card),
+        nucleus["notation"],
+        round(q, 8),
+        round(V0, 6),
+        round(r0_eff, 6),
+        round(a_eff, 6),
+        int(L_eff),
+        bool(include_curves),
+        # После загрузки локальных данных старый ответ из справочника уже не подходит
+        bool(parent_card),
+        bool(daughter_card),
+        bool(alpha_card),
         parent_jpi,
-        hashlib.sha256(json.dumps([parent_card, daughter_card, alpha_card], sort_keys=True, default=str, ensure_ascii=False).encode()).hexdigest(),
+        hashlib.sha256(
+            json.dumps(
+                [parent_card, daughter_card, alpha_card], sort_keys=True, default=str, ensure_ascii=False
+            ).encode()
+        ).hexdigest(),
         _half_life_from_card(parent_card),
         _mass_excess_kev(parent_card),
         _mass_excess_kev(daughter_card),
@@ -1001,10 +1293,10 @@ def calculate_alpha_decay(
         return hit
 
     levels, levels_source = _source_levels(nucleus["notation"], daughter_card, parent_jpi, q)
-    # Ground-state L is automatic from spin/parity selection rules unless the
-    # user deliberately switches to manual parameters.
     wkb = _wkb_for_q(Z, A, q, V0, r0_eff, a_eff, L_eff)
-    numerov = _numerov_transmission_and_profile(Z, A, q, V0, r0_eff, a_eff, L_eff, rmin_fm=2.0, rmax_fm=max(100.0, wkb["r3_fm"] * 1.25), h_fm=0.005)
+    numerov = _numerov_transmission_and_profile(
+        Z, A, q, V0, r0_eff, a_eff, L_eff, rmin_fm=2.0, rmax_fm=max(100.0, wkb["r3_fm"] * 1.25), h_fm=0.005
+    )
     log10_t_num = math.log10(LN2) - math.log10(wkb["assault_frequency_s_inv"]) - numerov["log10_P"]
 
     half_exp = _half_life_from_card(parent_card)
@@ -1014,7 +1306,12 @@ def calculate_alpha_decay(
         exp_source = "acceptance_reference"
 
     half_lives = {
-        "exp": {"available": half_exp is not None and math.isfinite(half_exp), "T_s": half_exp if half_exp is not None and math.isfinite(half_exp) else None, "log10T": math.log10(half_exp) if half_exp is not None and math.isfinite(half_exp) else None, "source": exp_source},
+        "exp": {
+            "available": half_exp is not None and math.isfinite(half_exp),
+            "T_s": half_exp if half_exp is not None and math.isfinite(half_exp) else None,
+            "log10T": math.log10(half_exp) if half_exp is not None and math.isfinite(half_exp) else None,
+            "source": exp_source,
+        },
         "wkb": _half_life_payload(float(wkb["log10T_s"])),
         "vs_2": _half_life_payload(empirical_log10_seconds(Z, A, q, "vs_2")),
         "vs_3": _half_life_payload(empirical_log10_seconds(Z, A, q, "vs_3")),
@@ -1025,63 +1322,104 @@ def calculate_alpha_decay(
     line_levels = []
     for level in levels:
         item = dict(level)
-        assumed = _parse_spin(item.get('jpi')) is None
+        assumed = _parse_spin(item.get("jpi")) is None
         if assumed:
-            item['jpi'] = '0+' if A % 2 == 0 else '1/2+'
-        item['spin_assumed'] = assumed or parent_assumed
-        item['allowed_l'] = allowed_angular_momenta(parent_jpi, item.get('jpi'))
-        item['L'] = _minimum_L(parent_jpi, item.get('jpi'))
+            item["jpi"] = "0+" if A % 2 == 0 else "1/2+"
+        item["spin_assumed"] = assumed or parent_assumed
+        item["allowed_l"] = allowed_angular_momenta(parent_jpi, item.get("jpi"))
+        item["L"] = _minimum_L(parent_jpi, item.get("jpi"))
         line_levels.append(item)
     lines = _line_table(Z, A, q, V0, r0_eff, a_eff, line_levels)
     exp_lines = reference.get("exp_lines_keV") or []
 
-    parent_branch = reference.get("alpha_branch_pct")
     chain = chain_for_cache
     R0 = r0_eff * (A - 4) ** (1.0 / 3.0)
-    profile = _potential_profile(Z, A, q, V0, r0_eff, a_eff, L_eff, wkb["r2_fm"], wkb["r3_fm"], numerov=numerov)
+    profile = _potential_profile(
+        Z, A, q, V0, r0_eff, a_eff, L_eff, wkb["r2_fm"], wkb["r3_fm"], numerov=numerov
+    )
 
     warnings: list[str] = []
-    if any(c.get('mass_estimated', False) for c in (parent_card,daughter_card,alpha_card)):
-        warnings.append('At least one AME2020 mass is extrapolated, not an experimental measurement; Q and half-lives inherit this uncertainty.')
+    if any(c.get("mass_estimated", False) for c in (parent_card, daughter_card, alpha_card)):
+        warnings.append(
+            "At least one AME2020 mass is extrapolated, not an experimental measurement; Q and half-lives inherit this uncertainty."
+        )
     if parent_assumed or daughter_assumed:
-        warnings.append('Spin/parity unavailable or ambiguous: minimum spin and positive parity assumed. Alpha branching predictions are conditional on this assumption.')
-    warnings.append('WKB uses Sα=1 and minimum allowed l. Automatic V0 is the first deeper Numerov solution with u(0)=0; no isotope-specific half-life calibration is applied. Other allowed partial-wave amplitudes and preformation hindrance are not modelled.')
+        warnings.append(
+            (
+                "Spin/parity unavailable or ambiguous: minimum spin and positive parity "
+                "assumed. Alpha branching predictions are conditional on this assumption."
+            )
+        )
+    warnings.append(
+        (
+            "WKB uses Sα=1 and minimum allowed l. Automatic V0 is the first deeper Numerov "
+            "solution with u(0)=0; no isotope-specific half-life calibration is applied. "
+            "Other allowed partial-wave amplitudes and preformation hindrance are not "
+            "modelled."
+        )
+    )
     if half_exp is None:
-        warnings.append("Experimental half-life is not available from the local NRV card or the embedded reference. The theoretical values are not measurements.")
+        warnings.append(
+            "Experimental half-life is not available from the local NRV card or the embedded reference. The theoretical values are not measurements."
+        )
     if q_source == "acceptance_reference":
-        warnings.append("Qα is using the embedded NRV acceptance reference because compatible local mass data were not available.")
-    if half_exp is not None and wkb.get("log10T_s") is not None and abs(math.log10(half_exp) - float(wkb["log10T_s"])) > 1.0:
-        warnings.append("WKB differs from the experimental half-life by more than one order of magnitude. This can reflect the potential/preformation approximation; the displayed WKB value is NOT an experimental measurement or a unit conversion of it.")
+        warnings.append(
+            "Qα is using the embedded NRV acceptance reference because compatible local mass data were not available."
+        )
+    if (
+        half_exp is not None
+        and wkb.get("log10T_s") is not None
+        and abs(math.log10(half_exp) - float(wkb["log10T_s"])) > 1.0
+    ):
+        warnings.append(
+            (
+                "WKB differs from the experimental half-life by more than one order of "
+                "magnitude. This can reflect the potential/preformation approximation; the "
+                "displayed WKB value is NOT an experimental measurement or a unit conversion of "
+                "it."
+            )
+        )
     if levels_source == "ground_state_only":
         warnings.append("No daughter-level scheme was found; only the ground-state transition is shown.")
     if v0_source == "legacy_nrv1_regression":
-        warnings.append("V0 uses an NRV1 compatibility calibration for this acceptance nucleus; the original formula value is shown separately.")
+        warnings.append(
+            "V0 uses an NRV1 compatibility calibration for this acceptance nucleus; the original formula value is shown separately."
+        )
     if not (84 <= Z <= 111 and 128 <= (A - Z) <= 161):
         warnings.append("Empirical [4] estimate is an extrapolation outside its fitted Z/N region.")
     ratio = None
     if half_lives["wkb"]["T_s"] and half_lives["schrodinger_numerov"]["T_s"]:
-        ratio = max(half_lives["wkb"]["T_s"], half_lives["schrodinger_numerov"]["T_s"]) / min(half_lives["wkb"]["T_s"], half_lives["schrodinger_numerov"]["T_s"])
+        ratio = max(half_lives["wkb"]["T_s"], half_lives["schrodinger_numerov"]["T_s"]) / min(
+            half_lives["wkb"]["T_s"], half_lives["schrodinger_numerov"]["T_s"]
+        )
         if ratio > 10.0:
-            warnings.append("WKB and Numerov penetration estimates differ by more than a factor of 10; check the potential and matching boundaries.")
+            warnings.append(
+                "WKB and Numerov penetration estimates differ by more than a factor of 10; check the potential and matching boundaries."
+            )
 
     result = {
         "ok": True,
         "allowed": True,
         "nucleus": nucleus,
         "daughter": daughter,
-        "process": f"{A}{nucleus['symbol']} → {A - 4}{daughter['symbol']} + α",
+        "process": f"{A}{nucleus['symbol']} -> {A - 4}{daughter['symbol']} + α",
         "Q_alpha_MeV": q,
-        'empirical_extrapolation': not (84 <= Z <= 111 and 128 <= (A - Z) <= 161),
+        "empirical_extrapolation": not (84 <= Z <= 111 and 128 <= (A - Z) <= 161),
         "Q_alpha_keV": q * 1000.0,
         "q_source": q_source,
-        "spin_parity": {"parent": parent_jpi, "daughter_ground": daughter_jpi,
-                        "source": "user" if I is not None or P is not None else ("NRV_LOCAL" if _spin_parity(parent_card) else "fallback")},
+        "spin_parity": {
+            "parent": parent_jpi,
+            "daughter_ground": daughter_jpi,
+            "source": "user"
+            if I is not None or P is not None
+            else ("NRV_LOCAL" if _spin_parity(parent_card) else "fallback"),
+        },
         "half_lives": half_lives,
         "potential": {
             "V0_MeV": V0,
             "V0_source": v0_source,
             "V0_node_residual": node_residual,
-            "V0_node_grid_fm": .005 if node_residual is not None else None,
+            "V0_node_grid_fm": 0.005 if node_residual is not None else None,
             "V0_initial_formula_MeV": v0_initial,
             "r0_fm": r0_eff,
             "r0_source": "legacy_constant" if r0_fm is None else "user",
@@ -1100,8 +1438,8 @@ def calculate_alpha_decay(
         },
         "wkb": {k: v for k, v in wkb.items() if k != "roots_fm"},
         "numerov": {
-            'available': half_lives['schrodinger_numerov']['available'],
-            'wkb_consistency_factor': ratio,
+            "available": half_lives["schrodinger_numerov"]["available"],
+            "wkb_consistency_factor": ratio,
             "P": profile["numerov_P"],
             "log10_P": profile["numerov_log10_P"],
             "h_fm": profile["numerov_h_fm"],
@@ -1117,8 +1455,14 @@ def calculate_alpha_decay(
         "half_life_curve": _half_life_curve(Z, A, q, V0, r0_eff, a_eff, L_eff) if include_curves else None,
         "warnings": warnings,
         "source_audit": {
-            "evaluated_sources": [parent_card.get('source_audit'), daughter_card.get('source_audit'), alpha_card.get('source_audit')],
-            "mass_estimated": any(c.get('mass_estimated', False) for c in (parent_card,daughter_card,alpha_card)),
+            "evaluated_sources": [
+                parent_card.get("source_audit"),
+                daughter_card.get("source_audit"),
+                alpha_card.get("source_audit"),
+            ],
+            "mass_estimated": any(
+                c.get("mass_estimated", False) for c in (parent_card, daughter_card, alpha_card)
+            ),
             "mass_convention": "neutral atomic mass excesses; He-4 neutral atom, electron counts balance",
             "parent_mass_excess_keV": _mass_excess_kev(parent_card),
             "daughter_mass_excess_keV": _mass_excess_kev(daughter_card),
@@ -1140,4 +1484,3 @@ def calculate_alpha_decay(
         },
     }
     return _cache_put(key, result)
-

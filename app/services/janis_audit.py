@@ -4,11 +4,6 @@ from typing import Any
 
 
 def janis_capability_audit() -> dict[str, Any]:
-    """NRV capability parity audit against the useful JANIS workflow.
-
-    JANIS is treated as a reference workflow, not as a mandatory runtime
-    dependency. This keeps NRV usable after the announced web-service shutdown.
-    """
     capabilities = [
         {
             "capability": "Поиск экспериментальных наборов",
@@ -59,7 +54,12 @@ def janis_capability_audit() -> dict[str, Any]:
             "nrv_component": "qwen3.5:9b assisted router with deterministic physics guards",
         },
     ]
-    completed = sum(1 for item in capabilities if item["nrv_status"] in {"implemented", "implemented_for_optical_model", "implemented_for_angular_distributions"})
+    completed = sum(
+        1
+        for item in capabilities
+        if item["nrv_status"]
+        in {"implemented", "implemented_for_optical_model", "implemented_for_angular_distributions"}
+    )
     return {
         "reference": "JANIS",
         "runtime_dependency": False,
@@ -74,5 +74,10 @@ def janis_capability_audit() -> dict[str, Any]:
             "Не привязывать NRV к JANIS API. Сохранять полезный JANIS-процесс локально: "
             "выбор нуклида, поиск EXFOR, табличные данные, сравнение кривых и происхождение результатов."
         ),
-        "remaining_gap": "Полный универсальный браузер всех секций и всех библиотек JANIS не копируется. Для текущей задачи NRV встроены экспериментальные EXFOR-данные, оценённые угловые распределения MF4/MF34 через IAEA ENDF API и RIPL-4 для оптической модели.",
+        "remaining_gap": (
+            "Полный универсальный браузер всех секций и всех библиотек JANIS не копируется. "
+            "Для текущей задачи NRV встроены экспериментальные EXFOR-данные, оценённые "
+            "угловые распределения MF4/MF34 через IAEA ENDF API и RIPL-4 для оптической "
+            "модели."
+        ),
     }

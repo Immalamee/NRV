@@ -19,9 +19,12 @@ from app.services import calculator_adapter as adapter, job_queue
 
 
 REQUEST = {
-    "calculator_id": "test_profile", "reaction": "elastic_scattering",
-    "projectile": {"kind": "p", "z": 1, "a": 1}, "target": {"z": 23, "a": 51},
-    "energy_lab_mev": 2.5, "options": {"depth": 3},
+    "calculator_id": "test_profile",
+    "reaction": "elastic_scattering",
+    "projectile": {"kind": "p", "z": 1, "a": 1},
+    "target": {"z": 23, "a": 51},
+    "energy_lab_mev": 2.5,
+    "options": {"depth": 3},
 }
 
 
@@ -61,44 +64,95 @@ with open(filename, "w", newline="") as stream:
     registry = tmp_path / "registry.json"
     monkeypatch.setenv("NRV_CALCULATOR_REGISTRY", str(registry))
 
-    def register(identifier="test_profile", filename="native.json", columns=("angle", "sigma"),
-                 mode="normal", edit=lambda inp, out: None):
+    def register(
+        identifier="test_profile",
+        filename="native.json",
+        columns=("angle", "sigma"),
+        mode="normal",
+        edit=lambda inp, out: None,
+    ):
         inp = {
-            "schema_version": "1.0", "id": identifier, "label": "Synthetic test",
-            "tested_version": "test", "reaction": REQUEST["reaction"],
+            "schema_version": "1.0",
+            "id": identifier,
+            "label": "Synthetic test",
+            "tested_version": "test",
+            "reaction": REQUEST["reaction"],
             "capabilities": {"projectiles": ["p"], "angle_grid": "calculator"},
             "options": {
-                "depth": {"label": "Depth", "description": "Depth", "type": "integer", "required": True, "min": 0},
-                "radius": {"label": "Radius", "description": "Radius", "type": "number", "required": False,
-                           "default": 1.25},
-                "surface": {"label": "Surface", "description": "Surface", "type": "boolean", "required": False,
-                            "default": True},
+                "depth": {
+                    "label": "Depth",
+                    "description": "Depth",
+                    "type": "integer",
+                    "required": True,
+                    "min": 0,
+                },
+                "radius": {
+                    "label": "Radius",
+                    "description": "Radius",
+                    "type": "number",
+                    "required": False,
+                    "default": 1.25,
+                },
+                "surface": {
+                    "label": "Surface",
+                    "description": "Surface",
+                    "type": "boolean",
+                    "required": False,
+                    "default": True,
+                },
             },
-            "launch": {"kind": "cli", "executable_id": "test_executable", "delivery": "file",
-                       "filename": filename, "argv": [str(script), {"ref": "input_path"}, "out.csv", *columns, mode]},
-            "input": {"format": "json", "bindings": {
-                "depth": {"source": "options.depth"}, "radius": {"source": "options.radius"},
-                "surface": {"source": "options.surface"},
-                "projectile": {"source": "projectile.kind", "map": {"p": "P"}},
-                "mass": {"source": "target.a"}, "energy": {"source": "energy_lab_mev", "unit": "keV"},
-            }, "body": {"potential": [{"$field": field} for field in ("depth", "radius", "surface")],
-                        **{field: {"$field": field} for field in ("projectile", "mass", "energy")}}},
+            "launch": {
+                "kind": "cli",
+                "executable_id": "test_executable",
+                "delivery": "file",
+                "filename": filename,
+                "argv": [str(script), {"ref": "input_path"}, "out.csv", *columns, mode],
+            },
+            "input": {
+                "format": "json",
+                "bindings": {
+                    "depth": {"source": "options.depth"},
+                    "radius": {"source": "options.radius"},
+                    "surface": {"source": "options.surface"},
+                    "projectile": {"source": "projectile.kind", "map": {"p": "P"}},
+                    "mass": {"source": "target.a"},
+                    "energy": {"source": "energy_lab_mev", "unit": "keV"},
+                },
+                "body": {
+                    "potential": [{"$field": field} for field in ("depth", "radius", "surface")],
+                    **{field: {"$field": field} for field in ("projectile", "mass", "energy")},
+                },
+            },
         }
         out = {
-            "schema_version": "1.1", "calculator_id": identifier, "tested_version": "test",
-            "source": {"kind": "file", "path": "out.csv"}, "selection": {"mode": "whole"},
+            "schema_version": "1.1",
+            "calculator_id": identifier,
+            "tested_version": "test",
+            "source": {"kind": "file", "path": "out.csv"},
+            "selection": {"mode": "whole"},
             "table": {"format": "csv", "header": True, "delimiter": ";", "comment_prefix": "#"},
             "angle": {"column": {"name": columns[0]}, "unit": "rad", "frame": "LAB"},
-            "value": {"column": {"name": columns[1]}, "quantity": "differential_cross_section", "unit": "b/sr"},
+            "value": {
+                "column": {"name": columns[1]},
+                "quantity": "differential_cross_section",
+                "unit": "b/sr",
+            },
             "checks": {"exact_rows": 2, "strictly_increasing_angles": True},
         }
         edit(inp, out)
-        put(registry, {
-            "executables": {"test_executable": executable},
-            "profiles": [{"input": put(tmp_path / "descriptor-input.json", inp),
-                          "output": put(tmp_path / "descriptor-output.json", out),
-                          "timeout_seconds": 0.5 if mode == "timeout" else 10}],
-        })
+        put(
+            registry,
+            {
+                "executables": {"test_executable": executable},
+                "profiles": [
+                    {
+                        "input": put(tmp_path / "descriptor-input.json", inp),
+                        "output": put(tmp_path / "descriptor-output.json", out),
+                        "timeout_seconds": 0.5 if mode == "timeout" else 10,
+                    }
+                ],
+            },
+        )
         return adapter.CalculatorRegistry()
 
     return register
@@ -130,7 +184,8 @@ def test_native_rounding_rechecks_option_constraints(registration):
         inp["options"]["radius"]["unit"] = "MeV"
         inp["input"]["bindings"]["radius"].update(unit="MeV", precision=1)
         inp["agent"] = {
-            "mode": "fixed", "fixed": {"depth": 3},
+            "mode": "fixed",
+            "fixed": {"depth": 3},
             "constraints": [{"left": "radius", "op": "lt", "right": 1.28}],
         }
 
@@ -155,48 +210,66 @@ def test_native_integer_conversion_with_rounding(registration):
 
 def test_requested_grid_validates_endpoints_and_the_actual_table(registration):
     def edit(inp, out):
-        inp["capabilities"].update(angle_grid="requested", requested_grid={
-            "default":{"start":10,"stop":30,"step":10},"min_angle":5,"max_angle":40,
-            "min_step":5,"max_step":20,"max_points":8,"end":"inclusive","exclusive_edges":True,
-        })
+        inp["capabilities"].update(
+            angle_grid="requested",
+            requested_grid={
+                "default": {"start": 10, "stop": 30, "step": 10},
+                "min_angle": 5,
+                "max_angle": 40,
+                "min_step": 5,
+                "max_step": 20,
+                "max_points": 8,
+                "end": "inclusive",
+                "exclusive_edges": True,
+            },
+        )
         for field in ("start", "stop", "step"):
-            inp["input"]["bindings"][field] = {"source":"angles_cm_deg."+field}
-            inp["input"]["body"][field] = {"$field":field}
-        out["angle"].update(frame="CM",unit="deg")
-        out["checks"] = {"requested_grid":{"absolute_tolerance":1e-8},"strictly_increasing_angles":True}
+            inp["input"]["bindings"][field] = {"source": "angles_cm_deg." + field}
+            inp["input"]["body"][field] = {"$field": field}
+        out["angle"].update(frame="CM", unit="deg")
+        out["checks"] = {"requested_grid": {"absolute_tolerance": 1e-8}, "strictly_increasing_angles": True}
 
     profile = registration(edit=edit).get(REQUEST["calculator_id"])
     request = adapter.CalculatorRequest.model_validate(REQUEST)
-    accepted, _ = adapter.prepare_input(profile,request)
+    accepted, _ = adapter.prepare_input(profile, request)
     assert accepted["expected_grid_rows"] == 3
-    assert len(adapter.parse_output(profile.output,"angle;sigma\n10;1\n20;2\n30;3",accepted))==3
+    assert len(adapter.parse_output(profile.output, "angle;sigma\n10;1\n20;2\n30;3", accepted)) == 3
     with pytest.raises(adapter.CalculatorError, match="expected 3"):
-        adapter.parse_output(profile.output,"angle;sigma\n10;1\n20;2",accepted)
+        adapter.parse_output(profile.output, "angle;sigma\n10;1\n20;2", accepted)
     with pytest.raises(adapter.CalculatorError, match="differs from the declared grid"):
-        adapter.parse_output(profile.output,"angle;sigma\n11;1\n20;2\n30;3",accepted)
-    invalid=request.model_copy(update={"angles_cm_deg":adapter.AngleGrid(start=10,stop=30,step=12)})
-    with pytest.raises(adapter.CalculatorError,match="step must divide"):
-        adapter.prepare_input(profile,invalid)
+        adapter.parse_output(profile.output, "angle;sigma\n11;1\n20;2\n30;3", accepted)
+    invalid = request.model_copy(update={"angles_cm_deg": adapter.AngleGrid(start=10, stop=30, step=12)})
+    with pytest.raises(adapter.CalculatorError, match="step must divide"):
+        adapter.prepare_input(profile, invalid)
 
 
-@pytest.mark.parametrize(("mode", "error"), [
-    ("timeout", "timed out"), ("exit", "code 4"), ("missing", "Missing calculator output file"),
-    ("partial", "row count"), ("invalid", "output row 2"),
-])
+@pytest.mark.parametrize(
+    ("mode", "error"),
+    [
+        ("timeout", "timed out"),
+        ("exit", "code 4"),
+        ("missing", "Missing calculator output file"),
+        ("partial", "row count"),
+        ("invalid", "output row 2"),
+    ],
+)
 def test_bad_process_output(registration, mode, error):
     with pytest.raises(adapter.CalculatorError, match=error):
         registration(mode=mode).calculate(REQUEST)
 
 
-@pytest.mark.parametrize(("changes", "error"), [
-    ({"calculator_id": "unknown"}, "Unknown calculator profile"),
-    ({"options": {}}, "Missing required option"),
-    ({"options": {"depth": True}}, "expected integer"),
-    ({"options": {"depth": -1}}, "declared range"),
-    ({"options": {"depth": 3, "other": 1}}, "Unknown options"),
-    ({"projectile": {"kind": "p", "z": 0, "a": 1}}, r"kind and \(Z, A\) disagree"),
-    ({"energy_lab_mev": float("inf")}, "finite number"),
-])
+@pytest.mark.parametrize(
+    ("changes", "error"),
+    [
+        ({"calculator_id": "unknown"}, "Unknown calculator profile"),
+        ({"options": {}}, "Missing required option"),
+        ({"options": {"depth": True}}, "expected integer"),
+        ({"options": {"depth": -1}}, "declared range"),
+        ({"options": {"depth": 3, "other": 1}}, "Unknown options"),
+        ({"projectile": {"kind": "p", "z": 0, "a": 1}}, r"kind and \(Z, A\) disagree"),
+        ({"energy_lab_mev": float("inf")}, "finite number"),
+    ],
+)
 def test_reject_request_before_launch(registration, changes, error):
     with pytest.raises(ValueError, match=error):
         registration().calculate(REQUEST | changes)
@@ -235,10 +308,10 @@ def test_text_stdin_and_stdout(registration):
     def edit(inp, out):
         launch = inp["launch"]
         launch.pop("filename")
-        launch.update(delivery="stdin", argv=["-c", (
-            'import sys; assert sys.stdin.buffer.read() == b"P 2500.0\\n"; '
-            'print("1 2\\n2 4")'
-        )])
+        launch.update(
+            delivery="stdin",
+            argv=["-c", ('import sys; assert sys.stdin.buffer.read() == b"P 2500.0\\n"; print("1 2\\n2 4")')],
+        )
         inp["input"].update(format="text", template="{{projectile}} {{energy}}\n")
         inp["input"].pop("body")
         out.update(source={"kind": "stdout"}, table={"format": "whitespace", "header": False})
@@ -254,15 +327,19 @@ def test_running_calculator_can_be_cancelled(registration):
     started = time.monotonic()
     with pytest.raises(InterruptedError, match="cancelled"):
         registry.calculate(REQUEST, cancel=lambda: time.monotonic() - started > 0.15)
-    code_file, = adapter.RUNS_ROOT.glob("*/exit-code.txt")
+    (code_file,) = adapter.RUNS_ROOT.glob("*/exit-code.txt")
     assert int(code_file.read_text()) != 0
 
 
 def test_marked_table_validation(registration):
     out = copy.deepcopy(registration().get(REQUEST["calculator_id"]).output)
     out.update(
-        selection={"mode": "single_marked_block", "marker": {"line_prefix": "#", "contains_token": "TABLE"},
-                   "energy_lab_mev": {"token_position": 2, "absolute_tolerance_mev": 1e-8}, "end_line": "END"},
+        selection={
+            "mode": "single_marked_block",
+            "marker": {"line_prefix": "#", "contains_token": "TABLE"},
+            "energy_lab_mev": {"token_position": 2, "absolute_tolerance_mev": 1e-8},
+            "end_line": "END",
+        },
         table={"format": "whitespace", "header": False},
     )
     out["angle"]["column"], out["value"]["column"] = {"position": 1}, {"position": 2}
@@ -282,18 +359,26 @@ def test_marked_table_validation(registration):
 
 def test_optical_http_and_queued_calculation(registration, tmp_path, monkeypatch):
     registration()
-    monkeypatch.setattr(job_queue, 'JOBS_ROOT', tmp_path / 'jobs')
-    monkeypatch.setattr(job_queue, '_STOP', Event())
-    monkeypatch.setattr(job_queue, '_QUEUE', Queue())
-    monkeypatch.setattr(job_queue, '_WORKERS', [])
-    payload = {"projectile": "p", "target": "V-51", "energy_mev": 2.5,
-               "external_calculator": {"calculator_id": REQUEST["calculator_id"], "options": REQUEST["options"]}}
+    monkeypatch.setattr(job_queue, "JOBS_ROOT", tmp_path / "jobs")
+    monkeypatch.setattr(job_queue, "_STOP", Event())
+    monkeypatch.setattr(job_queue, "_QUEUE", Queue())
+    monkeypatch.setattr(job_queue, "_WORKERS", [])
+    payload = {
+        "projectile": "p",
+        "target": "V-51",
+        "energy_mev": 2.5,
+        "external_calculator": {"calculator_id": REQUEST["calculator_id"], "options": REQUEST["options"]},
+    }
     with TestClient(app) as client:
         assert client.get("/api/optical/calculators").json()["items"][0]["id"] == REQUEST["calculator_id"]
         sync = client.post("/api/optical/calculate?save_run=false", json=payload)
         assert sync.status_code == 200, sync.text
-        assert sync.json()["series"] == {"angles": [0.1, 0.2], "calculated": [2.5, 5],
-                                         "angle_label": "θ (LAB), rad", "value_label": "dσ/dΩ, b/sr"}
+        assert sync.json()["series"] == {
+            "angles": [0.1, 0.2],
+            "calculated": [2.5, 5],
+            "angle_label": "θ (LAB), rad",
+            "value_label": "dσ/dΩ, b/sr",
+        }
 
         def submit(request):
             job = client.post("/api/jobs", json={"kind": "optical_calculation", "payload": request})
@@ -328,7 +413,7 @@ def test_supplied_test_pack(tmp_path, monkeypatch):
             root = tmp_path / str(index)
             with ZipFile(BytesIO(pack.read(name))) as bundle:
                 bundle.extractall(root)
-            package_file, = root.rglob("package.json")
+            (package_file,) = root.rglob("package.json")
             folder = package_file.parent
             package = json.loads(package_file.read_text(encoding="utf-8"))
             input_path, output_path = folder / package["input"], folder / package["output"]
@@ -340,9 +425,17 @@ def test_supplied_test_pack(tmp_path, monkeypatch):
             executables[inp["launch"]["executable_id"]] = str(executable)
             profiles.append({"input": str(input_path), "output": str(output_path)})
             cases.extend((request, package) for request in sorted((folder / "cases").glob("*/request.json")))
-    registry = adapter.CalculatorRegistry(Path(put(tmp_path / "registry.json", {
-        "executables": executables, "profiles": profiles,
-    })))
+    registry = adapter.CalculatorRegistry(
+        Path(
+            put(
+                tmp_path / "registry.json",
+                {
+                    "executables": executables,
+                    "profiles": profiles,
+                },
+            )
+        )
+    )
     assert cases
     for request_file, package in cases:
         request = json.loads(request_file.read_text(encoding="utf-8"))
@@ -361,8 +454,19 @@ def test_supplied_test_pack(tmp_path, monkeypatch):
         assert len(result["points"]) == len(expected)
         for actual, point in zip(result["points"], expected, strict=True):
             assert actual == pytest.approx(point, rel=1e-8, abs=1e-10)
-        difference = {key: max(abs(actual[key] - point[key])
-                               for actual, point in zip(result["points"], expected, strict=True))
-                      for key in ("angle", "value")}
-        print(request["calculator_id"], request_file.parent.name, len(expected), result["angle"], result["value"],
-              "max absolute differences =", difference)
+        difference = {
+            key: max(
+                abs(actual[key] - point[key])
+                for actual, point in zip(result["points"], expected, strict=True)
+            )
+            for key in ("angle", "value")
+        }
+        print(
+            request["calculator_id"],
+            request_file.parent.name,
+            len(expected),
+            result["angle"],
+            result["value"],
+            "max absolute differences =",
+            difference,
+        )

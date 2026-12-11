@@ -1,28 +1,19 @@
 from __future__ import annotations
 
-"""Structured OMP-systematics extraction layered on the existing article agent.
-
-The generic article parser remains the source of article text/metadata.  This
-module adds a deterministic, auditable pass that finds optical-model formulas,
-coefficient assignments, Woods–Saxon component forms and applicability ranges.
-It never promotes an extraction to an executable global potential by itself;
-all records remain review-required until a researcher verifies the source.
-"""
-
 import hashlib
 import json
 import re
 import time
-from pathlib import Path
 from typing import Any
 
 from app.config import STORAGE_ROOT
+from app.services.json_files import records
 
 STORE_PATH = STORAGE_ROOT / "knowledge" / "omp_article_systematics.jsonl"
 
 _FORMULA_HINTS = re.compile(
-    r"(?i)(woods[–-]?saxon|optical\s+(?:model|potential)|global\s+(?:potential|parameteri[sz]ation)|"
-    r"real\s+(?:volume|surface)|imaginary\s+(?:volume|surface)|absorptive|spin[–-]?orbit|"
+    r"(?i)(woods[-\u2013]?saxon|optical\s+(?:model|potential)|global\s+(?:potential|parameteri[sz]ation)|"
+    r"real\s+(?:volume|surface)|imaginary\s+(?:volume|surface)|absorptive|spin[-\u2013]?orbit|"
     r"V\s*\([^\n]{0,80}\)|W\s*\([^\n]{0,80}\)|U\s*\([^\n]{0,80}\))"
 )
 _ASSIGNMENT_RE = re.compile(
@@ -32,8 +23,8 @@ _ASSIGNMENT_RE = re.compile(
     re.I,
 )
 _RANGE_RE = re.compile(
-    r"(?i)(?P<quantity>energy|E|mass|A|charge|Z)\s*(?:range|region|=|:)?.{0,20}?"
-    r"(?P<lo>[+\-]?\d+(?:[.,]\d+)?)\s*(?:-|–|to|\u2026)\s*(?P<hi>[+\-]?\d+(?:[.,]\d+)?)\s*(?P<unit>MeV|keV|GeV)?"
+    r"(?i)\b(?P<quantity>energy|E|mass|A|charge|Z)\b\s*(?:range|region|=|:)?[^\n\d]{0,20}?"
+    r"(?P<lo>[+\-]?\d+(?:[.,]\d+)?)\s*(?:[-\u2013]|to|\u2026)\s*(?P<hi>[+\-]?\d+(?:[.,]\d+)?)\s*(?P<unit>MeV|keV|GeV)?"
 )
 _REFERENCE_RE = re.compile(r"(?i)(doi\s*:\s*10\.\d{4,9}/\S+|10\.\d{4,9}/[-._;()/:A-Z0-9]+)")
 
@@ -45,11 +36,18 @@ def _sentences(text: str) -> list[str]:
 
 
 def _component_forms(text: str) -> dict[str, str | None]:
-    low = text.lower().replace("–", "-")
+    low = text.lower().replace("\u2013", "-")
     real_volume = "real volume" in low or "volume real" in low
     real_surface = "real surface" in low or "surface real" in low
-    imag_volume = any(term in low for term in ("imaginary volume", "volume imaginary", "volume absorption", "volume absorptive"))
-    imag_surface = any(term in low for term in ("imaginary surface", "surface imaginary", "surface absorption", "surface absorptive"))
+    imag_volume = any(
+        term in low
+        for term in ("imaginary volume", "volume imaginary", "volume absorption", "volume absorptive")
+    )
+    imag_surface = any(
+        term in low
+        for term in ("imaginary surface", "surface imaginary", "surface absorption", "surface absorptive")
+    )
+
     def form(volume: bool, surface: bool) -> str | None:
         if volume and surface:
             return "superposition"
@@ -58,6 +56,7 @@ def _component_forms(text: str) -> dict[str, str | None]:
         if surface:
             return "surface"
         return None
+
     return {"real_form": form(real_volume, real_surface), "imaginary_form": form(imag_volume, imag_surface)}
 
 
@@ -74,16 +73,20 @@ def extract_omp_systematics(text: str, *, source_name: str = "article", save: bo
         assignments.append({"symbol": match.group("name"), "value": value, "unit": match.group("unit")})
     ranges: list[dict[str, Any]] = []
     for match in _RANGE_RE.finditer(clean):
-        ranges.append({
-            "quantity": match.group("quantity"),
-            "minimum": float(match.group("lo").replace(",", ".")),
-            "maximum": float(match.group("hi").replace(",", ".")),
-            "unit": match.group("unit"),
-        })
+        ranges.append(
+            {
+                "quantity": match.group("quantity"),
+                "minimum": float(match.group("lo").replace(",", ".")),
+                "maximum": float(match.group("hi").replace(",", ".")),
+                "unit": match.group("unit"),
+            }
+        )
     doi = next((match.group(1).replace("doi:", "").strip() for match in _REFERENCE_RE.finditer(clean)), None)
     forms = _component_forms("\n".join(evidence) if evidence else clean)
     record = {
-        "id": hashlib.sha256((source_name + "\n" + clean[:20000]).encode("utf-8", errors="ignore")).hexdigest()[:20],
+        "id": hashlib.sha256(
+            (source_name + "\n" + clean[:20000]).encode("utf-8", errors="ignore")
+        ).hexdigest()[:20],
         "source_name": source_name,
         "created_at": int(time.time()),
         "kind": "omp_systematic_article_extraction_v1",
@@ -111,10 +114,6 @@ def extract_omp_systematics(text: str, *, source_name: str = "article", save: bo
 def read_omp_systematic_extractions(limit: int = 100) -> list[dict[str, Any]]:
     if not STORE_PATH.exists():
         return []
-    rows: list[dict[str, Any]] = []
-    for line in STORE_PATH.read_text(encoding="utf-8", errors="ignore").splitlines():
-        try:
-            rows.append(json.loads(line))
-        except Exception:
-            continue
-    return rows[-max(1, int(limit)):][::-1]
+    lines = STORE_PATH.read_text(encoding="utf-8", errors="ignore").splitlines()
+    rows = list(records(lines))
+    return rows[-max(1, int(limit)) :][::-1]

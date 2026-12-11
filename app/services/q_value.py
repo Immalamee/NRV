@@ -5,7 +5,7 @@ from typing import Any
 
 import numpy as np
 
-from app.services.mass_table import AMU_MEV, lookup_mass, q_from_atomic_masses, table_summary
+from app.services.mass_table import AMU_MEV, q_from_atomic_masses, table_summary
 from app.services.nuclides import binding_energy_mev
 from app.services.nuclear_utils import Nucleus, compound_nucleus, parse_nucleus, SYMBOL_BY_Z
 from app.services.input_resolver import resolve_reaction_input, resolve_nuclear_token
@@ -30,7 +30,9 @@ def _parse_many(values: list[str]) -> tuple[list[Nucleus], list[str]]:
 
 
 def _semi_empirical_q(left: list[Nucleus], right: list[Nucleus]) -> float:
-    return sum(binding_energy_mev(item) for item in right if item.a > 0) - sum(binding_energy_mev(item) for item in left if item.a > 0)
+    return sum(binding_energy_mev(item) for item in right if item.a > 0) - sum(
+        binding_energy_mev(item) for item in left if item.a > 0
+    )
 
 
 def _threshold_energy_mev(
@@ -48,8 +50,7 @@ def _threshold_energy_mev(
     product_mass = sum(float(item.get("atomic_mass_u") or 0.0) * AMU_MEV for item in product_records)
     if projectile_mass <= 0 or target_mass <= 0 or product_mass <= 0:
         return None
-    # Relativistic threshold for a stationary target:
-    # s = m_p^2 + m_t^2 + 2 m_t (m_p + T_lab).
+    # Для неподвижной мишени s = mₚ² + mₜ² + 2mₜ(mₚ + Tлаб)
     threshold = (product_mass * product_mass - (projectile_mass + target_mass) ** 2) / (2.0 * target_mass)
     return max(0.0, threshold)
 
@@ -89,7 +90,7 @@ def reaction_calculation(
             "conservation": conservation,
         }
 
-    # Photons carry A=0 and Z=0, but have no AME atomic-mass row.
+    # У фотона A = Z = 0 и нет строки в таблице атомных масс
     exact = q_from_atomic_masses(
         [item.normalized for item in left if item.a > 0],
         [item.normalized for item in right if item.a > 0],
@@ -98,9 +99,14 @@ def reaction_calculation(
         q_value = float(exact["q_value_mev"])
         uncertainty = float(exact["uncertainty_mev"])
         method = "AME2020 atomic masses"
-        status = "evaluated" if not exact["contains_estimated_mass"] else "evaluated_with_extrapolated_entries"
+        status = (
+            "evaluated" if not exact["contains_estimated_mass"] else "evaluated_with_extrapolated_entries"
+        )
         threshold = _threshold_energy_mev(
-            exact["reactant_records"], exact["product_records"], projectile_index, q_value,
+            exact["reactant_records"],
+            exact["product_records"],
+            projectile_index,
+            q_value,
         )
         mass_details = exact
     else:
@@ -122,11 +128,15 @@ def reaction_calculation(
         "ok": True,
         "reactants": [item.as_dict() for item in left],
         "products": [item.as_dict() for item in right],
-        "reaction_notation": " + ".join(item.compact for item in left) + " → " + " + ".join(item.compact for item in right),
+        "reaction_notation": " + ".join(item.compact for item in left)
+        + " -> "
+        + " + ".join(item.compact for item in right),
         "conservation": conservation,
         "q_value_mev": q_value,
         "q_value_uncertainty_mev": uncertainty,
-        "reaction_character": "exothermic" if q_value > 0 else ("thermoneutral" if abs(q_value) < 1e-12 else "endothermic"),
+        "reaction_character": "exothermic"
+        if q_value > 0
+        else ("thermoneutral" if abs(q_value) < 1e-12 else "endothermic"),
         "threshold_lab_mev": threshold,
         "beam_energy_mev": beam_energy_mev,
         "available_energy_mev": available_energy,
@@ -149,7 +159,6 @@ def reaction_from_input(
     beam_energy_mev: float | None = None,
     use_llm: bool = True,
 ) -> dict[str, Any]:
-    """Normalize free-form input and then execute the guarded physics calculation."""
     resolved = resolve_reaction_input(
         reactants=reactants,
         products=products,
@@ -174,13 +183,13 @@ def reaction_from_input(
         }
     energy = beam_energy_mev if beam_energy_mev is not None else resolved.get("energy_mev")
     result = reaction_calculation(
-        resolved["reactants"], resolved["products"],
+        resolved["reactants"],
+        resolved["products"],
         projectile_index=projectile_index,
         beam_energy_mev=energy,
     )
     result["input_resolution"] = resolved
     return result
-
 
 
 def discover_reaction_channels(
@@ -190,12 +199,7 @@ def discover_reaction_channels(
     beam_energy_mev: float | None = None,
     max_channels: int = 20,
 ) -> dict[str, Any]:
-    """Generate physically allowed common channels when products are unknown.
-
-    The routine conserves A and Z by construction, evaluates Q-values from the
-    mass table when possible, and reports the laboratory threshold. It is a
-    channel screen, not a branching-ratio prediction.
-    """
+    """Поиск возможных каналов реакции, когда в запросе указаны только снаряд и мишень"""
     p_resolved = resolve_nuclear_token(projectile, role="projectile")
     t_resolved = resolve_nuclear_token(target, role="target")
     if not p_resolved.get("ok") or not t_resolved.get("ok"):
@@ -210,32 +214,47 @@ def discover_reaction_channels(
     p = parse_nucleus(p_resolved["normalized"])
     t = parse_nucleus(t_resolved["normalized"])
     if not p or not t:
-        return {"ok": False, "error": "Could not recognize the projectile or target. / Не удалось распознать налетающую частицу или мишень."}
+        return {
+            "ok": False,
+            "error": "Could not recognize the projectile or target. / Не удалось распознать налетающую частицу или мишень.",
+        }
     compound = compound_nucleus(p, t)
     if not compound:
-        return {"ok": False, "error": "Could not construct the compound nucleus. / Не удалось построить составное ядро."}
+        return {
+            "ok": False,
+            "error": "Could not construct the compound nucleus. / Не удалось построить составное ядро.",
+        }
 
     candidates: list[dict[str, Any]] = []
-    # Radiative capture: projectile + target -> compound nucleus.
-    capture = reaction_calculation([p.normalized, t.normalized], [compound.normalized, "gamma"], projectile_index=0, beam_energy_mev=beam_energy_mev)
+    capture = reaction_calculation(
+        [p.normalized, t.normalized],
+        [compound.normalized, "gamma"],
+        projectile_index=0,
+        beam_energy_mev=beam_energy_mev,
+    )
     if capture.get("ok"):
-        # ``channel`` keeps the historical Russian identifier consumed by older
-        # NRV clients. New interfaces must prefer ``channel_en`` (English is the
-        # primary UI language) and may use ``channel_ru`` for the RU locale.
-        candidates.append({
-            "channel": "радиационный захват",
-            "channel_en": "radiative capture",
-            "channel_ru": "радиационный захват",
-            "notation": f"{p.compact} + {t.compact} → {compound.compact} + γ",
-            **capture,
-        })
+        # Поле channel по-прежнему читают старые клиенты, перевод лежит в channel_en
+        candidates.append(
+            {
+                "channel": "радиационный захват",
+                "channel_en": "radiative capture",
+                "channel_ru": "радиационный захват",
+                "notation": f"{p.compact} + {t.compact} -> {compound.compact} + γ",
+                **capture,
+            }
+        )
 
     ejectile_sets = [
-        (["n"], "neutron channel", "нейтронный канал"), (["p"], "proton channel", "протонный канал"),
-        (["d"], "deuteron channel", "дейтронный канал"), (["t"], "triton channel", "тритонный канал"),
-        (["alpha"], "alpha channel", "альфа-канал"), (["n", "n"], "2n channel", "канал 2n"),
-        (["p", "p"], "2p channel", "канал 2p"), (["n", "p"], "np channel", "канал np"),
-        (["n", "alpha"], "n-alpha channel", "канал nα"), (["p", "alpha"], "p-alpha channel", "канал pα"),
+        (["n"], "neutron channel", "нейтронный канал"),
+        (["p"], "proton channel", "протонный канал"),
+        (["d"], "deuteron channel", "дейтронный канал"),
+        (["t"], "triton channel", "тритонный канал"),
+        (["alpha"], "alpha channel", "альфа-канал"),
+        (["n", "n"], "2n channel", "канал 2n"),
+        (["p", "p"], "2p channel", "канал 2p"),
+        (["n", "p"], "np channel", "канал np"),
+        (["n", "alpha"], "n-alpha channel", "канал nα"),
+        (["p", "alpha"], "p-alpha channel", "канал pα"),
     ]
     for ejectile_texts, label, label_ru in ejectile_sets:
         ejectiles = [parse_nucleus(x) for x in ejectile_texts]
@@ -249,21 +268,30 @@ def discover_reaction_channels(
             continue
         residual = f"{symbol}-{ra}"
         products = [e.normalized for e in valid_ejectiles] + [residual]
-        calc = reaction_calculation([p.normalized, t.normalized], products, projectile_index=0, beam_energy_mev=beam_energy_mev)
+        calc = reaction_calculation(
+            [p.normalized, t.normalized], products, projectile_index=0, beam_energy_mev=beam_energy_mev
+        )
         if not calc.get("ok"):
             continue
-        candidates.append({
-            "channel": label_ru,  # backward-compatible identifier
-            "channel_en": label,
-            "channel_ru": label_ru,
-            "notation": calc.get("reaction_notation"),
-            **calc,
-        })
+        candidates.append(
+            {
+                "channel": label_ru,
+                "channel_en": label,
+                "channel_ru": label_ru,
+                "notation": calc.get("reaction_notation"),
+                **calc,
+            }
+        )
 
     def rank(item: dict[str, Any]):
         threshold = item.get("threshold_lab_mev")
         allowed = item.get("energetically_allowed")
-        return (0 if allowed is True else 1 if allowed is None else 2, float(threshold) if threshold is not None else 1e12, -float(item.get("q_value_mev") or -1e9))
+        return (
+            0 if allowed is True else 1 if allowed is None else 2,
+            float(threshold) if threshold is not None else 1e12,
+            -float(item.get("q_value_mev") or -1e9),
+        )
+
     candidates.sort(key=rank)
     return {
         "ok": True,
@@ -271,13 +299,16 @@ def discover_reaction_channels(
         "target": t.as_dict(),
         "compound_nucleus": compound.as_dict(),
         "beam_energy_mev": beam_energy_mev,
-        "channels": candidates[:max(1, max_channels)],
-        "note": "The list contains common energetically accessible channels; it does not predict branching probabilities or replace cross-section calculations.",
+        "channels": candidates[: max(1, max_channels)],
+        "note": (
+            "The list contains common energetically accessible channels; it does not "
+            "predict branching probabilities or replace cross-section calculations."
+        ),
         "note_ru": "Список показывает энергетически возможные распространённые каналы; он не определяет вероятности и не заменяет расчёт сечений.",
     }
 
+
 def q_value_estimate(reactants: list[str], products: list[str]) -> dict[str, Any]:
-    # Backward-compatible endpoint name. The result is now evaluated whenever AME2020 contains all masses.
     result = reaction_calculation(reactants, products)
     if result.get("ok"):
         result["q_value_mev_estimate"] = result.get("q_value_mev")
@@ -319,7 +350,7 @@ def _capture_curve(
             log_term = math.exp(argument)
         else:
             log_term = math.log1p(math.exp(argument))
-        wong_fm2 = curvature_mev * barrier_radius_fm ** 2 / (2.0 * energy) * log_term
+        wong_fm2 = curvature_mev * barrier_radius_fm**2 / (2.0 * energy) * log_term
         wong_values.append(max(0.0, wong_fm2 * 10.0))
 
         automatic_lmax = int(max(10, math.ceil(k * barrier_radius_fm + 20)))
@@ -328,7 +359,7 @@ def _capture_curve(
         consecutive_small = 0
         final_l = used_lmax
         for ell in range(used_lmax + 1):
-            centrifugal = HBARC ** 2 * ell * (ell + 1) / (2.0 * reduced_mass_mev * barrier_radius_fm ** 2)
+            centrifugal = HBARC**2 * ell * (ell + 1) / (2.0 * reduced_mass_mev * barrier_radius_fm**2)
             transmission = _hill_wheeler_transmission(energy, barrier_mev + centrifugal, curvature_mev)
             contribution = math.pi / (k * k) * (2 * ell + 1) * transmission
             sigma_fm2 += contribution
@@ -362,15 +393,19 @@ def _fission_screening(compound: Nucleus, excitation_mev: float) -> dict[str, An
         "liquid_drop_fission_barrier_mev_estimate": barrier_estimate,
         "fission_competition_index": competition_index,
         "interpretation": (
-            "Высокая ожидаемая конкуренция деления" if competition_index >= 0.7 else
-            "Умеренная ожидаемая конкуренция деления" if competition_index >= 0.35 else
-            "Низкая ожидаемая конкуренция деления по упрощённому индексу"
+            "Высокая ожидаемая конкуренция деления"
+            if competition_index >= 0.7
+            else "Умеренная ожидаемая конкуренция деления"
+            if competition_index >= 0.35
+            else "Низкая ожидаемая конкуренция деления по упрощённому индексу"
         ),
         "status": "qualitative_screening_only",
     }
 
 
-def _compare_curve(energies: list[float], theory: list[float], experimental_points: list[dict[str, Any]] | None) -> dict[str, Any] | None:
+def _compare_curve(
+    energies: list[float], theory: list[float], experimental_points: list[dict[str, Any]] | None
+) -> dict[str, Any] | None:
     if not experimental_points:
         return None
     exp_e: list[float] = []
@@ -396,7 +431,7 @@ def _compare_curve(energies: list[float], theory: list[float], experimental_poin
     residual = (prediction - np.asarray(exp_y)) / np.asarray(exp_s)
     return {
         "points": len(exp_e),
-        "weighted_chi2_per_point": float(np.mean(residual ** 2)),
+        "weighted_chi2_per_point": float(np.mean(residual**2)),
         "rmse_mb": float(np.sqrt(np.mean((prediction - np.asarray(exp_y)) ** 2))),
         "energies_mev": exp_e,
         "experimental_mb": exp_y,
@@ -420,10 +455,16 @@ def fusion_analysis(
     p = parse_nucleus(projectile)
     t = parse_nucleus(target)
     if not p or not t:
-        return {"ok": False, "error": "Could not recognize the projectile nucleus or target. / Не удалось распознать налетающее ядро или мишень."}
+        return {
+            "ok": False,
+            "error": "Could not recognize the projectile nucleus or target. / Не удалось распознать налетающее ядро или мишень.",
+        }
     compound = compound_nucleus(p, t)
     if not compound:
-        return {"ok": False, "error": "The compound nucleus lies outside the supported element table. / Составное ядро выходит за поддерживаемую таблицу элементов."}
+        return {
+            "ok": False,
+            "error": "The compound nucleus lies outside the supported element table. / Составное ядро выходит за поддерживаемую таблицу элементов.",
+        }
 
     reaction = reaction_calculation([p.normalized, t.normalized], [compound.normalized])
     q_value = float(reaction.get("q_value_mev") or 0.0)
@@ -443,19 +484,33 @@ def fusion_analysis(
     energies_lab = np.linspace(float(energy_min_mev), float(energy_max_mev), energy_points)
     energies_cm = energies_lab * ecm_factor
     curves = _capture_curve(
-        ap=p.a, at=t.a, zp=p.z, zt=t.z, energies_cm=energies_cm,
-        barrier_radius_fm=radius, barrier_mev=barrier,
-        curvature_mev=max(0.1, float(barrier_curvature_mev)), lmax=lmax,
+        ap=p.a,
+        at=t.a,
+        zp=p.z,
+        zt=t.z,
+        energies_cm=energies_cm,
+        barrier_radius_fm=radius,
+        barrier_mev=barrier,
+        curvature_mev=max(0.1, float(barrier_curvature_mev)),
+        lmax=lmax,
     )
     single = _capture_curve(
-        ap=p.a, at=t.a, zp=p.z, zt=t.z, energies_cm=np.asarray([energy_cm]),
-        barrier_radius_fm=radius, barrier_mev=barrier,
-        curvature_mev=max(0.1, float(barrier_curvature_mev)), lmax=lmax,
+        ap=p.a,
+        at=t.a,
+        zp=p.z,
+        zt=t.z,
+        energies_cm=np.asarray([energy_cm]),
+        barrier_radius_fm=radius,
+        barrier_mev=barrier,
+        curvature_mev=max(0.1, float(barrier_curvature_mev)),
+        lmax=lmax,
     )
     excitation = energy_cm + q_value
     fission = _fission_screening(compound, excitation)
     comparison = _compare_curve(
-        energies_lab.tolist(), curves["partial_wave_capture_mb"], experimental_points,
+        energies_lab.tolist(),
+        curves["partial_wave_capture_mb"],
+        experimental_points,
     )
     return {
         "ok": True,
@@ -487,15 +542,21 @@ def fusion_analysis(
             "status": "research_screening",
             "limitations": [
                 "Coupled channels, deformation, transfer, and breakup are not included. / Связанные каналы, деформации, перенос и breakup не включены.",
-                "The capture cross section is not identical to the evaporation-residue formation cross section. / Сечение захвата не тождественно сечению образования остатка испарения.",
-                "The fission-competition index is not a statistical survival model. / Индекс конкуренции деления не является статистической моделью выживания.",
+                (
+                    "The capture cross section is not identical to the evaporation-residue "
+                    "formation cross section. / Сечение захвата не тождественно сечению образования "
+                    "остатка испарения."
+                ),
+                (
+                    "The fission-competition index is not a statistical survival model. / Индекс "
+                    "конкуренции деления не является статистической моделью выживания."
+                ),
             ],
         },
     }
 
 
 def fusion_estimate(projectile: str, target: str) -> dict[str, Any]:
-    # Backward-compatible compact call.
     result = fusion_analysis(projectile, target)
     if result.get("ok"):
         result["q_value_mev_estimate"] = result.get("q_value_mev")

@@ -47,6 +47,9 @@ def resource_registry() -> dict[str, Any]:
             "role": "Референс исследовательского процесса: выбор нуклида, таблицы, графики и сопоставление эксперимента с моделями",
             "integration": "capability_parity_without_runtime_dependency",
             "announced_web_service_shutdown": "2026-12-18",
-            "note": "NRV не зависит от JANIS API: полезные функции реализуются через EXFOR, IAEA ENDF MF4/MF34, AME2020, RIPL-4, DatasetFrame и исследовательские запуски.",
+            "note": (
+                "NRV не зависит от JANIS API: полезные функции реализуются через EXFOR, IAEA "
+                "ENDF MF4/MF34, AME2020, RIPL-4, DatasetFrame и исследовательские запуски."
+            ),
         },
     }

@@ -1,4 +1,3 @@
-"""Auditable comparison of optical calculations on common experimental points."""
 from time import monotonic
 
 import numpy as np
@@ -9,47 +8,99 @@ from app.services.optical_model import OpticalModelInput
 
 
 PROFILE = {
-    "version": "3.0.2-1", "max_chi2_per_point_delta": 0.10,
-    "max_rms_reported_sigma": 0.50, "max_rms_relative_difference": 0.02,
-    "min_reported_points": 4, "min_reported_fraction": 0.5,
-    "grid_relative_tolerance": 0.01, "max_finalists": 3,
-    "extra_solver_calls": 30, "extra_seconds": 90,
+    "version": "3.0.2-1",
+    "max_chi2_per_point_delta": 0.10,
+    "max_rms_reported_sigma": 0.50,
+    "max_rms_relative_difference": 0.02,
+    "min_reported_points": 4,
+    "min_reported_fraction": 0.5,
+    "grid_relative_tolerance": 0.01,
+    "max_finalists": 3,
+    "extra_solver_calls": 30,
+    "extra_seconds": 90,
 }
 GRID_FIELDS = (
-    "radial_step", "rmax", "lcut", "lmax", "coulomb_matching",
-    "output_angle_min_deg", "output_angle_max_deg", "output_angle_step_deg",
+    "radial_step",
+    "rmax",
+    "lcut",
+    "lmax",
+    "coulomb_matching",
+    "output_angle_min_deg",
+    "output_angle_max_deg",
+    "output_angle_step_deg",
 )
 CONTEXT_FIELDS = (
-    "projectile", "target", "energy_mev", "energy_frame", "dataset_frame_id",
-    "experimental_angle_frame", "experimental_value_frame", "cross_section_scale", "solver_mode",
+    "projectile",
+    "target",
+    "energy_mev",
+    "energy_frame",
+    "dataset_frame_id",
+    "experimental_angle_frame",
+    "experimental_value_frame",
+    "cross_section_scale",
+    "solver_mode",
 )
 SOURCE_RULES = [
-    {"id": "kd03_scope", "candidate_prefix": "builtin:koning-delaroche-2003-",
-     "type": "publication_scope", "confidence": "verified_primary_source",
-     "title": "Local and global nucleon optical models from 1 keV to 200 MeV",
-     "doi": "10.1016/S0375-9474(02)01321-0", "section": "Abstract and sections 4–5",
-     "scope": {"projectiles": ["p", "n"], "energy_mev": [0.001, 200], "frame": "lab",
-               "target_mass": [24, 209], "structure": "near-spherical", "structure_verification": "unavailable"},
-     "possible_training_overlap": "The paper used elastic angular distributions. Verify the specific dataset against the publication."},
-    {"id": "fulmer_hafele_ambiguity", "type": "empirical_guidance", "confidence": "verified_primary_source",
-     "title": "Optical-Model-Family Ambiguity Resolved for Elastic Scattering",
-     "doi": "10.1103/PhysRevC.8.172", "section": "Abstract", "scope": {"system": "He-3 + Ni-60", "energy_mev": [29.6, 71.1]}},
-    {"id": "van_oers_cameron_observables", "type": "empirical_guidance", "confidence": "verified_primary_source",
-     "title": "Optical-Model Analysis of p–O-16 Elastic Scattering",
-     "doi": "10.1103/PhysRev.184.1061", "section": "Abstract", "scope": {"system": "p + O-16", "energy_mev": [23, 53]}},
-    {"id": "lovell_parameter_correlation", "type": "empirical_guidance", "confidence": "verified_primary_source",
-     "title": "Uncertainty Quantification for Optical Model Parameters",
-     "url": "https://arxiv.org/abs/1611.01526", "section": "Abstract and results",
-     "scope": {"projectiles": ["n", "d"], "energy_mev_per_a": [5, 25], "target_mass": [12, 208]}},
+    {
+        "id": "kd03_scope",
+        "candidate_prefix": "builtin:koning-delaroche-2003-",
+        "type": "publication_scope",
+        "confidence": "verified_primary_source",
+        "title": "Local and global nucleon optical models from 1 keV to 200 MeV",
+        "doi": "10.1016/S0375-9474(02)01321-0",
+        "section": "Abstract and sections 4-5",
+        "scope": {
+            "projectiles": ["p", "n"],
+            "energy_mev": [0.001, 200],
+            "frame": "lab",
+            "target_mass": [24, 209],
+            "structure": "near-spherical",
+            "structure_verification": "unavailable",
+        },
+        "possible_training_overlap": "The paper used elastic angular distributions. Verify the specific dataset against the publication.",
+    },
+    {
+        "id": "fulmer_hafele_ambiguity",
+        "type": "empirical_guidance",
+        "confidence": "verified_primary_source",
+        "title": "Optical-Model-Family Ambiguity Resolved for Elastic Scattering",
+        "doi": "10.1103/PhysRevC.8.172",
+        "section": "Abstract",
+        "scope": {"system": "He-3 + Ni-60", "energy_mev": [29.6, 71.1]},
+    },
+    {
+        "id": "van_oers_cameron_observables",
+        "type": "empirical_guidance",
+        "confidence": "verified_primary_source",
+        "title": "Optical-Model Analysis of p-O-16 Elastic Scattering",
+        "doi": "10.1103/PhysRev.184.1061",
+        "section": "Abstract",
+        "scope": {"system": "p + O-16", "energy_mev": [23, 53]},
+    },
+    {
+        "id": "lovell_parameter_correlation",
+        "type": "empirical_guidance",
+        "confidence": "verified_primary_source",
+        "title": "Uncertainty Quantification for Optical Model Parameters",
+        "url": "https://arxiv.org/abs/1611.01526",
+        "section": "Abstract and results",
+        "scope": {"projectiles": ["n", "d"], "energy_mev_per_a": [5, 25], "target_mass": [12, 208]},
+    },
 ]
 
 
 def samples(calculation):
     series = calculation.get("series") or {}
-    arrays = [np.asarray(series.get(key) if series.get(key) is not None else [], dtype=float) for key in (
-        "experimental_angles_deg", "experimental", "calculated_before_at_experiment",
-        "experimental_uncertainty", "fit_uncertainty",
-    )]
+    arrays = [
+        np.asarray(series.get(key) if series.get(key) is not None else [], dtype=float)
+        for key in (
+            "experimental_angles_deg",
+            "experimental",
+            "calculated_before_at_experiment",
+            "experimental_uncertainty",
+            "fit_uncertainty",
+        )
+    ]
     angles, values, predicted, reported, weights = arrays
     if not len(angles) or len(angles) != len(values) or len(values) != len(predicted):
         return None
@@ -67,8 +118,21 @@ def quality(calculation, n_parameters=0, changes=None):
     if points is None:
         return {"available": False, "acceptable": False}
     angles, observed, predicted, _, weights = points
-    return evaluate_fit_quality(angles, observed, predicted, weights,
-                                fitted_parameter_count=n_parameters, parameter_changes=changes)
+    rows = (calculation.get("data_card") or {}).get("comparison_points") or []
+    series_ids = (
+        [row["series_id"] for row in rows]
+        if len(rows) == len(angles) and all(row.get("series_id") for row in rows)
+        else None
+    )
+    return evaluate_fit_quality(
+        angles,
+        observed,
+        predicted,
+        weights,
+        fitted_parameter_count=n_parameters,
+        parameter_changes=changes,
+        series_ids=series_ids,
+    )
 
 
 def context(calculation):
@@ -85,7 +149,10 @@ def context(calculation):
         "observable": observable,
         "units": "dimensionless" if str(observable).startswith("ratio") else "mb/sr",
         "interpolation": "solver experimental-angle samples only",
-        "point_ids": [str(row.get("point_id")) for row in (calculation.get("data_card") or {}).get("comparison_points", [])],
+        "point_ids": [
+            str(row.get("point_id"))
+            for row in (calculation.get("data_card") or {}).get("comparison_points", [])
+        ],
         "weights": "selected_weights" if reported is not None and np.any(reported[3] <= 0) else "reported",
     }
 
@@ -97,16 +164,24 @@ def paired(a, b, *, common_grid=True):
         for key in GRID_FIELDS:
             ac.pop(key, None)
             bc.pop(key, None)
-    return (left is not None and right is not None and ac == bc
-            and all(np.array_equal(left[i], right[i]) for i in (0, 1, 3, 4)))
+    return (
+        left is not None
+        and right is not None
+        and ac == bc
+        and all(np.array_equal(left[i], right[i]) for i in (0, 1, 3, 4))
+    )
 
 
 def volume_integrals(calculation):
     validation = calculation.get("validation_before") or {}
     integrals = validation.get("volume_integrals") or {}
-    return {"definition": "4π∫U(r)r²dr/(Ap At)", "unit": "MeV fm³ per nucleon pair",
-            "components": ["central volume", "central surface"],
-            "signed": integrals, "magnitude": {key: abs(x) if x is not None else None for key, x in integrals.items()}}
+    return {
+        "definition": "4π∫U(r)r²dr/(Ap At)",
+        "unit": "MeV fm³ per nucleon pair",
+        "components": ["central volume", "central surface"],
+        "signed": integrals,
+        "magnitude": {key: abs(x) if x is not None else None for key, x in integrals.items()},
+    }
 
 
 def curve_distance(a, b):
@@ -117,7 +192,9 @@ def curve_distance(a, b):
     order = np.argsort(angles, kind="stable")
     reported = errors > 0
     delta = abs(left - right)
-    reliable = int(reported.sum()) >= max(PROFILE["min_reported_points"], len(obs) * PROFILE["min_reported_fraction"])
+    reliable = int(reported.sum()) >= max(
+        PROFILE["min_reported_points"], len(obs) * PROFILE["min_reported_fraction"]
+    )
     rms = float(np.sqrt(np.mean((delta[reported] / errors[reported]) ** 2))) if reported.any() else None
     relative = float(np.sqrt(np.mean((delta / np.maximum(np.maximum(abs(left), abs(right)), 1e-12)) ** 2)))
     separated = (reported & (delta > errors))[order]
@@ -127,36 +204,62 @@ def curve_distance(a, b):
     if reliable:
         status = "close" if close and rms <= PROFILE["max_rms_reported_sigma"] and not run else "distinct"
     else:
-        status = "limited_close" if close and relative <= PROFILE["max_rms_relative_difference"] else "limited_distinct"
+        status = (
+            "limited_close"
+            if close and relative <= PROFILE["max_rms_relative_difference"]
+            else "limited_distinct"
+        )
     differences = [
-        {"angle_deg": float(angles[i]), "left": float(left[i]), "right": float(right[i]),
-         "difference_in_weight_units": float(delta[i] / weights[i]),
-         "chi2_left": float(((left[i] - obs[i]) / weights[i]) ** 2),
-         "chi2_right": float(((right[i] - obs[i]) / weights[i]) ** 2)}
+        {
+            "angle_deg": float(angles[i]),
+            "left": float(left[i]),
+            "right": float(right[i]),
+            "difference_in_weight_units": float(delta[i] / weights[i]),
+            "chi2_left": float(((left[i] - obs[i]) / weights[i]) ** 2),
+            "chi2_right": float(((right[i] - obs[i]) / weights[i]) ** 2),
+        }
         for i in order
     ]
     outside = []
     sa, sb = a["series"], b["series"]
     xa, xb = np.asarray(sa.get("angles_deg", [])), np.asarray(sb.get("angles_deg", []))
     ya, yb = sa.get("calculated_before"), sb.get("calculated_before")
-    if len(xa) and len(xb) and ya is not None and yb is not None and len(xa) == len(ya) and len(xb) == len(yb):
+    if (
+        len(xa)
+        and len(xb)
+        and ya is not None
+        and yb is not None
+        and len(xa) == len(ya)
+        and len(xb) == len(yb)
+    ):
         mask = ((xa < angles.min()) | (xa > angles.max())) & (xa >= xb.min()) & (xa <= xb.max())
         indexes = np.flatnonzero(mask)
         for i, y in zip(indexes, np.interp(xa[indexes], xb, yb)):
             outside.append({"angle_deg": float(xa[i]), "left": float(ya[i]), "right": float(y)})
-    return {"classification": status, "chi2_per_point_delta": diff, "rms_reported_sigma": rms,
-            "rms_relative": relative, "consecutive_separation": run, "reported_points": int(reported.sum()),
-            "measured_points": differences, "outside_measured_range": outside}
+    return {
+        "classification": status,
+        "chi2_per_point_delta": diff,
+        "rms_reported_sigma": rms,
+        "rms_relative": relative,
+        "consecutive_separation": run,
+        "reported_points": int(reported.sum()),
+        "measured_points": differences,
+        "outside_measured_range": outside,
+    }
 
 
 def baseline_usable(trial):
     calc = trial.get("calculation") or {}
-    return (bool(calc) and not trial.get("error") and bool((trial.get("validation") or {}).get("ok"))
-            and (calc.get("numerical_protocol") or {}).get("converged") is True)
+    return (
+        bool(calc)
+        and not trial.get("error")
+        and bool((trial.get("validation") or {}).get("ok"))
+        and (calc.get("numerical_protocol") or {}).get("converged") is True
+    )
 
 
 def choose_baseline(ranked, preferred=None):
-    """Use the existing score to seed a family, then apply scope within that family."""
+    """Сначала выбираем семейство по оценке кривой, затем сравниваем области применимости внутри него"""
     if not ranked:
         return None, {}
     eligible = [row for row in ranked if baseline_usable(row)]
@@ -164,48 +267,88 @@ def choose_baseline(ranked, preferred=None):
     if not ordered:
         return None, {}
     seed = ordered[0]
-    choices = [row for row in ordered if row is seed or curve_distance(
-        seed.get("calculation") or {}, row.get("calculation") or {})["classification"] in {"close", "limited_close"}]
+    choices = [
+        row
+        for row in ordered
+        if row is seed
+        or curve_distance(seed.get("calculation") or {}, row.get("calculation") or {})["classification"]
+        in {"close", "limited_close"}
+    ]
 
     def tie_order(row):
         scope = row.get("applicability") or {}
-        return (scope.get("screening_level") or (1 if scope.get("applicability_match") == "declared_range" else 2),
-                bool(scope.get("requires_experimental_validation")), float(row.get("scope_penalty") or 0),
-                str(row["candidate_id"]))
+        return (
+            scope.get("screening_level")
+            or (1 if scope.get("applicability_match") == "declared_range" else 2),
+            bool(scope.get("requires_experimental_validation")),
+            float(row.get("scope_penalty") or 0),
+            str(row["candidate_id"]),
+        )
 
     explicit = next((row for row in ordered if row["candidate_id"] == preferred), None)
     measured = any(samples(row["calculation"]) is not None for row in ordered)
-    winner = explicit or (min(choices, key=tie_order) if measured else min(ordered, key=lambda row: (
-        tie_order(row)[:3], row.get("rank_from_registry") or float("inf"), row["candidate_id"])))
+    winner = explicit or (
+        min(choices, key=tie_order)
+        if measured
+        else min(
+            ordered,
+            key=lambda row: (
+                tie_order(row)[:3],
+                row.get("rank_from_registry") or float("inf"),
+                row["candidate_id"],
+            ),
+        )
+    )
     starting_only = not measured
     alternatives = []
     for row in ranked:
         if row is winner:
             continue
         similarity = curve_distance(winner["calculation"], row.get("calculation") or {})
-        alternatives.append({
-            "candidate_id": row["candidate_id"], "source": row.get("omp_selection"),
-            "scope": row.get("applicability"), "usable": baseline_usable(row), "comparison": similarity,
-            "angle_bands": (row.get("quality") or {}).get("angle_bands"),
-          "volume_integrals": volume_integrals(row.get("calculation") or {}),
-            "same_effective_input": bool(row.get("reused_calculation_from") in {winner["candidate_id"], winner.get("reused_calculation_from")}
-                                         and row.get("reused_calculation_from"))
+        alternatives.append(
+            {
+                "candidate_id": row["candidate_id"],
+                "source": row.get("omp_selection"),
+                "scope": row.get("applicability"),
+                "usable": baseline_usable(row),
+                "comparison": similarity,
+                "angle_bands": (row.get("quality") or {}).get("angle_bands"),
+                "volume_integrals": volume_integrals(row.get("calculation") or {}),
+                "same_effective_input": bool(
+                    row.get("reused_calculation_from")
+                    in {winner["candidate_id"], winner.get("reused_calculation_from")}
+                    and row.get("reused_calculation_from")
+                )
                 or winner.get("reused_calculation_from") == row["candidate_id"],
-        })
+            }
+        )
     return winner, {
-        "profile": PROFILE["version"], "candidate_id": winner["candidate_id"],
-        "reason": "researcher_choice" if explicit or winner["candidate_id"] == "manual" else
-                  "starting_scope" if starting_only else
-                  "scope_and_record_order" if len(choices) > 1 else "best_baseline_score",
+        "profile": PROFILE["version"],
+        "candidate_id": winner["candidate_id"],
+        "reason": "researcher_choice"
+        if explicit or winner["candidate_id"] == "manual"
+        else "starting_scope"
+        if starting_only
+        else "scope_and_record_order"
+        if len(choices) > 1
+        else "best_baseline_score",
         "starting_only": starting_only,
         "usable": baseline_usable(winner),
-        "source": winner.get("omp_selection"), "scope": winner.get("applicability"),
-        "source_rules": [rule for rule in SOURCE_RULES if not rule.get("candidate_prefix")
-                         or any(row["candidate_id"].startswith(rule["candidate_prefix"]) for row in ranked)],
-        "volume_integrals": volume_integrals(winner["calculation"]), "alternatives": alternatives,
+        "source": winner.get("omp_selection"),
+        "scope": winner.get("applicability"),
+        "source_rules": [
+            rule
+            for rule in SOURCE_RULES
+            if not rule.get("candidate_prefix")
+            or any(row["candidate_id"].startswith(rule["candidate_prefix"]) for row in ranked)
+        ],
+        "volume_integrals": volume_integrals(winner["calculation"]),
+        "alternatives": alternatives,
         "additional_observable": {"status": "unavailable", "uncalibrated_native_fields": ["SIG", "SIG_TOT"]},
-        "curve_family": [winner["candidate_id"], *(row["candidate_id"] for row in alternatives
-                         if row["comparison"]["classification"] == "close")],
+        "curve_family": [
+            winner["candidate_id"],
+            *(row["candidate_id"] for row in alternatives if row["comparison"]["classification"] == "close"),
+        ],
         "reference_comparison": "unavailable_without_matching_definition_and_measurements",
     }
 
@@ -222,33 +365,50 @@ def comparable_measurements(baseline, calculation):
     if not calculation:
         return True
     left, right = context(baseline), context(calculation)
-    for key in (*CONTEXT_FIELDS, 'observable', 'units', 'point_ids', 'weights'):
+    for key in (*CONTEXT_FIELDS, "observable", "units", "point_ids", "weights"):
         if left[key] and right[key] and left[key] != right[key]:
             return False
     measured, compared = samples(baseline), samples(calculation)
-    return measured is None or compared is None or all(np.array_equal(measured[i], compared[i]) for i in (0, 1, 3, 4))
+    return (
+        measured is None
+        or compared is None
+        or all(np.array_equal(measured[i], compared[i]) for i in (0, 1, 3, 4))
+    )
 
 
 def fit_rank(trial, metrics):
-    chi2 = metrics.get('chi2_per_point')
-    return (chi2 if chi2 is not None and np.isfinite(chi2) else float('inf'),
-            len(trial['free_parameters']), trial['attempt_id'])
+    chi2 = metrics.get("chi2_per_point")
+    return (
+        chi2 if chi2 is not None and np.isfinite(chi2) else float("inf"),
+        len(trial["free_parameters"]),
+        trial["attempt_id"],
+    )
 
 
 def final_decision(winner, trials, dataset, calculate, cancel, *, auto_fit, drift_limit):
     started = monotonic()
-    result = {"profile": PROFILE, "baseline_id": winner.get("candidate_id"), "status": "fit_skipped",
-              "reason": "fit_not_requested" if not auto_fit else "no_compatible_dataset", "finalists": []}
+    result = {
+        "profile": PROFILE,
+        "baseline_id": winner.get("candidate_id"),
+        "status": "fit_skipped",
+        "reason": "fit_not_requested" if not auto_fit else "no_compatible_dataset",
+        "finalists": [],
+    }
     if dataset:
-        result["experiment_source"] = {key: dataset.get(key) for key in
-                                       ("id", "source", "source_id", "source_url", "angle_frame", "value_frame", "y_unit")}
+        result["experiment_source"] = {
+            key: dataset.get(key)
+            for key in ("id", "source", "source_id", "source_url", "angle_frame", "value_frame", "y_unit")
+        }
     baseline = winner.get("calculation") or {}
     baseline_samples = samples(baseline)
     if baseline_samples is not None:
-        result.update(context=context(baseline), baseline_quality=quality(baseline),
-                      baseline_numerical_protocol=baseline.get("numerical_protocol"),
-                      comparison_points=(baseline.get("data_card") or {}).get("comparison_points", []),
-                      fallback_points=int(np.sum(baseline_samples[3] <= 0)))
+        result.update(
+            context=context(baseline),
+            baseline_quality=quality(baseline),
+            baseline_numerical_protocol=baseline.get("numerical_protocol"),
+            comparison_points=(baseline.get("data_card") or {}).get("comparison_points", []),
+            fallback_points=int(np.sum(baseline_samples[3] <= 0)),
+        )
     if not baseline_usable(winner):
         result.update(status="review", reason="baseline_not_verified")
         return None, result
@@ -256,23 +416,36 @@ def final_decision(winner, trials, dataset, calculate, cancel, *, auto_fit, drif
         return None, result
     result.update(status="baseline_retained", reason="no_eligible_local_fit")
     eligible = sorted(
-        (trial for trial in trials if trial.get("fit_success") and (trial.get("comparison") or {}).get("accepted")
-         and (trial.get("physical_assessment") or {}).get("ok") and (trial.get("validation_after") or {}).get("ok")
-         and not (trial.get("statistical_diagnostics") or {}).get("rank_deficient")
-         and not (trial.get("statistical_diagnostics") or {}).get("ill_conditioned")
-         and comparable_measurements(baseline, trial.get("calculation"))),
+        (
+            trial
+            for trial in trials
+            if trial.get("fit_success")
+            and (trial.get("comparison") or {}).get("accepted")
+            and (trial.get("physical_assessment") or {}).get("ok")
+            and (trial.get("validation_after") or {}).get("ok")
+            and not (trial.get("statistical_diagnostics") or {}).get("rank_deficient")
+            and not (trial.get("statistical_diagnostics") or {}).get("ill_conditioned")
+            and comparable_measurements(baseline, trial.get("calculation"))
+        ),
         key=lambda trial: fit_rank(trial, trial["after_quality"]),
-    )[:PROFILE["max_finalists"]]
+    )[: PROFILE["max_finalists"]]
     if not eligible:
         if trials and all(trial.get("error") for trial in trials):
             result.update(status="review", reason="all_fit_attempts_failed")
         return None, result
     inp = dict(baseline["input"])
     requested = baseline.get("requested_input") or inp
-    inp.update(experimental_points=requested.get("experimental_points") or dataset["points"],
-               experimental_angle_frame=requested.get("experimental_angle_frame") or dataset.get("angle_frame") or "cm",
-               experimental_value_frame=requested.get("experimental_value_frame") or dataset.get("value_frame"),
-               fit=False, fit_parameters=[], auto_integration_grid=False, fit_profile_normalization=False)
+    inp.update(
+        experimental_points=requested.get("experimental_points") or dataset["points"],
+        experimental_angle_frame=requested.get("experimental_angle_frame")
+        or dataset.get("angle_frame")
+        or "cm",
+        experimental_value_frame=requested.get("experimental_value_frame") or dataset.get("value_frame"),
+        fit=False,
+        fit_parameters=[],
+        auto_integration_grid=False,
+        fit_profile_normalization=False,
+    )
     native = inp.get("solver_mode") == "nrv_original"
     out_range = (baseline.get("data_card") or {}).get("output_angle_range_deg")
     if out_range:
@@ -284,7 +457,10 @@ def final_decision(winner, trials, dataset, calculate, cancel, *, auto_fit, drif
         model = OpticalModelInput.model_validate(fields)
         key = model.model_dump_json()
         if key not in cache:
-            if monotonic() - started > PROFILE["extra_seconds"] or len(cache) >= PROFILE["extra_solver_calls"]:
+            if (
+                monotonic() - started > PROFILE["extra_seconds"]
+                or len(cache) >= PROFILE["extra_solver_calls"]
+            ):
                 result["budget_exhausted"] = True
                 raise TimeoutError("Final verification budget exhausted.")
             cache[key] = None
@@ -296,7 +472,7 @@ def final_decision(winner, trials, dataset, calculate, cancel, *, auto_fit, drif
 
     grids = {key: inp[key] for key in GRID_FIELDS if key in inp}
     h = inp["radial_step"]
-    refined_h = (baseline["numerical_protocol"].get("refined_step_fm") or h * 0.5)
+    refined_h = baseline["numerical_protocol"].get("refined_step_fm") or h * 0.5
     if native and inp["rmax"] / refined_h > 500:
         result.update(status="review", reason="common_refinement_unavailable")
         return None, result
@@ -313,9 +489,13 @@ def final_decision(winner, trials, dataset, calculate, cancel, *, auto_fit, drif
         result["fallback_points"] = int(np.sum(samples(fine_base)[3] <= 0))
         result["reason"] = "no_fit_beats_baseline"
         for trial in eligible:
-            audit = {"attempt_id": trial["attempt_id"], "candidate_id": trial["candidate_id"],
-                     "optimizer_success": trial["fit_success"], "local_improvement": trial["comparison"]["accepted"],
-                     "free_parameters": trial["free_parameters"]}
+            audit = {
+                "attempt_id": trial["attempt_id"],
+                "candidate_id": trial["candidate_id"],
+                "optimizer_success": trial["fit_success"],
+                "local_improvement": trial["comparison"]["accepted"],
+                "free_parameters": trial["free_parameters"],
+            }
             result["finalists"].append(audit)
             fields = {**inp, **trial["fitted_parameters"], **grids, "auto_integration_grid": False}
             fields.update({key: inp.get(key) for key in CONTEXT_FIELDS})
@@ -323,20 +503,35 @@ def final_decision(winner, trials, dataset, calculate, cancel, *, auto_fit, drif
                 coarse_fit = solve(fields)
                 fine_fit = solve({**fields, **fine})
                 if not paired(coarse_base, coarse_fit) or not paired(fine_base, fine_fit):
-                    raise ValueError("The experimental points, observable, solver or effective grids are different.")
+                    raise ValueError(
+                        "The experimental points, observable, solver or effective grids are different."
+                    )
                 if not (fine_fit.get("validation_before") or {}).get("ok"):
                     raise ValueError("The finalized potential failed validation.")
                 count = len(trial["free_parameters"])
+
                 def compare(a, b):
                     fitted_quality = quality(b, count, trial.get("parameter_relative_changes"))
-                    return compare_fit_quality(quality(a), fitted_quality, max_allowed_parameter_change=drift_limit), fitted_quality
+                    return compare_fit_quality(
+                        quality(a), fitted_quality, max_allowed_parameter_change=drift_limit
+                    ), fitted_quality
+
                 coarse_comparison, _ = compare(coarse_base, coarse_fit)
                 comparison, fitted_quality = compare(fine_base, fine_fit)
                 stable = grid_stable(coarse_fit, fine_fit)
                 influence = one_fallback_point(fine_base, fine_fit)
-                audit.update(quality=fitted_quality, coarse_comparison=coarse_comparison, comparison=comparison,
-                             grid_stable=stable, dominant_fallback_angles=influence)
-                if not stable or coarse_comparison["accepted"] != comparison["accepted"] or (comparison["accepted"] and influence):
+                audit.update(
+                    quality=fitted_quality,
+                    coarse_comparison=coarse_comparison,
+                    comparison=comparison,
+                    grid_stable=stable,
+                    dominant_fallback_angles=influence,
+                )
+                if (
+                    not stable
+                    or coarse_comparison["accepted"] != comparison["accepted"]
+                    or (comparison["accepted"] and influence)
+                ):
                     audit["status"] = "review"
                 elif comparison["accepted"]:
                     audit["status"] = "accepted"
@@ -355,7 +550,9 @@ def final_decision(winner, trials, dataset, calculate, cancel, *, auto_fit, drif
             _, trial, fields, fit, q, comparison = chosen
             if not result.get("budget_exhausted"):
                 result["explanation"] = explain(fine_base, fit, trial, {**fields, **fine}, solve)
-            result.update(status="fit_accepted", reason="wins_final_comparison", attempt_id=trial["attempt_id"])
+            result.update(
+                status="fit_accepted", reason="wins_final_comparison", attempt_id=trial["attempt_id"]
+            )
             return verified_calculation(trial, fine_base, fit, q, comparison), result
         if result.get("budget_exhausted") or any(row["status"] == "review" for row in result["finalists"]):
             result.update(status="review", reason="verification_incomplete_or_unstable")
@@ -380,28 +577,51 @@ def grid_stable(coarse, fine):
 def verified_calculation(trial, baseline, fit, q, comparison):
     original = trial["calculation"]
     baseline_series, fit_series = baseline["series"], fit["series"]
-    combined = {**baseline_series, "calculated_after": fit_series["calculated_before"],
-                "calculated_after_at_experiment": fit_series["calculated_before_at_experiment"]}
-    result = {**baseline, "series": combined, "quality_before": quality(baseline), "quality_after": q,
-              "fit_comparison": comparison, "fit_engine": original.get("fit_engine"), "potential_after": fit.get("potential"),
-              "validation_after": fit.get("validation_before"), "integral_cross_sections_after": fit.get("integral_cross_sections")}
+    combined = {
+        **baseline_series,
+        "calculated_after": fit_series["calculated_before"],
+        "calculated_after_at_experiment": fit_series["calculated_before_at_experiment"],
+    }
+    result = {
+        **baseline,
+        "series": combined,
+        "quality_before": quality(baseline),
+        "quality_after": q,
+        "fit_comparison": comparison,
+        "fit_engine": original.get("fit_engine"),
+        "potential_after": fit.get("potential"),
+        "validation_after": fit.get("validation_before"),
+        "integral_cross_sections_after": fit.get("integral_cross_sections"),
+    }
     if fit.get("solver_meta"):
         result["solver_meta_after"] = fit["solver_meta"]
-    if fit_series.get("polarization") is not None and fit_series["angles_deg"] == baseline_series["angles_deg"]:
+    if (
+        fit_series.get("polarization") is not None
+        and fit_series["angles_deg"] == baseline_series["angles_deg"]
+    ):
         combined["polarization_after"] = fit_series["polarization"]
     result["fit"] = {**original["fit"], "accepted": True, "quality_decision": comparison}
-    return {**trial, "calculation": result, "after_quality": q, "validation_after": result["validation_after"]}
+    return {
+        **trial,
+        "calculation": result,
+        "after_quality": q,
+        "validation_after": result["validation_after"],
+    }
 
 
 def structure(angles, observed, predicted, reported):
-    """Use only extrema bracketed by resolved, measured neighbors."""
+    """Для экстремума нужны измеренные точки с обеих сторон"""
     order = np.argsort(angles, kind="stable")
     angles, observed, predicted, reported = (x[order] for x in (angles, observed, predicted, reported))
     for i in range(1, len(angles) - 1):
         segment = slice(i - 1, i + 2)
         values, errors = observed[segment], reported[segment]
-        if (angles[i - 1] < angles[i] < angles[i + 1] and np.all(values > 0) and np.all(errors > 0)
-                and min(values[0] - errors[0], values[2] - errors[2]) > values[1] + errors[1]):
+        if (
+            angles[i - 1] < angles[i] < angles[i + 1]
+            and np.all(values > 0)
+            and np.all(errors > 0)
+            and min(values[0] - errors[0], values[2] - errors[2]) > values[1] + errors[1]
+        ):
             return {"indices": order[segment], "angles": angles[segment].tolist()}
     return None
 
@@ -409,11 +629,19 @@ def structure(angles, observed, predicted, reported):
 def explain(baseline, fit, trial, fields, solve):
     angles, observed, base_curve, reported, weights = samples(baseline)
     feature = structure(angles, observed, base_curve, reported)
-    out = {"status": "insufficient_data", "features": [], "probes": [],
-           "curves": {"angles_deg": angles.tolist(), "experiment": observed.tolist(),
-                      "baseline": base_curve.tolist(), "fit": samples(fit)[2].tolist(),
-                      "experimental_uncertainty": reported.tolist()},
-           "volume_integrals": {"baseline": volume_integrals(baseline), "fitted": volume_integrals(fit)}}
+    out = {
+        "status": "insufficient_data",
+        "features": [],
+        "probes": [],
+        "curves": {
+            "angles_deg": angles.tolist(),
+            "experiment": observed.tolist(),
+            "baseline": base_curve.tolist(),
+            "fit": samples(fit)[2].tolist(),
+            "experimental_uncertainty": reported.tolist(),
+        },
+        "volume_integrals": {"baseline": volume_integrals(baseline), "fitted": volume_integrals(fit)},
+    }
     sensitivity = trial.get("sensitivity")
     if sensitivity:
         out["screening_sensitivity"] = {
@@ -424,8 +652,10 @@ def explain(baseline, fit, trial, fields, solve):
     if np.all(observed > 0) and np.all(base_curve > 0):
         offsets = np.log(base_curve / observed)
         if abs(float(np.median(offsets))) > 0.2 and float(np.std(offsets)) < 0.15:
-            out["normalization_diagnostic"] = {"status": "check_source_units_and_frame",
-                                               "log_scale_offset": float(np.median(offsets))}
+            out["normalization_diagnostic"] = {
+                "status": "check_source_units_and_frame",
+                "log_scale_offset": float(np.median(offsets)),
+            }
     if feature is None:
         return out
     indices = feature["indices"]
@@ -435,16 +665,33 @@ def explain(baseline, fit, trial, fields, solve):
 
     def measure(curve):
         local = np.maximum(curve[indices], 1e-300)
-        return {"minimum_offset_deg": float(angles[indices[np.argmin(local)]] - observed_min),
-                "log_contrast": float(np.log(max(local[0], local[2]) / local[1]))}
+        return {
+            "minimum_offset_deg": float(angles[indices[np.argmin(local)]] - observed_min),
+            "log_contrast": float(np.log(max(local[0], local[2]) / local[1])),
+        }
 
     point_ids = context(baseline)["point_ids"]
-    out["features"] = [{"kind": "shift_and_contrast", "angle_interval_deg": feature["angles"],
-                       "point_ids": [point_ids[i] if i < len(point_ids) else f"row:{i + 1}" for i in indices],
-                       "experimental": measure(observed), "baseline": measure(base_curve), "fitted": measure(final_curve)}]
-    policy = build_physical_fit_policy(fields["projectile"], fields["target"], fields["energy_mev"])
-    parameters = [p for p in ("r0", "v0", "w0", "surface_w0")
-                  if p in reference and fields.get(p) is not None and fields.get(p) != 0]
+    out["features"] = [
+        {
+            "kind": "shift_and_contrast",
+            "angle_interval_deg": feature["angles"],
+            "point_ids": [point_ids[i] if i < len(point_ids) else f"row:{i + 1}" for i in indices],
+            "experimental": measure(observed),
+            "baseline": measure(base_curve),
+            "fitted": measure(final_curve),
+        }
+    ]
+    policy = build_physical_fit_policy(
+        fields["projectile"],
+        fields["target"],
+        fields["energy_mev"],
+        protocol_hint="nrv1" if fields.get("solver_mode") == "nrv_original" else "auto",
+    )
+    parameters = [
+        p
+        for p in ("r0", "v0", "w0", "surface_w0")
+        if p in reference and fields.get(p) is not None and fields.get(p) != 0
+    ]
     responses = {}
     for p in parameters:
         start, final = reference[p], fields[p]
@@ -452,11 +699,21 @@ def explain(baseline, fit, trial, fields, solve):
             continue
         lo, hi = policy.bounds.get(p, (-float("inf"), float("inf")))
         step = max(abs(float(final)) * 0.02, 0.002)
-        for kind, target in (("negative", max(lo, final - step)), ("positive", min(hi, final + step)), ("revert", start)):
+        for kind, target in (
+            ("negative", max(lo, final - step)),
+            ("positive", min(hi, final + step)),
+            ("revert", start),
+        ):
             if target == final:
                 continue
-            probe = {"parameter": p, "kind": kind, "start": start, "fitted": final, "requested": target,
-                     "unit": "fm" if p.endswith("r0") else "MeV"}
+            probe = {
+                "parameter": p,
+                "kind": kind,
+                "start": start,
+                "fitted": final,
+                "requested": target,
+                "unit": "fm" if p.endswith("r0") else "MeV",
+            }
             out["probes"].append(probe)
             try:
                 payload = {**fields, p: target}
@@ -468,10 +725,17 @@ def explain(baseline, fit, trial, fields, solve):
                 actual = curve["input"].get(p)
                 prediction = samples(curve)[2]
                 vector = (prediction - final_curve) / weights
-                probe.update(status="calculated", effective=actual, metrics=measure(prediction),
-                             physical_change=list(vector[indices]), curve_at_experiment=prediction.tolist(),
-                             native_effective_input=(curve.get("solver_meta") or {}).get("effective_input"),
-                             native_call_ids=[c["call_id"] for c in (curve.get("solver_meta") or {}).get("native_calls", [])])
+                probe.update(
+                    status="calculated",
+                    effective=actual,
+                    metrics=measure(prediction),
+                    physical_change=list(vector[indices]),
+                    curve_at_experiment=prediction.tolist(),
+                    native_effective_input=(curve.get("solver_meta") or {}).get("effective_input"),
+                    native_call_ids=[
+                        c["call_id"] for c in (curve.get("solver_meta") or {}).get("native_calls", [])
+                    ],
+                )
                 if kind == "revert":
                     responses[p] = vector
             except InterruptedError:
@@ -482,7 +746,7 @@ def explain(baseline, fit, trial, fields, solve):
     keys = list(responses)
     ambiguous = []
     for i, p in enumerate(keys):
-        for q in keys[i + 1:]:
+        for q in keys[i + 1 :]:
             a, b = responses[p], responses[q]
             norm = np.linalg.norm(a) * np.linalg.norm(b)
             if norm > 0 and abs(float(np.dot(a, b) / norm)) >= 0.9:
@@ -502,9 +766,19 @@ def explain(baseline, fit, trial, fields, solve):
                 before = abs(baseline_features[key] - observed_features[key])
                 after = abs(fitted_features[key] - observed_features[key])
                 reverted = abs(probe["metrics"][key] - observed_features[key])
-                if before > after and reverted > after and np.max(abs(responses[probe["parameter"]][indices])) >= 1:
-                    confirmed.append({"parameter": probe["parameter"], "feature": key, "reversion_error": reverted})
+                if (
+                    before > after
+                    and reverted > after
+                    and np.max(abs(responses[probe["parameter"]][indices])) >= 1
+                ):
+                    confirmed.append(
+                        {"parameter": probe["parameter"], "feature": key, "reversion_error": reverted}
+                    )
         if confirmed:
-            out.update(status="confirmed_probe", scope="contribution_with_other_parameters_fixed",
-                       confirmed=confirmed, separability="not_tested_by_constrained_refit")
+            out.update(
+                status="confirmed_probe",
+                scope="contribution_with_other_parameters_fixed",
+                confirmed=confirmed,
+                separability="not_tested_by_constrained_refit",
+            )
     return out

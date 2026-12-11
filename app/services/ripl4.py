@@ -22,7 +22,9 @@ SOURCE_PATH = RIPL_ROOT / "source.json"
 REGISTRY_CACHE = RIPL_ROOT / "registry-cache.json"
 
 INDEX_URL = "https://raw.githubusercontent.com/IAEA-NDS/RIPL-4/refs/heads/main/optical/om-data/om-index.txt"
-PARAMETERS_URL = "https://raw.githubusercontent.com/IAEA-NDS/RIPL-4/refs/heads/main/optical/om-data/om-parameter-u.dat"
+PARAMETERS_URL = (
+    "https://raw.githubusercontent.com/IAEA-NDS/RIPL-4/refs/heads/main/optical/om-data/om-parameter-u.dat"
+)
 DEFORMATION_URLS = (
     "https://raw.githubusercontent.com/IAEA-NDS/RIPL-4/refs/heads/main/optical/om-data/om-deformations.dat",
     "https://www-nds.iaea.org/RIPL-2/optical/om-deformations.dat",
@@ -113,13 +115,7 @@ def _projectile_key(value: str) -> str:
 
 
 def _projectile_matches(index_projectile: str, projectile: Nucleus) -> bool:
-    """Match RIPL projectile aliases by physical identity, not display spelling.
-
-    The same particle can arrive as ``p``/``H-1``, ``d``/``H-2``,
-    ``t``/``H-3`` or ``alpha``/``He-4``.  Comparing the normalized label
-    made exact proton records appear as projectile analogues when the UI used
-    ``H-1``.  RIPL applicability is therefore matched by (Z, A).
-    """
+    """В RIPL один и тот же снаряд может быть записан символом частицы или обозначением изотопа"""
     expected = _projectile_key(index_projectile)
     parsed = parse_nucleus(expected)
     if parsed is None:
@@ -241,23 +237,24 @@ def parse_parameter_library(text: str) -> dict[int, dict[str, Any]]:
 
 
 def parse_deformation_library(text: str) -> list[dict[str, Any]]:
-    """Parse the RIPL deformation-level table used by CC/OPTMAN models.
-
-    The documented fixed-width record is ``2i4,1x,a2,1x,f10.6,1x,f4.1,i3,i2,
-    1x,f10.6,2x,a13``.  A whitespace fallback is retained for mirrors that
-    normalize spacing. These records are metadata for coupled-channel routes;
-    they are never injected into the spherical NRV solver.
+    """Формат уровней деформации RIPL - 2i4,1x,a2,1x,f10.6,1x,f4.1,i3,i2,1x,f10.6,2x,a13
+    На некоторых зеркалах пробелы сжаты, поэтому нужен и разбор по разделителям
     """
     rows: list[dict[str, Any]] = []
     for raw in text.replace("\r", "").splitlines():
         if not raw.strip() or raw.lstrip().startswith(("#", "!", "*")):
             continue
         try:
-            z = int(raw[0:4]); a = int(raw[4:8]); symbol = raw[9:11].strip()
-            excitation = float(raw[12:22]); spin = float(raw[23:27])
-            parity = int(raw[27:30]); multipolarity = int(raw[30:32])
-            beta = float(raw[33:43]); reference = raw[45:58].strip()
-        except Exception:
+            z = int(raw[0:4])
+            a = int(raw[4:8])
+            symbol = raw[9:11].strip()
+            excitation = float(raw[12:22])
+            spin = float(raw[23:27])
+            parity = int(raw[27:30])
+            multipolarity = int(raw[30:32])
+            beta = float(raw[33:43])
+            reference = raw[45:58].strip()
+        except ValueError:
             parts = raw.split()
             if len(parts) < 8:
                 continue
@@ -266,17 +263,25 @@ def parse_deformation_library(text: str) -> list[dict[str, Any]]:
                 symbol, excitation, spin = parts[2], float(parts[3]), float(parts[4])
                 parity, multipolarity, beta = int(parts[5]), int(parts[6]), float(parts[7])
                 reference = " ".join(parts[8:])
-            except Exception:
+            except ValueError:
                 continue
         if z < 0 or a <= 0 or a < z or not math.isfinite(beta):
             continue
-        rows.append({
-            "z": z, "a": a, "symbol": symbol, "excitation_mev": excitation,
-            "spin": spin, "parity": parity, "multipolarity": multipolarity,
-            "beta": beta, "reference": reference,
-            "solver_requirement": "coupled_channels",
-            "supported_by_builtin_spherical_solver": False,
-        })
+        rows.append(
+            {
+                "z": z,
+                "a": a,
+                "symbol": symbol,
+                "excitation_mev": excitation,
+                "spin": spin,
+                "parity": parity,
+                "multipolarity": multipolarity,
+                "beta": beta,
+                "reference": reference,
+                "solver_requirement": "coupled_channels",
+                "supported_by_builtin_spherical_solver": False,
+            }
+        )
     return rows
 
 
@@ -308,8 +313,11 @@ def _fermi_energy(coefficients: list[float], target: Nucleus, projectile: Nucleu
     lower = SYMBOL_BY_Z.get(target.z - projectile.z)
     upper = SYMBOL_BY_Z.get(target.z + projectile.z)
     if lower and upper:
-        neighbours = (lookup_mass(f"{lower}-{target.a - projectile.a}"),
-                      lookup_mass(f"{upper}-{target.a + projectile.a}"), lookup_mass(projectile))
+        neighbours = (
+            lookup_mass(f"{lower}-{target.a - projectile.a}"),
+            lookup_mass(f"{upper}-{target.a + projectile.a}"),
+            lookup_mass(projectile),
+        )
         if all(row is not None and row.mass_excess_kev is not None for row in neighbours):
             before, after, added = (row.mass_excess_kev for row in neighbours)
             return round((after - before - 2 * added) / 2000, 4), False
@@ -326,12 +334,12 @@ def _radius_value(coeff: list[float], *, a: int, eta: float, energy_mev: float, 
             + coeff[4] / math.sqrt(a_float)
             + coeff[5] * a_float ** (2.0 / 3.0)
             + coeff[6] * a_float
-            + coeff[7] * a_float ** 2
-            + coeff[8] * a_float ** 3
+            + coeff[7] * a_float**2
+            + coeff[8] * a_float**3
             + coeff[9] * a_float ** (1.0 / 3.0)
             + coeff[10] * a_float ** (-1.0 / 3.0)
             + coeff[1] * energy_mev
-            + coeff[11] * energy_mev ** 2
+            + coeff[11] * energy_mev**2
         )
         return factor * a_float ** (1.0 / 3.0)
 
@@ -353,8 +361,8 @@ def _diffuseness_value(coeff: list[float], *, a: int, eta: float, energy_mev: fl
         + coeff[4] / math.sqrt(af)
         + coeff[5] * af ** (2.0 / 3.0)
         + coeff[6] * af
-        + coeff[7] * af ** 2
-        + coeff[8] * af ** 3
+        + coeff[7] * af**2
+        + coeff[8] * af**3
         + coeff[9] * af ** (1.0 / 3.0)
         + coeff[10] * af ** (-1.0 / 3.0)
         + coeff[11] * energy_mev
@@ -384,21 +392,21 @@ def _standard_strength(
         + coefficients[10] * af ** (-2.0 / 3.0)
         + coefficients[11] * ecoul2
         + (coefficients[1] + coefficients[12] * eta + coefficients[13] * af) * e
-        + coefficients[2] * e ** 2
-        + coefficients[3] * e ** 3
+        + coefficients[2] * e**2
+        + coefficients[3] * e**3
         + coefficients[5] * math.sqrt(e)
         + (coefficients[4] + coefficients[14] * eta + coefficients[15] * e) * math.log(e)
-        + coefficients[16] * ecoul1 / e ** 2
+        + coefficients[16] * ecoul1 / e**2
     )
 
 
 def _nonlocal_depth(energy: float, alpha: float, beta: float, gamma: float, mu: float) -> float:
-    # Perey–Buck fixed point as implemented by Vhf in the IAEA retrieval code.
+    # Итерация Perey-Buck по функции Vhf из кода МАГАТЭ
     from app.services.optical_model import HBARC
 
     reduced = mu / HBARC**2
     linear = -0.5 * beta**2 * reduced
-    quadratic = 4 * (gamma * reduced)**2
+    quadratic = 4 * (gamma * reduced) ** 2
     potential = -45.0
     for _ in range(10000):
         effective = energy - potential
@@ -406,10 +414,10 @@ def _nonlocal_depth(energy: float, alpha: float, beta: float, gamma: float, mu: 
         if not math.isfinite(exponent) or exponent > 700:
             break
         value = alpha * math.exp(exponent)
-        if abs(value - potential) <= .0001:
+        if abs(value - potential) <= 0.0001:
             return -value
         potential = value
-    raise RIPL4Error('The implicit nonlocal potential did not converge.')
+    raise RIPL4Error("The implicit nonlocal potential did not converge.")
 
 
 def _extended_strength(
@@ -422,29 +430,28 @@ def _extended_strength(
     coulomb_radius: float,
     fermi_energy: float,
 ) -> float:
-    # Extended coefficient slots are component-specific (IAEA om_retrieve_final.f,
-    # bcoget). They cannot be evaluated by the standard polynomial expression.
+    # Порядок дополнительных коэффициентов зависит от компоненты потенциала, см. bcoget в om_retrieve_final.f
     flag = int(c[23])
     a, z = target.a, target.z
     eta = (target.n - z) / a
     shift = c[24] * z / a ** (1 / 3) if projectile.z == 1 and c[24] > 0 else 0
-    reference = (c[19] or fermi_energy) if component_name in {'imag_volume', 'imag_surface'} else fermi_energy
+    reference = (c[19] or fermi_energy) if component_name in {"imag_volume", "imag_surface"} else fermi_energy
     delta = energy_mev - reference - shift
     coulomb = 1.73 * z / max(coulomb_radius, 1e-9)
 
     if flag not in {1, 2, 3}:
-        raise RIPL4Error(f'Unsupported extended strength form {flag}.')
-    if component_name in {'real_volume', 'real_spin_orbit'} and flag == 2:
+        raise RIPL4Error(f"Unsupported extended strength form {flag}.")
+    if component_name in {"real_volume", "real_spin_orbit"} and flag == 2:
         from app.services.optical_model import AMU_MEV
 
-        amplitude = c[0] + c[1] * a + c[7] * eta if component_name == 'real_volume' else c[0]
+        amplitude = c[0] + c[1] * a + c[7] * eta if component_name == "real_volume" else c[0]
         beta, gamma = (c[2] + c[3] * a, c[4] + c[5] * a)
         mu = projectile.a * a / (projectile.a + a) * AMU_MEV
         depth = _nonlocal_depth(energy_mev - shift, amplitude, beta, gamma, mu)
-        return depth + (c[8] * coulomb if component_name == 'real_volume' else 0)
-    if component_name == 'real_spin_orbit':
+        return depth + (c[8] * coulomb if component_name == "real_volume" else 0)
+    if component_name == "real_spin_orbit":
         return (c[9] + c[10] * a) * math.exp(-c[11] * delta)
-    if component_name == 'real_volume':
+    if component_name == "real_volume":
         amplitude = c[0] + c[1] * a + c[7] * eta
         if flag == 3:
             return amplitude - (c[2] + c[3] * eta) * delta
@@ -455,16 +462,18 @@ def _extended_strength(
         linear, quadratic, cubic = c[2] + c[3] * a, c[4] + c[5] * a, c[6]
         derivative = linear - 2 * quadratic * delta + 3 * cubic * delta**2
         exponential = c[15] * math.exp(-c[16] * delta) if c[15] else 0
-        return (amplitude * (scale - linear * delta + quadratic * delta**2 - cubic * delta**3 + exponential)
-                + c[8] * coulomb * amplitude * (derivative + c[16] * exponential)
-                + (c[9] + c[10] * a) * math.exp(-c[11] * delta))
+        return (
+            amplitude * (scale - linear * delta + quadratic * delta**2 - cubic * delta**3 + exponential)
+            + c[8] * coulomb * amplitude * (derivative + c[16] * exponential)
+            + (c[9] + c[10] * a) * math.exp(-c[11] * delta)
+        )
 
     power = int(c[12])
-    if component_name == 'imag_volume':
+    if component_name == "imag_volume":
         amplitude, width = c[0] + c[1] * a + c[7] * eta, c[2] + c[3] * a + c[7] * eta
-    elif component_name == 'imag_spin_orbit':
+    elif component_name == "imag_spin_orbit":
         amplitude, width = c[0], c[2]
-    elif component_name == 'imag_surface':
+    elif component_name == "imag_surface":
         amplitude = c[0] + c[7] * eta + c[6] * a + c[8] * a ** (-1 / 3)
         slope = c[1] + c[9] * a
         if c[2] and c[4]:
@@ -472,7 +481,7 @@ def _extended_strength(
         amplitude *= math.exp(-slope * delta ** max(1, round(c[11])))
         width = c[5] + c[10] * a
     else:
-        raise RIPL4Error(f'Extended strength is unavailable for {component_name}.')
+        raise RIPL4Error(f"Extended strength is unavailable for {component_name}.")
     denominator = delta**power + width**power
     return amplitude * delta**power / denominator if denominator else 0.0
 
@@ -512,8 +521,15 @@ def _component_values(
     )
     coefficients = selected["strength_coefficients"]
     if int(round(coefficients[23])) != 0:
-        strength = _extended_strength(component_name, coefficients, target=target, projectile=projectile,
-                                      energy_mev=energy_mev, coulomb_radius=coulomb_radius, fermi_energy=fermi_energy)
+        strength = _extended_strength(
+            component_name,
+            coefficients,
+            target=target,
+            projectile=projectile,
+            energy_mev=energy_mev,
+            coulomb_radius=coulomb_radius,
+            fermi_energy=fermi_energy,
+        )
         warnings = []
     else:
         strength = _standard_strength(
@@ -539,7 +555,9 @@ def _component_values(
     }
 
 
-def _coulomb_radius(record: dict[str, Any], target: Nucleus, projectile: Nucleus, energy_mev: float) -> tuple[float, float]:
+def _coulomb_radius(
+    record: dict[str, Any], target: Nucleus, projectile: Nucleus, energy_mev: float
+) -> tuple[float, float]:
     selected = _choose_coulomb_range(record.get("coulomb_ranges") or [], energy_mev)
     denominator = projectile.a ** (1.0 / 3.0) + target.a ** (1.0 / 3.0)
     if not selected:
@@ -561,7 +579,9 @@ def _coulomb_radius(record: dict[str, Any], target: Nucleus, projectile: Nucleus
 def parameter_status(record: dict[str, Any]) -> tuple[str, list[str]]:
     reasons: list[str] = []
     if record["model_code"] != 0:
-        return "external_solver_only", ["Coupled-channel/deformed record requires OPTMAN or another CC solver"]
+        return "external_solver_only", [
+            "Coupled-channel/deformed record requires OPTMAN or another CC solver"
+        ]
     if any(component["jrange"] < 0 for component in record["components"].values()):
         return "unsupported", ["At least one component is specified by volume integral"]
     if record["dispersion_mode"] not in {0}:
@@ -573,7 +593,9 @@ def parameter_status(record: dict[str, Any]) -> tuple[str, list[str]]:
     return "native", []
 
 
-def evaluate_record(record: dict[str, Any], *, projectile: Nucleus, target: Nucleus, energy_mev: float) -> dict[str, Any]:
+def evaluate_record(
+    record: dict[str, Any], *, projectile: Nucleus, target: Nucleus, energy_mev: float
+) -> dict[str, Any]:
     status, status_reasons = parameter_status(record)
     if status in {"external_solver_only", "unsupported"}:
         raise RIPL4Error("; ".join(status_reasons))
@@ -583,11 +605,19 @@ def evaluate_record(record: dict[str, Any], *, projectile: Nucleus, target: Nucl
     warnings = list(status_reasons)
     for name in COMPONENT_NAMES:
         try:
-            value = _component_values(record, name, target=target, projectile=projectile,
-                                      energy_mev=energy_mev, coulomb_radius=coulomb_radius)
+            value = _component_values(
+                record,
+                name,
+                target=target,
+                projectile=projectile,
+                energy_mev=energy_mev,
+                coulomb_radius=coulomb_radius,
+            )
         except ArithmeticError as exc:
             raise RIPL4Error(f"The {name} expression is not finite at {energy_mev:g} MeV.") from exc
-        if value and not all(math.isfinite(value[key]) for key in ('strength_mev', 'radius_fm', 'diffuseness_fm')):
+        if value and not all(
+            math.isfinite(value[key]) for key in ("strength_mev", "radius_fm", "diffuseness_fm")
+        ):
             raise RIPL4Error(f"The {name} expression is not finite at {energy_mev:g} MeV.")
         evaluated[name] = value
         if value:
@@ -623,7 +653,9 @@ def evaluate_record(record: dict[str, Any], *, projectile: Nucleus, target: Nucl
         projectile_spin = 0.0
 
     real_form = "superposition" if real_surface else "volume"
-    imaginary_form = "superposition" if (imag_volume and imag_surface) else "surface" if imag_surface else "volume"
+    imaginary_form = (
+        "superposition" if (imag_volume and imag_surface) else "surface" if imag_surface else "volume"
+    )
     payload = {
         "potential_mode": "woods_saxon",
         "real_form": real_form,
@@ -661,8 +693,6 @@ def evaluate_record(record: dict[str, Any], *, projectile: Nucleus, target: Nucl
     }
 
 
-
-
 def _decode_and_validate_download(url: str, content: bytes) -> tuple[str, dict[str, Any]]:
     if not content or len(content) < 512:
         raise RIPL4Error(f"Downloaded RIPL-4 file is unexpectedly small: {url}")
@@ -691,6 +721,7 @@ def _atomic_write(path: Path, content: bytes) -> None:
     temporary.write_bytes(content)
     temporary.replace(path)
 
+
 class RIPL4Library:
     def __init__(self) -> None:
         RIPL_ROOT.mkdir(parents=True, exist_ok=True)
@@ -710,33 +741,48 @@ class RIPL4Library:
             response = session.get(url, timeout=(10.0, timeout))
             response.raise_for_status()
             _, validation = _decode_and_validate_download(url, response.content)
-            staged.append((path, response.content, {
-                "url": url,
-                "path": str(path),
-                "bytes": len(response.content),
-                "content_type": response.headers.get("content-type"),
-                "etag": response.headers.get("etag"),
-                "last_modified": response.headers.get("last-modified"),
-                "validation": validation,
-            }))
+            staged.append(
+                (
+                    path,
+                    response.content,
+                    {
+                        "url": url,
+                        "path": str(path),
+                        "bytes": len(response.content),
+                        "content_type": response.headers.get("content-type"),
+                        "etag": response.headers.get("etag"),
+                        "last_modified": response.headers.get("last-modified"),
+                        "validation": validation,
+                    },
+                )
+            )
         deformation_error = None
         for url in DEFORMATION_URLS:
             try:
                 response = session.get(url, timeout=(10.0, timeout))
                 response.raise_for_status()
                 _, validation = _decode_and_validate_download(url, response.content)
-                staged.append((DEFORMATIONS_PATH, response.content, {
-                    "url": url, "path": str(DEFORMATIONS_PATH), "bytes": len(response.content),
-                    "content_type": response.headers.get("content-type"), "etag": response.headers.get("etag"),
-                    "last_modified": response.headers.get("last-modified"), "validation": validation,
-                }))
+                staged.append(
+                    (
+                        DEFORMATIONS_PATH,
+                        response.content,
+                        {
+                            "url": url,
+                            "path": str(DEFORMATIONS_PATH),
+                            "bytes": len(response.content),
+                            "content_type": response.headers.get("content-type"),
+                            "etag": response.headers.get("etag"),
+                            "last_modified": response.headers.get("last-modified"),
+                            "validation": validation,
+                        },
+                    )
+                )
                 deformation_error = None
                 break
             except Exception as exc:
                 deformation_error = str(exc)
 
-        # Replace the local pair only after both official files have parsed. A
-        # transient proxy/HTML response therefore cannot destroy a valid cache.
+        # Сначала проверяем оба файла, иначе при обрыве загрузки останутся данные из разных выпусков
         downloaded: list[dict[str, Any]] = []
         for path, content, metadata in staged:
             _atomic_write(path, content)
@@ -772,21 +818,27 @@ class RIPL4Library:
         if self._parameters is None:
             if not PARAMETERS_PATH.exists():
                 raise RIPL4Error("RIPL-4 om-parameter-u.dat is missing. Run sync first.")
-            self._parameters = parse_parameter_library(PARAMETERS_PATH.read_text(encoding="utf-8", errors="ignore"))
+            self._parameters = parse_parameter_library(
+                PARAMETERS_PATH.read_text(encoding="utf-8", errors="ignore")
+            )
         return self._parameters
 
     def deformations(self) -> list[dict[str, Any]]:
         if self._deformations is None:
             if not DEFORMATIONS_PATH.exists():
                 return []
-            self._deformations = parse_deformation_library(DEFORMATIONS_PATH.read_text(encoding="utf-8", errors="ignore"))
+            self._deformations = parse_deformation_library(
+                DEFORMATIONS_PATH.read_text(encoding="utf-8", errors="ignore")
+            )
         return self._deformations
 
     def deformation_levels(self, target: str, *, limit: int = 200) -> list[dict[str, Any]]:
         nucleus = parse_nucleus(target)
         if not nucleus:
             raise RIPL4Error(f"Cannot parse target {target}")
-        return [row for row in self.deformations() if row["z"] == nucleus.z and row["a"] == nucleus.a][:max(1, limit)]
+        return [row for row in self.deformations() if row["z"] == nucleus.z and row["a"] == nucleus.a][
+            : max(1, limit)
+        ]
 
     def diagnostics(self, *, check_remote: bool = False, timeout: float = 20.0) -> dict[str, Any]:
         index = self.index() if INDEX_PATH.exists() else []
@@ -804,7 +856,11 @@ class RIPL4Library:
             "ok": local_ok,
             "available": self.available(),
             "official_repository": "IAEA-NDS/RIPL-4",
-            "urls": {"index": INDEX_URL, "parameters": PARAMETERS_URL, "deformations": list(DEFORMATION_URLS)},
+            "urls": {
+                "index": INDEX_URL,
+                "parameters": PARAMETERS_URL,
+                "deformations": list(DEFORMATION_URLS),
+            },
             "local": {
                 "ok": local_ok,
                 "index_records": len(index),
@@ -829,18 +885,26 @@ class RIPL4Library:
                     response = session.get(url, timeout=(10.0, timeout))
                     response.raise_for_status()
                     _, validation = _decode_and_validate_download(url, response.content)
-                    remote.append({
-                        "ok": True, "url": url, "status_code": response.status_code,
-                        "bytes": len(response.content), "content_type": response.headers.get("content-type"),
-                        "etag": response.headers.get("etag"), "last_modified": response.headers.get("last-modified"),
-                        "validation": validation,
-                    })
+                    remote.append(
+                        {
+                            "ok": True,
+                            "url": url,
+                            "status_code": response.status_code,
+                            "bytes": len(response.content),
+                            "content_type": response.headers.get("content-type"),
+                            "etag": response.headers.get("etag"),
+                            "last_modified": response.headers.get("last-modified"),
+                            "validation": validation,
+                        }
+                    )
                 except Exception as exc:
                     remote.append({"ok": False, "url": url, "error": str(exc)})
             result["remote"] = remote
             result["remote_core_ok"] = all(item.get("ok") for item in remote[:2])
             result["remote_deformation_ok"] = bool(remote[2].get("ok")) if len(remote) > 2 else None
-            result["remote_ok"] = bool(result["remote_core_ok"] and (result["remote_deformation_ok"] is not False))
+            result["remote_ok"] = bool(
+                result["remote_core_ok"] and (result["remote_deformation_ok"] is not False)
+            )
         return result
 
     def summary(self) -> dict[str, Any]:
@@ -855,7 +919,7 @@ class RIPL4Library:
         if SOURCE_PATH.exists():
             try:
                 source = json.loads(SOURCE_PATH.read_text(encoding="utf-8"))
-            except Exception:
+            except (OSError, ValueError, RecursionError):
                 source = {}
         return {
             "available": self.available(),
@@ -903,7 +967,9 @@ class RIPL4Library:
             z_width = meta["z_max"] - meta["z_min"]
             a_width = meta["a_max"] - meta["a_min"]
             exact_target = meta["z_min"] == meta["z_max"] == t.z and meta["a_min"] == meta["a_max"] == t.a
-            globality = "local" if exact_target else "regional" if z_width <= 5 and a_width <= 20 else "global"
+            globality = (
+                "local" if exact_target else "regional" if z_width <= 5 and a_width <= 20 else "global"
+            )
             edge_distance = min(
                 energy_mev - meta["energy_min_mev"],
                 meta["energy_max_mev"] - energy_mev,
@@ -919,11 +985,21 @@ class RIPL4Library:
                     "parameter_author": record.get("author") if record else None,
                     "reference": record.get("reference") if record else None,
                     "summary": record.get("summary") if record else None,
-                    "declared_validation_scope": "target_specific" if exact_target else "regional" if globality == "regional" else "global_range",
+                    "declared_validation_scope": "target_specific"
+                    if exact_target
+                    else "regional"
+                    if globality == "regional"
+                    else "global_range",
                     "training_provenance": "unknown_from_registry",
                 }
             )
-        priority = {"native": 0, "adapted": 1, "external_solver_only": 2, "registry_only": 3, "unsupported": 4}
+        priority = {
+            "native": 0,
+            "adapted": 1,
+            "external_solver_only": 2,
+            "registry_only": 3,
+            "unsupported": 4,
+        }
         candidates.sort(
             key=lambda item: (
                 priority.get(item["adapter_status"], 9),
@@ -943,18 +1019,7 @@ class RIPL4Library:
         include_external: bool = True,
         limit: int = 20,
     ) -> list[dict[str, Any]]:
-        """Return same-projectile RIPL records nearest to the requested system.
-
-        The normal :meth:`candidates` method is intentionally strict: target
-        charge, target mass and energy must all be inside the published range.
-        That is the correct rule for automatic use, but it made the Global OMP
-        browser look empty for systems such as the legacy 3He + 14C sample.
-
-        Nearby records are therefore exposed as *manual reference candidates*.
-        They remain published RIPL parameterisations, but the response carries
-        explicit distances and an outside-applicability flag so they can never
-        be mistaken for an automatic recommendation.
-        """
+        """У соседних систем сохраняем тот же снаряд, даже если для другого есть более близкая энергия"""
         p = parse_nucleus(projectile)
         t = parse_nucleus(target)
         if not p or not t:
@@ -970,7 +1035,6 @@ class RIPL4Library:
         for meta in self.index():
             if not _projectile_matches(meta["projectile"], p):
                 continue
-            # Exact applicability belongs to candidates(), not this list.
             exact = (
                 meta["z_min"] <= t.z <= meta["z_max"]
                 and meta["a_min"] <= t.a <= meta["a_max"]
@@ -988,9 +1052,9 @@ class RIPL4Library:
 
             z_distance = distance(float(t.z), float(meta["z_min"]), float(meta["z_max"]))
             a_distance = distance(float(t.a), float(meta["a_min"]), float(meta["a_max"]))
-            energy_distance = distance(float(energy_mev), float(meta["energy_min_mev"]), float(meta["energy_max_mev"]))
-            # Normalised distance keeps target mismatch dominant while still
-            # preferring records close in energy.
+            energy_distance = distance(
+                float(energy_mev), float(meta["energy_min_mev"]), float(meta["energy_max_mev"])
+            )
             target_span = max(float(meta["a_max"] - meta["a_min"]), 1.0)
             energy_span = max(float(meta["energy_max_mev"] - meta["energy_min_mev"]), 1.0)
             distance_score = 8.0 * z_distance + a_distance / target_span + energy_distance / energy_span
@@ -1015,7 +1079,13 @@ class RIPL4Library:
                 }
             )
 
-        priority = {"native": 0, "adapted": 1, "external_solver_only": 2, "registry_only": 3, "unsupported": 4}
+        priority = {
+            "native": 0,
+            "adapted": 1,
+            "external_solver_only": 2,
+            "registry_only": 3,
+            "unsupported": 4,
+        }
         nearby.sort(
             key=lambda item: (
                 priority.get(item["adapter_status"], 9),
@@ -1034,14 +1104,7 @@ class RIPL4Library:
         include_external: bool = True,
         limit: int = 20,
     ) -> list[dict[str, Any]]:
-        """Return published RIPL records for the nearest supported projectile.
-
-        RIPL-4 optical files bundled with NRV contain n, p, d, t, 3He and
-        alpha projectiles, but no generic Li/heavy-ion projectile records.  An
-        empty browser is misleading, so unsupported projectiles receive a
-        clearly marked *projectile analogue* list.  These records are manual
-        comparison starts only and are never selected automatically.
-        """
+        """Потенциалы для похожих снарядов выводим отдельно от совпадений по изотопу"""
         p = parse_nucleus(projectile)
         t = parse_nucleus(target)
         if not p or not t:
@@ -1058,7 +1121,7 @@ class RIPL4Library:
             source_projectile = parse_nucleus(str(meta.get("projectile") or ""))
             if not source_projectile or _projectile_matches(meta["projectile"], p):
                 continue
-            # Never cross the neutral/charged boundary for an analogue.
+            # У нейтронов и заряженных частиц разные граничные условия
             if (p.z == 0) != (source_projectile.z == 0):
                 continue
             record = parameters.get(meta["library_id"])
@@ -1071,40 +1134,59 @@ class RIPL4Library:
 
             z_distance = interval_distance(float(t.z), float(meta["z_min"]), float(meta["z_max"]))
             a_distance = interval_distance(float(t.a), float(meta["a_min"]), float(meta["a_max"]))
-            energy_distance = interval_distance(float(energy_mev), float(meta["energy_min_mev"]), float(meta["energy_max_mev"]))
-            projectile_distance = 12.0 * abs(float(p.z - source_projectile.z)) + 2.0 * abs(float(p.a - source_projectile.a))
+            energy_distance = interval_distance(
+                float(energy_mev), float(meta["energy_min_mev"]), float(meta["energy_max_mev"])
+            )
+            projectile_distance = 12.0 * abs(float(p.z - source_projectile.z)) + 2.0 * abs(
+                float(p.a - source_projectile.a)
+            )
             if p.a >= 4 and source_projectile.a <= 1:
                 projectile_distance += 50.0
             target_span = max(float(meta["a_max"] - meta["a_min"]), 1.0)
             energy_span = max(float(meta["energy_max_mev"] - meta["energy_min_mev"]), 1.0)
-            distance_score = projectile_distance + 8.0 * z_distance + a_distance / target_span + energy_distance / energy_span
-            rows.append({
-                **meta,
-                "adapter_status": status,
-                "adapter_notes": reasons,
-                "globality": "projectile_analogue",
-                "exact_target": False,
-                "parameter_author": record.get("author") if record else None,
-                "reference": record.get("reference") if record else None,
-                "summary": record.get("summary") if record else None,
-                "declared_validation_scope": "outside_projectile_scope",
-                "training_provenance": "published_ripl_record_for_analogue_projectile",
-                "applicability_match": "projectile_analogue",
-                "source_projectile": source_projectile.normalized,
-                "requested_projectile": p.normalized,
-                "projectile_distance": projectile_distance,
-                "target_z_distance": z_distance,
-                "target_a_distance": a_distance,
-                "energy_distance_mev": energy_distance,
-                "distance_score": distance_score,
-            })
+            distance_score = (
+                projectile_distance
+                + 8.0 * z_distance
+                + a_distance / target_span
+                + energy_distance / energy_span
+            )
+            rows.append(
+                {
+                    **meta,
+                    "adapter_status": status,
+                    "adapter_notes": reasons,
+                    "globality": "projectile_analogue",
+                    "exact_target": False,
+                    "parameter_author": record.get("author") if record else None,
+                    "reference": record.get("reference") if record else None,
+                    "summary": record.get("summary") if record else None,
+                    "declared_validation_scope": "outside_projectile_scope",
+                    "training_provenance": "published_ripl_record_for_analogue_projectile",
+                    "applicability_match": "projectile_analogue",
+                    "source_projectile": source_projectile.normalized,
+                    "requested_projectile": p.normalized,
+                    "projectile_distance": projectile_distance,
+                    "target_z_distance": z_distance,
+                    "target_a_distance": a_distance,
+                    "energy_distance_mev": energy_distance,
+                    "distance_score": distance_score,
+                }
+            )
 
-        priority = {"native": 0, "adapted": 1, "external_solver_only": 2, "registry_only": 3, "unsupported": 4}
-        rows.sort(key=lambda item: (
-            priority.get(item["adapter_status"], 9),
-            float(item["distance_score"]),
-            item["library_id"],
-        ))
+        priority = {
+            "native": 0,
+            "adapted": 1,
+            "external_solver_only": 2,
+            "registry_only": 3,
+            "unsupported": 4,
+        }
+        rows.sort(
+            key=lambda item: (
+                priority.get(item["adapter_status"], 9),
+                float(item["distance_score"]),
+                item["library_id"],
+            )
+        )
         return rows[: max(1, limit)]
 
     def evaluate(self, library_id: int, *, projectile: str, target: str, energy_mev: float) -> dict[str, Any]:

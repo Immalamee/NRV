@@ -9,8 +9,6 @@ MP_U = 1.007276466621
 MN_U = 1.00866491595
 U_MEV = 931.49410242
 
-# Semi-empirical mass formula coefficients. These are used only as an
-# explicitly labelled estimate when an evaluated mass table is unavailable.
 AV = 15.75
 AS = 17.8
 AC = 0.711
@@ -47,8 +45,7 @@ def binding_energy_mev(nucleus: Nucleus) -> float:
 
 
 def estimated_atomic_mass_u(nucleus: Nucleus) -> float:
-    # Nuclear mass estimate; electron masses are intentionally omitted because
-    # Q-value differences for charge-balanced reactions largely cancel them.
+    # При сохранении заряда массы электронов в разности масс сокращаются
     b = binding_energy_mev(nucleus)
     return nucleus.z * MP_U + nucleus.n * MN_U - b / U_MEV
 
@@ -56,7 +53,10 @@ def estimated_atomic_mass_u(nucleus: Nucleus) -> float:
 def nuclide_card(value: str) -> dict[str, Any]:
     nucleus = parse_nucleus(value)
     if not nucleus:
-        return {"ok": False, "error": f"Could not recognize nuclide: {value}. / Не удалось распознать нуклид: {value}"}
+        return {
+            "ok": False,
+            "error": f"Could not recognize nuclide: {value}. / Не удалось распознать нуклид: {value}",
+        }
     b = binding_energy_mev(nucleus)
     radius = 1.2 * nucleus.a ** (1.0 / 3.0)
     return {

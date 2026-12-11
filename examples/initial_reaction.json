@@ -1,0 +1,8 @@
+{
+  "projectile": "p",
+  "target": "Ca-40",
+  "energy_mev": 30.3,
+  "energy_frame": "lab",
+  "channel": "elastic",
+  "dataset_frame_id": "DS-6112f22fb16888"
+}

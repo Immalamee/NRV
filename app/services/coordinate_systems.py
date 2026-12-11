@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import math
 from collections.abc import Mapping
 from typing import Any
@@ -55,13 +56,11 @@ def energy_from_cm(energy_cm_mev: float, frame: str, projectile: Any, target: An
     return energy_lab
 
 
-def projectile_lab_angle_to_cm(theta_lab_deg: float, projectile: Any, target: Any, *, branch: str = "forward") -> dict[str, Any]:
-    """Convert the outgoing projectile angle from laboratory to c.m.
-
-    For elastic two-body scattering with the target initially at rest,
-    sin(theta_cm - theta_lab) = (m_projectile/m_target) sin(theta_lab).
-    Heavy-projectile/light-target kinematics can have two c.m. solutions.  The
-    default forward branch is deterministic and the ambiguity is reported.
+def projectile_lab_angle_to_cm(
+    theta_lab_deg: float, projectile: Any, target: Any, *, branch: str = "forward"
+) -> dict[str, Any]:
+    """При тяжёлом снаряде и лёгкой мишени одному лабораторному углу могут отвечать два угла в системе центра масс
+    По умолчанию берём переднюю ветвь и отмечаем неоднозначность
     """
     theta_lab = math.radians(float(theta_lab_deg))
     rho = _mass_number(projectile) / _mass_number(target)
@@ -89,7 +88,11 @@ def projectile_lab_angle_to_cm(theta_lab_deg: float, projectile: Any, target: An
     candidates = sorted({round(value, 14) for value in candidates})
     if not candidates:
         raise ValueError("No physical c.m. angle corresponds to the laboratory angle")
-    chosen = candidates[-1] if str(branch).lower() in {"backward", "second", "upper"} and len(candidates) > 1 else candidates[0]
+    chosen = (
+        candidates[-1]
+        if str(branch).lower() in {"backward", "second", "upper"} and len(candidates) > 1
+        else candidates[0]
+    )
     return {
         "theta_cm_deg": math.degrees(chosen),
         "theta_lab_deg": float(theta_lab_deg),
@@ -110,12 +113,12 @@ def projectile_cm_angle_to_lab(theta_cm_deg: float, projectile: Any, target: Any
 
 
 def lab_to_cm_cross_section_factor(theta_cm_deg: float, projectile: Any, target: Any) -> float:
-    """Factor multiplying dσ/dΩ_lab to obtain dσ/dΩ_cm."""
+    """На этот множитель нужно умножить лабораторное dσ/dΩ для перехода в систему центра масс"""
     theta = math.radians(float(theta_cm_deg))
     rho = _mass_number(projectile) / _mass_number(target)
     d = math.sqrt(max(1e-30, 1.0 + 2.0 * rho * math.cos(theta) + rho * rho))
     numerator = abs(1.0 + rho * math.cos(theta))
-    return numerator / max(d ** 3, 1e-30)
+    return numerator / max(d**3, 1e-30)
 
 
 def canonicalize_angular_points(
@@ -176,11 +179,17 @@ def canonicalize_angular_points(
                     item.pop("uncertainty", None)
         else:
             item["value"] = value
-        if item.get("uncertainty_percent") is None and item.get("uncertainty") is not None and abs(float(item["value"])) > 1e-300:
+        if (
+            item.get("uncertainty_percent") is None
+            and item.get("uncertainty") is not None
+            and abs(float(item["value"])) > 1e-300
+        ):
             try:
-                item["uncertainty_percent"] = 100.0 * abs(float(item["uncertainty"])) / abs(float(item["value"]))
+                item["uncertainty_percent"] = (
+                    100.0 * abs(float(item["uncertainty"])) / abs(float(item["value"]))
+                )
             except (TypeError, ValueError, ZeroDivisionError):
-                pass
+                logging.getLogger(__name__).debug("Пересчёт погрешности в проценты", exc_info=True)
         item["source_value_frame"] = source_value_frame
         item["value_frame"] = "cm" if (source_value_frame in {"lab", "cm"}) else source_value_frame
         item["solid_angle_jacobian_lab_to_cm"] = factor
@@ -189,7 +198,9 @@ def canonicalize_angular_points(
         "source_angle_frame": source_angle_frame,
         "canonical_angle_frame": "cm" if converted else source_angle_frame,
         "source_value_frame": source_value_frame,
-        "canonical_value_frame": "cm" if converted and source_value_frame in {"lab", "cm"} else source_value_frame,
+        "canonical_value_frame": "cm"
+        if converted and source_value_frame in {"lab", "cm"}
+        else source_value_frame,
         "angle_conversion": source_angle_frame == "lab",
         "cross_section_jacobian_applied": source_value_frame == "lab" and not ratio_observable,
         "ratio_value_invariant": ratio_observable,

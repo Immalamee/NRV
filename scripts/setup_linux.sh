@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-echo "Setup complete. Run scripts/run_dev.sh"
+python3.13 -m venv .venv-nrv
+.venv-nrv/bin/python -m pip install -r requirements.lock.txt
+.venv-nrv/bin/python -m pip check
+.venv-nrv/bin/python -m scripts.setup_reference_data --example

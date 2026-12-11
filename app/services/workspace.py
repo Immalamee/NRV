@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-import json
+import logging
 import threading
 import time
-from pathlib import Path
 from typing import Any
 
 from app.config import STORAGE_ROOT
+from app.services.json_files import read_object, write_object
 from app.services.nuclear_utils import parse_nucleus
 
 WORKSPACE_DIR = STORAGE_ROOT / "workspace"
@@ -24,40 +24,52 @@ _DEFAULT = {
 }
 
 
-def _atomic_write(path: Path, value: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_suffix(path.suffix + ".tmp")
-    temp.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
-    temp.replace(path)
-
-
 def _normalize(payload: dict[str, Any]) -> dict[str, Any]:
     projectile_raw = str(payload.get("projectile") or _DEFAULT["projectile"]).strip()
     target_raw = str(payload.get("target") or _DEFAULT["target"]).strip()
     projectile = parse_nucleus(projectile_raw)
     target = parse_nucleus(target_raw)
     if not projectile:
-        raise ValueError(f"Could not recognize the projectile: {projectile_raw}. / Не удалось распознать налетающую частицу: {projectile_raw}")
+        raise ValueError(
+            f"Could not recognize the projectile: {projectile_raw}. / Не удалось распознать налетающую частицу: {projectile_raw}"
+        )
     if not target:
-        raise ValueError(f"Could not recognize the target: {target_raw}. / Не удалось распознать мишень: {target_raw}")
+        raise ValueError(
+            f"Could not recognize the target: {target_raw}. / Не удалось распознать мишень: {target_raw}"
+        )
     try:
         energy = float(payload.get("energy_mev", _DEFAULT["energy_mev"]))
     except (TypeError, ValueError) as exc:
-        raise ValueError("Energy must be a numeric value in MeV. / Энергия должна быть числом в МэВ.") from exc
+        raise ValueError(
+            "Energy must be a numeric value in MeV. / Энергия должна быть числом в МэВ."
+        ) from exc
     if energy <= 0:
         raise ValueError("Energy must be greater than zero. / Энергия должна быть больше нуля.")
-    energy_frame = str(payload.get("energy_frame") or "lab").strip().lower().replace("/", "_").replace("-", "_")
-    energy_frame = {"laboratory": "lab", "e_a": "per_nucleon", "ea": "per_nucleon", "center_of_mass": "cm"}.get(energy_frame, energy_frame)
+    energy_frame = (
+        str(payload.get("energy_frame") or "lab").strip().lower().replace("/", "_").replace("-", "_")
+    )
+    energy_frame = {
+        "laboratory": "lab",
+        "e_a": "per_nucleon",
+        "ea": "per_nucleon",
+        "center_of_mass": "cm",
+    }.get(energy_frame, energy_frame)
     if energy_frame not in {"lab", "cm", "per_nucleon"}:
         raise ValueError("Energy frame must be lab, cm, or per_nucleon. / Система энергии: lab, cm или E/A.")
     channel = str(payload.get("channel") or "elastic").strip().lower()
     aliases = {
-        "упругое": "elastic", "elastic": "elastic",
-        "неупругое": "inelastic", "inelastic": "inelastic",
-        "синтез": "fusion", "fusion": "fusion",
-        "захват": "capture", "capture": "capture",
-        "перенос": "transfer", "transfer": "transfer",
-        "распад": "decay", "decay": "decay",
+        "упругое": "elastic",
+        "elastic": "elastic",
+        "неупругое": "inelastic",
+        "inelastic": "inelastic",
+        "синтез": "fusion",
+        "fusion": "fusion",
+        "захват": "capture",
+        "capture": "capture",
+        "перенос": "transfer",
+        "transfer": "transfer",
+        "распад": "decay",
+        "decay": "decay",
     }
     channel = aliases.get(channel, channel or "elastic")
     return {
@@ -77,12 +89,13 @@ def get_workspace() -> dict[str, Any]:
     with _LOCK:
         if WORKSPACE_PATH.exists():
             try:
-                stored = json.loads(WORKSPACE_PATH.read_text(encoding="utf-8"))
-                return {**_normalize(stored), "updated_at": stored.get("updated_at")}
-            except Exception:
-                pass
+                stored = read_object(WORKSPACE_PATH)
+                if stored is not None:
+                    return {**_normalize(stored), "updated_at": stored.get("updated_at")}
+            except (ValueError, TypeError, OverflowError):
+                logging.getLogger(__name__).debug("Настройки рабочей области", exc_info=True)
         value = {**_normalize(_DEFAULT), "updated_at": int(time.time())}
-        _atomic_write(WORKSPACE_PATH, value)
+        write_object(WORKSPACE_PATH, value)
         return value
 
 
@@ -91,7 +104,7 @@ def update_workspace(payload: dict[str, Any]) -> dict[str, Any]:
         current = get_workspace()
         merged = {**current, **payload}
         value = {**_normalize(merged), "updated_at": int(time.time())}
-        _atomic_write(WORKSPACE_PATH, value)
+        write_object(WORKSPACE_PATH, value)
         return value
 
 

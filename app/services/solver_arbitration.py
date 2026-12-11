@@ -5,6 +5,7 @@ from bisect import bisect_left
 from statistics import median
 from typing import Any
 
+from app.services.numeric_input import finite_float as _number
 
 SOLVER_LABELS = {
     "fast": {"en": "fast solver", "ru": "быстрый решатель"},
@@ -13,7 +14,6 @@ SOLVER_LABELS = {
 
 
 def workflow_calculation(payload: dict[str, Any] | None) -> dict[str, Any] | None:
-    """Extract the optical calculation from either an agent or workflow result."""
     if not isinstance(payload, dict):
         return None
     direct = payload.get("optical_model")
@@ -25,22 +25,26 @@ def workflow_calculation(payload: dict[str, Any] | None) -> dict[str, Any] | Non
     candidates = (
         workflow.get("final_calculation"),
         workflow.get("provisional_calculation"),
-        (workflow.get("selected") or {}).get("calculation") if isinstance(workflow.get("selected"), dict) else None,
-        (workflow.get("selected_baseline") or {}).get("calculation") if isinstance(workflow.get("selected_baseline"), dict) else None,
-        (((workflow.get("artifacts") or {}).get("fit") or {}).get("final_calculation")
-         if isinstance(workflow.get("artifacts"), dict) else None),
-        ((((workflow.get("artifacts") or {}).get("baseline") or {}).get("selected") or {}).get("calculation")
-         if isinstance(workflow.get("artifacts"), dict) else None),
+        (workflow.get("selected") or {}).get("calculation")
+        if isinstance(workflow.get("selected"), dict)
+        else None,
+        (workflow.get("selected_baseline") or {}).get("calculation")
+        if isinstance(workflow.get("selected_baseline"), dict)
+        else None,
+        (
+            ((workflow.get("artifacts") or {}).get("fit") or {}).get("final_calculation")
+            if isinstance(workflow.get("artifacts"), dict)
+            else None
+        ),
+        (
+            (((workflow.get("artifacts") or {}).get("baseline") or {}).get("selected") or {}).get(
+                "calculation"
+            )
+            if isinstance(workflow.get("artifacts"), dict)
+            else None
+        ),
     )
     return next((item for item in candidates if isinstance(item, dict)), None)
-
-
-def _number(value: Any) -> float | None:
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return None
-    return number if math.isfinite(number) else None
 
 
 def _positive_pairs(xs: Any, ys: Any) -> list[tuple[float, float]]:
@@ -83,7 +87,9 @@ def _comparison_curve(calculation: dict[str, Any]) -> tuple[list[float], list[fl
 
 
 def _quality(calculation: dict[str, Any], curve_stage: str) -> dict[str, Any]:
-    preferred = calculation.get("quality_after") if curve_stage == "after_fit" else calculation.get("quality_before")
+    preferred = (
+        calculation.get("quality_after") if curve_stage == "after_fit" else calculation.get("quality_before")
+    )
     if isinstance(preferred, dict):
         return preferred
     fallback = calculation.get("quality_before")
@@ -103,7 +109,11 @@ def diagnose_solver_run(payload: dict[str, Any] | None, solver: str) -> dict[str
     series = calculation.get("series") if isinstance(calculation.get("series"), dict) else {}
     theory_angles, theory_values, curve_stage = _comparison_curve(calculation)
     theory_pairs = _positive_pairs(theory_angles, theory_values)
-    exp_angles = series.get("experimental_angles_deg") if isinstance(series.get("experimental_angles_deg"), list) else []
+    exp_angles = (
+        series.get("experimental_angles_deg")
+        if isinstance(series.get("experimental_angles_deg"), list)
+        else []
+    )
     exp_values = series.get("experimental") if isinstance(series.get("experimental"), list) else []
 
     log_errors: list[float] = []
@@ -121,7 +131,9 @@ def diagnose_solver_run(payload: dict[str, Any] | None, solver: str) -> dict[str
     quality = _quality(calculation, curve_stage)
     chi2 = _number(quality.get("chi2_per_point"))
     robust_score = _number(quality.get("robust_score"))
-    observable_audit = calculation.get("observable_audit") if isinstance(calculation.get("observable_audit"), dict) else {}
+    observable_audit = (
+        calculation.get("observable_audit") if isinstance(calculation.get("observable_audit"), dict) else {}
+    )
     comparison_ready = observable_audit.get("comparison_ready") is not False
     curve_diagnostics = (
         calculation.get("curve_diagnostics_after")
@@ -133,9 +145,7 @@ def diagnose_solver_run(payload: dict[str, Any] | None, solver: str) -> dict[str
     nonpositive_count = int(curve_diagnostics.get("nonpositive_count") or 0)
     jump_count = len(curve_diagnostics.get("jump_indices") or [])
 
-    # Primary evidence is the order-of-magnitude agreement at the measured angles.
-    # Chi-square is only a secondary term because it can be very large and is
-    # sensitive to incomplete/very small published uncertainties.
+    # При сильно заниженных ошибках χ² может скрыть различие в масштабе кривых
     if median_abs_log is not None:
         score = float(median_abs_log)
     elif theory_pairs:
@@ -150,9 +160,14 @@ def diagnose_solver_run(payload: dict[str, Any] | None, solver: str) -> dict[str
     if not comparison_ready:
         score += 8.0
 
-    scale_ratio = 10.0 ** median_signed_log if median_signed_log is not None and abs(median_signed_log) < 300 else None
+    scale_ratio = (
+        10.0**median_signed_log if median_signed_log is not None and abs(median_signed_log) < 300 else None
+    )
     scale_mismatch = median_abs_log is not None and median_abs_log >= 2.0
-    unit = str(observable_audit.get("comparison_unit") or ("ratio" if "ratio" in str(series.get("observable") or "") else "mb/sr"))
+    unit = str(
+        observable_audit.get("comparison_unit")
+        or ("ratio" if "ratio" in str(series.get("observable") or "") else "mb/sr")
+    )
     return {
         "solver": solver,
         "available": True,
@@ -160,7 +175,9 @@ def diagnose_solver_run(payload: dict[str, Any] | None, solver: str) -> dict[str
         "curve_stage": curve_stage,
         "comparison_points": len(log_errors),
         "median_abs_log10_ratio": round(float(median_abs_log), 8) if median_abs_log is not None else None,
-        "median_signed_log10_ratio": round(float(median_signed_log), 8) if median_signed_log is not None else None,
+        "median_signed_log10_ratio": round(float(median_signed_log), 8)
+        if median_signed_log is not None
+        else None,
         "median_theory_to_experiment_ratio": scale_ratio,
         "scale_mismatch_suspected": scale_mismatch,
         "chi2_per_point": chi2,
@@ -181,7 +198,7 @@ def diagnose_solver_run(payload: dict[str, Any] | None, solver: str) -> dict[str
 
 def _fmt_order(value: Any) -> str:
     number = _number(value)
-    return "—" if number is None else f"{number:.2f}"
+    return "-" if number is None else f"{number:.2f}"
 
 
 def arbitrate_solver_runs(
@@ -204,15 +221,11 @@ def arbitrate_solver_runs(
         selected = "numerov"
         rationale_code = "fast_unavailable"
     elif fast.get("comparison_points", 0) == 0 and numerov.get("comparison_points", 0) == 0:
-        # Without experiment, prefer the physical partial-wave solver.
         selected = "numerov"
         rationale_code = "no_experiment_prefer_physical"
     else:
         fast_score = float(fast.get("score", math.inf))
         numerov_score = float(numerov.get("score", math.inf))
-        # Numerov remains preferred when the evidence is close. The surrogate is
-        # selected only when it is materially closer to the measured scale/shape
-        # or when Numerov shows a clear order-of-magnitude pathology.
         if numerov.get("scale_mismatch_suspected") and not fast.get("scale_mismatch_suspected"):
             selected = "fast"
             rationale_code = "numerov_scale_mismatch"
@@ -240,8 +253,8 @@ def arbitrate_solver_runs(
         }
         summary = (
             f"Агент выполнил оба решателя и выбрал {selected_label}: {reason_map[rationale_code]}. "
-            f"Медианное расхождение |log10(теория/эксперимент)|: быстрый — {_fmt_order(fast.get('median_abs_log10_ratio'))}, "
-            f"Нумеров — {_fmt_order(numerov.get('median_abs_log10_ratio'))}. "
+            f"Медианное расхождение |log10(теория/эксперимент)|: быстрый - {_fmt_order(fast.get('median_abs_log10_ratio'))}, "
+            f"Нумеров - {_fmt_order(numerov.get('median_abs_log10_ratio'))}. "
             f"Оба результата сравнивались в одной наблюдаемой ({unit}); скрытая перенормировка не применялась."
         )
         title = "Выбор решателя агентом"

@@ -1,4 +1,6 @@
-"""Trusted entry point mounted in the isolated calculator container."""
+"""Точка входа контейнера, в котором запускается загруженный калькулятор"""
+
+import logging
 from pathlib import Path
 import os
 import resource
@@ -37,9 +39,19 @@ def main():
     seconds, delivery, input_name, output_name, executable, *args = sys.argv[1:]
     if input_name:
         shutil.copyfile("/nrv-input", Path("/work") / input_name)
-    with open("/nrv-input", "rb") as native_input, TemporaryFile(dir="/tmp") as stdout, TemporaryFile(dir="/tmp") as stderr:
-        code = calculate(seconds, executable, args, native_input if delivery == "stdin" else subprocess.DEVNULL,
-                         stdout, stderr)
+    with (
+        open("/nrv-input", "rb") as native_input,
+        TemporaryFile(dir="/tmp") as stdout,
+        TemporaryFile(dir="/tmp") as stderr,
+    ):
+        code = calculate(
+            seconds,
+            executable,
+            args,
+            native_input if delivery == "stdin" else subprocess.DEVNULL,
+            stdout,
+            stderr,
+        )
         with zipfile.ZipFile(sys.stdout.buffer, "w") as archive:
             archive.writestr("exit-code.txt", str(code) + "\n")
             for name, stream in (("stdout.txt", stdout), ("stderr.txt", stderr)):
@@ -59,8 +71,12 @@ def calculate(seconds, executable, args, native_input, stdout, stderr):
     resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE_BYTES, MAX_FILE_BYTES))
     try:
         process = subprocess.Popen(
-            [executable, *args], cwd="/work", start_new_session=True,
-            stdin=native_input, stdout=stdout, stderr=stderr,
+            [executable, *args],
+            cwd="/work",
+            start_new_session=True,
+            stdin=native_input,
+            stdout=stdout,
+            stderr=stderr,
         )
     except OSError as exc:
         stderr.write(str(exc).encode(errors="replace"))
@@ -73,7 +89,7 @@ def calculate(seconds, executable, args, native_input, stdout, stderr):
         try:
             os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:
-            pass
+            logging.getLogger(__name__).debug("Завершение группы процессов", exc_info=True)
         process.wait()
 
 

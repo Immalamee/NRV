@@ -54,7 +54,7 @@ def tr(key: str, locale: str | None = "en", **values: Any) -> str:
     template = _MESSAGES.get(loc, {}).get(key) or _MESSAGES["en"].get(key) or key
     try:
         return template.format(**values)
-    except Exception:
+    except (KeyError, ValueError, IndexError, AttributeError, TypeError):
         return template
 
 

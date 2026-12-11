@@ -8,21 +8,58 @@ import re
 from pathlib import Path
 from typing import Any
 
-from app.services.dataset_frame import canonical_dataset_frame
+from app.services.dataset_frame import (
+    angular_cross_section_scale,
+    angular_unit_scale,
+    canonical_dataset_frame,
+)
 from app.services.local_llm import LocalLLMError, generate_json, status as llm_status
 
 
 ANGLE_WORDS = {
-    "angle", "angle_deg", "theta", "theta_deg", "ang", "ang_cm", "ang_lab",
-    "scattering_angle", "vartheta", "угол", "тета",
+    "angle",
+    "angle_deg",
+    "theta",
+    "theta_deg",
+    "ang",
+    "ang_cm",
+    "ang_lab",
+    "scattering_angle",
+    "vartheta",
+    "угол",
+    "тета",
 }
 VALUE_WORDS = {
-    "value", "data", "sigma", "cross_section", "cross-section", "dsigma", "d_sigma",
-    "dsdo", "differential_cross_section", "ratio", "sigma_ratio", "y", "сечение", "значение",
+    "value",
+    "data",
+    "sigma",
+    "cross_section",
+    "cross-section",
+    "dsigma",
+    "d_sigma",
+    "dsdo",
+    "differential_cross_section",
+    "ratio",
+    "sigma_ratio",
+    "y",
+    "сечение",
+    "значение",
 }
 ERROR_WORDS = {
-    "uncertainty", "error", "err", "sigma_err", "data_err", "dy", "stddev", "stdev",
-    "err_stat", "err_sys", "stat_error", "sys_error", "погрешность", "ошибка",
+    "uncertainty",
+    "error",
+    "err",
+    "sigma_err",
+    "data_err",
+    "dy",
+    "stddev",
+    "stdev",
+    "err_stat",
+    "err_sys",
+    "stat_error",
+    "sys_error",
+    "погрешность",
+    "ошибка",
 }
 ENERGY_WORDS = {"energy", "energy_mev", "e", "e_lab", "elab", "beam_energy", "энергия"}
 
@@ -50,7 +87,7 @@ def _number(value: Any) -> float | None:
     text = str(value).strip().replace("\u2212", "-")
     if not text:
         return None
-    # A decimal comma is unambiguous once the CSV delimiter is semicolon or tab.
+    # Десятичную запятую можно распознать без догадок, если столбцы разделены табуляцией или точкой с запятой
     text = text.replace("D", "E").replace("d", "e").replace(",", ".")
     try:
         result = float(text)
@@ -93,7 +130,10 @@ def _detect_delimiter(lines: list[str]) -> str:
 def _split_rows(lines: list[str], delimiter: str) -> list[list[str]]:
     if delimiter == " ":
         return [re.split(r"\s+", line.strip()) for line in lines if line.strip()]
-    return [list(row) for row in csv.reader(io.StringIO("\n".join(lines)), delimiter=delimiter, skipinitialspace=True)]
+    return [
+        list(row)
+        for row in csv.reader(io.StringIO("\n".join(lines)), delimiter=delimiter, skipinitialspace=True)
+    ]
 
 
 def _looks_like_header(row: list[str]) -> bool:
@@ -104,13 +144,13 @@ def _looks_like_header(row: list[str]) -> bool:
 
 
 def _role_score(header: str, words: set[str]) -> int:
-    key = _clean_key(header)
+    key = _clean_key(re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", header))
     score = 0
     for word in words:
         clean = _clean_key(word)
         if key == clean:
             score = max(score, 100)
-        elif clean in key:
+        elif re.search(rf"(?:^|_){re.escape(clean)}(?:_|$)", key):
             score = max(score, 50)
     return score
 
@@ -124,7 +164,9 @@ def _deterministic_mapping(headers: list[str]) -> dict[str, int | None]:
         "energy": ENERGY_WORDS,
     }
     for role, words in groups.items():
-        candidates = sorted(((_role_score(header, words), index) for index, header in enumerate(headers)), reverse=True)
+        candidates = sorted(
+            ((_role_score(header, words), index) for index, header in enumerate(headers)), reverse=True
+        )
         if candidates and candidates[0][0] > 0:
             result[role] = candidates[0][1]
     if result["angle"] is None and headers:
@@ -138,7 +180,9 @@ def _deterministic_mapping(headers: list[str]) -> dict[str, int | None]:
     return result
 
 
-def _llm_mapping(filename: str, headers: list[str], comments: list[str], sample_rows: list[list[str]]) -> dict[str, Any]:
+def _llm_mapping(
+    filename: str, headers: list[str], comments: list[str], sample_rows: list[list[str]]
+) -> dict[str, Any]:
     info = llm_status()
     if not info.get("configured_model_installed"):
         return {}
@@ -194,7 +238,6 @@ def _filename_hints(filename: str) -> dict[str, Any]:
     energy = re.search(r"(?<!\d)(\d+(?:[.,]\d+)?)\s*(?:mev|мэв)", stem, flags=re.IGNORECASE)
     if energy:
         result["energy_mev"] = _number(energy.group(1))
-    # Deliberately conservative: only explicit AElement + AElement patterns.
     reaction = re.search(
         r"(?P<p>(?:\d{1,2}[-_ ]?)?[A-Z][a-z]?[-_ ]?\d{0,3})\s*(?:\+|_on_|-on-|_to_)\s*(?P<t>(?:\d{1,3}[-_ ]?)?[A-Z][a-z]?[-_ ]?\d{0,3})",
         stem,
@@ -209,23 +252,14 @@ def _canonical_unit(raw_unit: str | None, observable: str) -> tuple[str, float, 
     unit = str(raw_unit or "").strip()
     compact = re.sub(r"\s+", "", unit.lower()).replace("μ", "u").replace("µ", "u")
     obs = observable.lower()
-    if "ratio" in obs or any(token in compact for token in ("dimensionless", "no-dim", "sigma/sigmar", "σ/σr")):
+    if "ratio" in obs or any(
+        token in compact for token in ("dimensionless", "no-dim", "sigma/sigmar", "σ/σr")
+    ):
+        if compact in {"%", "percent"}:
+            return "1", 0.01, "percent to dimensionless ratio"
         return "1", 1.0, "dimensionless ratio"
-    scales = {
-        "b/sr": 1000.0,
-        "barn/sr": 1000.0,
-        "mb/sr": 1.0,
-        "millibarn/sr": 1.0,
-        "ub/sr": 1e-3,
-        "microbarn/sr": 1e-3,
-        "nb/sr": 1e-6,
-        "pb/sr": 1e-9,
-        "fm2/sr": 10.0,
-        "fm^2/sr": 10.0,
-        "fm²/sr": 10.0,
-    }
-    if compact in scales:
-        return "mb/sr", scales[compact], f"{unit or compact} to mb/sr"
+    if (scale := angular_cross_section_scale(unit)) is not None:
+        return "mb/sr", scale, f"{unit} to mb/sr"
     return unit or "mb/sr", 1.0, "unit kept as declared"
 
 
@@ -233,10 +267,16 @@ def _observable(headers: list[str], metadata: dict[str, str], llm: dict[str, Any
     declared = str(llm.get("observable") or _meta_value(metadata, "observable", "quantity") or "").strip()
     text = " ".join(headers + list(metadata.values()) + [declared]).lower()
     if any(token in text for token in ("rutherford", "ruth", "rth", "sigma/sigmar", "σ/σr", "sigma_r")):
-        return "differential_cross_section_ratio_to_rutherford", str(llm.get("y_unit") or _meta_value(metadata, "unit", "y_unit") or "1")
+        return "differential_cross_section_ratio_to_rutherford", str(
+            llm.get("y_unit") or _meta_value(metadata, "unit", "y_unit") or "1"
+        )
     if any(token in text for token in ("mott", "mot")):
-        return "differential_cross_section_ratio_to_mott", str(llm.get("y_unit") or _meta_value(metadata, "unit", "y_unit") or "1")
-    return declared or "differential_cross_section", str(llm.get("y_unit") or _meta_value(metadata, "unit", "y_unit", "value_unit") or "mb/sr")
+        return "differential_cross_section_ratio_to_mott", str(
+            llm.get("y_unit") or _meta_value(metadata, "unit", "y_unit") or "1"
+        )
+    return declared or "differential_cross_section", str(
+        llm.get("y_unit") or _meta_value(metadata, "unit", "y_unit", "value_unit") or "mb/sr"
+    )
 
 
 def parse_experiment_table(
@@ -258,7 +298,9 @@ def parse_experiment_table(
     text, encoding = _decode(data)
     metadata, comments, data_lines = _metadata_lines(text.splitlines())
     if len(data_lines) < 2:
-        raise ValueError("The file does not contain enough tabular rows. / В файле недостаточно строк таблицы.")
+        raise ValueError(
+            "The file does not contain enough tabular rows. / В файле недостаточно строк таблицы."
+        )
     delimiter = _detect_delimiter(data_lines)
     rows = _split_rows(data_lines, delimiter)
     rows = [row for row in rows if any(str(cell).strip() for cell in row)]
@@ -266,23 +308,49 @@ def parse_experiment_table(
         raise ValueError("Could not parse a table from the file. / Не удалось разобрать таблицу.")
     has_header = _looks_like_header(rows[0])
     width = max(len(row) for row in rows)
-    headers = [str(cell).strip() or f"column_{index + 1}" for index, cell in enumerate(rows[0])] if has_header else [f"column_{index + 1}" for index in range(width)]
+    headers = (
+        [str(cell).strip() or f"column_{index + 1}" for index, cell in enumerate(rows[0])]
+        if has_header
+        else [f"column_{index + 1}" for index in range(width)]
+    )
     body = rows[1:] if has_header else rows
     mapping = _deterministic_mapping(headers)
     llm = _llm_mapping(filename, headers, comments, body) if use_llm else {}
     llm_keys = {
-        "angle": "angle_column", "value": "value_column", "uncertainty": "uncertainty_column", "energy": "energy_column"
+        "angle": "angle_column",
+        "value": "value_column",
+        "uncertainty": "uncertainty_column",
+        "energy": "energy_column",
     }
     for role, llm_key in llm_keys.items():
         candidate = llm.get(llm_key)
         if isinstance(candidate, int) and 0 <= candidate < width:
-            # The LLM may improve ambiguous generic columns, but it cannot erase a deterministic mapping.
+            # Моделью заполняем только те столбцы, которые не удалось распознать по заголовку
             if mapping.get(role) is None or all(header.startswith("column_") for header in headers):
                 mapping[role] = candidate
     if mapping.get("angle") is None or mapping.get("value") is None:
-        raise ValueError("Could not identify angle and value columns. / Не удалось определить столбцы угла и значения.")
+        raise ValueError(
+            "Could not identify angle and value columns. / Не удалось определить столбцы угла и значения."
+        )
 
-    uncertainty_header = headers[mapping["uncertainty"]] if isinstance(mapping.get("uncertainty"), int) and mapping["uncertainty"] < len(headers) else ""
+    angle_header = headers[mapping["angle"]] if mapping["angle"] < len(headers) else ""
+    value_header = headers[mapping["value"]] if mapping["value"] < len(headers) else ""
+    angle_unit = _meta_value(metadata, "x_unit", "angle_unit") or next(
+        (
+            token
+            for token in re.findall(r"[a-zA-Z]+|°", angle_header)
+            if angular_unit_scale(token) is not None
+        ),
+        "deg",
+    )
+    angle_scale = angular_unit_scale(angle_unit)
+    if angle_scale is None:
+        raise ValueError(f"Unknown angular unit / Неизвестные единицы углов: {angle_unit}")
+    uncertainty_header = (
+        headers[mapping["uncertainty"]]
+        if isinstance(mapping.get("uncertainty"), int) and mapping["uncertainty"] < len(headers)
+        else ""
+    )
     uncertainty_is_percent = any(token in _clean_key(uncertainty_header) for token in ("percent", "pct", "%"))
     points: list[dict[str, float]] = []
     energies: list[float] = []
@@ -295,7 +363,7 @@ def parse_experiment_table(
             continue
         angle = _number(row[angle_index])
         value = _number(row[value_index])
-        if angle is None or value is None or not (0.0 <= angle <= 180.5):
+        if angle is None or value is None or not (0.0 <= angle * angle_scale <= 180.0 + 1e-8):
             skipped += 1
             continue
         point: dict[str, float] = {"angle_deg": angle, "value": value}
@@ -311,16 +379,24 @@ def parse_experiment_table(
                 energies.append(energy)
         points.append(point)
     if len(points) < 4:
-        raise ValueError(f"Only {len(points)} valid angular points were found; at least 4 are required. / Найдено только {len(points)} корректных точек, нужно минимум 4.")
+        raise ValueError(
+            f"Only {len(points)} valid angular points were found; at least 4 are required. / Найдено только {len(points)} корректных точек, нужно минимум 4."
+        )
 
     filename_hints = _filename_hints(filename)
     projectile = str(
-        llm.get("projectile") or _meta_value(metadata, "projectile", "beam", "incident", "proj")
-        or filename_hints.get("projectile") or projectile_hint or ""
+        llm.get("projectile")
+        or _meta_value(metadata, "projectile", "beam", "incident", "proj")
+        or filename_hints.get("projectile")
+        or projectile_hint
+        or ""
     ).strip()
     target = str(
-        llm.get("target") or _meta_value(metadata, "target", "nucleus", "targ")
-        or filename_hints.get("target") or target_hint or ""
+        llm.get("target")
+        or _meta_value(metadata, "target", "nucleus", "targ")
+        or filename_hints.get("target")
+        or target_hint
+        or ""
     ).strip()
     energy = _number(llm.get("energy_mev"))
     if energy is None:
@@ -343,6 +419,17 @@ def parse_experiment_table(
         )
 
     observable, source_unit = _observable(headers, metadata, llm)
+    if not (llm.get("y_unit") or _meta_value(metadata, "unit", "y_unit", "value_unit")):
+        brackets = re.findall(r"\[([^\]]+)\]|\(([^)]+)\)", value_header)
+        source_unit = next(
+            (
+                unit
+                for a, b in brackets
+                if (unit := a or b)
+                and (angular_cross_section_scale(unit) is not None or unit.strip() in {"%", "1"})
+            ),
+            source_unit,
+        )
     y_unit, scale, conversion_reason = _canonical_unit(source_unit, observable)
     if not math.isclose(scale, 1.0):
         for point in points:
@@ -350,19 +437,34 @@ def parse_experiment_table(
             if "uncertainty" in point:
                 point["uncertainty"] *= scale
     title = str(llm.get("title") or _meta_value(metadata, "title", "name") or Path(filename).stem).strip()
-    energy_frame = str(llm.get("energy_frame") or _meta_value(metadata, "energy_frame", "frame") or energy_frame_hint or "lab").lower()
+    energy_frame = str(
+        llm.get("energy_frame")
+        or _meta_value(metadata, "energy_frame", "frame")
+        or energy_frame_hint
+        or "lab"
+    ).lower()
     if energy_frame not in {"lab", "cm", "per_nucleon"}:
         energy_frame = "lab"
-    angle_header = headers[int(mapping["angle"])] if isinstance(mapping.get("angle"), int) and int(mapping["angle"]) < len(headers) else ""
-    value_header = headers[int(mapping["value"])] if isinstance(mapping.get("value"), int) and int(mapping["value"]) < len(headers) else ""
     angle_header_key = _clean_key(angle_header)
     value_header_key = _clean_key(value_header)
     inferred_angle_frame = "cm" if "cm" in angle_header_key else ("lab" if "lab" in angle_header_key else "")
     inferred_value_frame = "cm" if "cm" in value_header_key else ("lab" if "lab" in value_header_key else "")
-    angle_frame = str(llm.get("angle_frame") or _meta_value(metadata, "angle_frame", "angles") or inferred_angle_frame or angle_frame_hint or "cm").lower()
+    angle_frame = str(
+        llm.get("angle_frame")
+        or _meta_value(metadata, "angle_frame", "angles")
+        or inferred_angle_frame
+        or angle_frame_hint
+        or "cm"
+    ).lower()
     if angle_frame not in {"lab", "cm"}:
         angle_frame = "cm"
-    value_frame = str(llm.get("value_frame") or _meta_value(metadata, "value_frame", "cross_section_frame", "data_frame") or inferred_value_frame or value_frame_hint or angle_frame).lower()
+    value_frame = str(
+        llm.get("value_frame")
+        or _meta_value(metadata, "value_frame", "cross_section_frame", "data_frame")
+        or inferred_value_frame
+        or value_frame_hint
+        or angle_frame
+    ).lower()
     if value_frame not in {"lab", "cm"}:
         value_frame = angle_frame
     raw = {
@@ -376,7 +478,7 @@ def parse_experiment_table(
         "reaction_type": "elastic",
         "reaction": _meta_value(metadata, "reaction") or f"{projectile} + {target}",
         "observable": observable,
-        "x_unit": "deg",
+        "x_unit": angle_unit,
         "y_unit": y_unit,
         "points": points,
         "comment": _meta_value(metadata, "comment", "comments"),

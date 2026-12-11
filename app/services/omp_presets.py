@@ -100,7 +100,7 @@ PRESETS: dict[str, dict[str, Any]] = {
     "heavy_ion": {
         "title": "NRV heavy-ion start",
         "description": "Woods-Saxon starting point for heavy-ion elastic scattering; experimental fitting is recommended.",
-        "description_ru": "Стартовая точка Вудса—Саксона для упругого рассеяния тяжёлых ионов; рекомендуется подгонка по эксперименту.",
+        "description_ru": "Стартовая точка Вудса-Саксона для упругого рассеяния тяжёлых ионов; рекомендуется подгонка по эксперименту.",
         "v0": 65.0,
         "w0": 25.0,
         "r0": 1.15,
@@ -146,7 +146,6 @@ def choose_preset(projectile: str, target: str, energy_mev: float) -> dict[str, 
             preset["projectile_spin"] = 0.5
         elif p.normalized in {"d", "alpha"} or (p.z % 2 == 0 and p.n % 2 == 0):
             preset["projectile_spin"] = 0.0
-    # Mild energy-aware initialization, still explicitly a heuristic.
     if key in {"neutron_volume_surface", "proton_volume_surface"}:
         preset["v0"] = max(35.0, preset["v0"] - 0.12 * max(energy_mev - 10.0, 0.0))
         preset["w0"] = preset["w0"] + 0.05 * max(energy_mev - 5.0, 0.0)
@@ -156,7 +155,11 @@ def choose_preset(projectile: str, target: str, energy_mev: float) -> dict[str, 
         "energy_mev": energy_mev,
         "status": "heuristic_initialization",
         "note": "These parameters are only a starting point. A scientific result requires a published global parametrization or fitting to experimental data.",
-        "note_ru": "Параметры служат только стартовой точкой. Для научного результата требуется опубликованная глобальная параметризация или фитирование по экспериментальным данным.",
+        "note_ru": (
+            "Параметры служат только стартовой точкой. Для научного результата требуется "
+            "опубликованная глобальная параметризация или фитирование по экспериментальным "
+            "данным."
+        ),
     }
     return preset
 

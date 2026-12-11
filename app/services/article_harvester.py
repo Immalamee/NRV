@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import threading
 import time
 import uuid
@@ -10,6 +9,7 @@ from typing import Any, Iterable
 
 from app.config import ARTICLES_ROOT, OLLAMA_MODEL
 from app.services.article_agent import parse_article_file
+from app.services.json_files import append_record, latest_records, read_object, write_object
 
 SUPPORTED_SUFFIXES = {".pdf", ".txt", ".md", ".html", ".htm"}
 MAX_FILE_BYTES = 80 * 1024 * 1024
@@ -26,26 +26,6 @@ for directory in (ARTICLES_ROOT, JOBS_DIR, CACHE_DIR, FAILED_DIR, PROCESSED_DIR)
 _LOCK = threading.Lock()
 
 
-def _json_dump(path: Path, value: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_suffix(path.suffix + ".tmp")
-    temp.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
-    temp.replace(path)
-
-
-def _append_jsonl(path: Path, value: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as stream:
-        stream.write(json.dumps(value, ensure_ascii=False) + "\n")
-
-
-def _read_json(path: Path) -> dict[str, Any] | None:
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        return None
-
-
 def _file_sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -57,21 +37,6 @@ def _file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _manifest_latest() -> dict[str, dict[str, Any]]:
-    if not MANIFEST_PATH.exists():
-        return {}
-    latest: dict[str, dict[str, Any]] = {}
-    for line in MANIFEST_PATH.read_text(encoding="utf-8").splitlines():
-        try:
-            item = json.loads(line)
-        except Exception:
-            continue
-        sha = str(item.get("sha256") or "")
-        if sha:
-            latest[sha] = item
-    return latest
-
-
 def discover_files(path: str | Path, *, recursive: bool = True) -> list[Path]:
     root = Path(path).expanduser().resolve()
     if not root.exists():
@@ -79,10 +44,7 @@ def discover_files(path: str | Path, *, recursive: bool = True) -> list[Path]:
     if root.is_file():
         return [root] if root.suffix.lower() in SUPPORTED_SUFFIXES else []
     iterator: Iterable[Path] = root.rglob("*") if recursive else root.glob("*")
-    return sorted(
-        item for item in iterator
-        if item.is_file() and item.suffix.lower() in SUPPORTED_SUFFIXES
-    )
+    return sorted(item for item in iterator if item.is_file() and item.suffix.lower() in SUPPORTED_SUFFIXES)
 
 
 def create_job(
@@ -115,18 +77,18 @@ def create_job(
         "results": [],
         "errors": [],
     }
-    _json_dump(JOBS_DIR / f"{job_id}.json", job)
+    write_object(JOBS_DIR / f"{job_id}.json", job)
     return job
 
 
 def read_job(job_id: str) -> dict[str, Any] | None:
-    return _read_json(JOBS_DIR / f"{job_id}.json")
+    return read_object(JOBS_DIR / f"{job_id}.json")
 
 
 def list_jobs(limit: int = 30) -> list[dict[str, Any]]:
     jobs = []
     for path in sorted(JOBS_DIR.glob("HARVEST-*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
-        item = _read_json(path)
+        item = read_object(path)
         if item:
             jobs.append(item)
         if len(jobs) >= max(1, limit):
@@ -135,12 +97,12 @@ def list_jobs(limit: int = 30) -> list[dict[str, Any]]:
 
 
 def _save_job(job: dict[str, Any]) -> None:
-    _json_dump(JOBS_DIR / f"{job['id']}.json", job)
+    write_object(JOBS_DIR / f"{job['id']}.json", job)
 
 
 def _record_manifest(item: dict[str, Any]) -> None:
     with _LOCK:
-        _append_jsonl(MANIFEST_PATH, item)
+        append_record(MANIFEST_PATH, item)
 
 
 def run_job(job_id: str) -> dict[str, Any]:
@@ -159,24 +121,26 @@ def run_job(job_id: str) -> dict[str, Any]:
         job["total"] = len(files)
         _save_job(job)
 
-        known = _manifest_latest()
+        known = latest_records(MANIFEST_PATH, "sha256")
         for path in files:
             job["current_file"] = str(path)
             _save_job(job)
             try:
                 size = path.stat().st_size
                 if size > MAX_FILE_BYTES:
-                    raise ValueError(f"Файл больше {MAX_FILE_BYTES // (1024*1024)} MB")
+                    raise ValueError(f"Файл больше {MAX_FILE_BYTES // (1024 * 1024)} MB")
                 sha = _file_sha256(path)
                 previous = known.get(sha)
                 if previous and previous.get("status") == "processed" and not job.get("force"):
                     job["skipped"] += 1
-                    job["results"].append({
-                        "path": str(path),
-                        "sha256": sha,
-                        "status": "skipped_duplicate",
-                        "article_id": previous.get("article_id"),
-                    })
+                    job["results"].append(
+                        {
+                            "path": str(path),
+                            "sha256": sha,
+                            "status": "skipped_duplicate",
+                            "article_id": previous.get("article_id"),
+                        }
+                    )
                     _save_job(job)
                     continue
 
@@ -239,7 +203,7 @@ def start_job(job_id: str) -> dict[str, Any]:
 
 
 def manifest_summary(limit: int = 100) -> dict[str, Any]:
-    latest = list(_manifest_latest().values())
+    latest = list(latest_records(MANIFEST_PATH, "sha256").values())
     latest.sort(key=lambda item: int(item.get("timestamp") or 0), reverse=True)
     return {
         "manifest": str(MANIFEST_PATH),

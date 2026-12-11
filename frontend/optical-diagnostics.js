@@ -1,5 +1,13 @@
+import { state } from "./core/state.js";
+import { $ } from "./core/controls.js";
+import { api } from "./core/api.js";
+import { localText, tr } from "./core/language.js";
+import { exportActiveChartPng, exportActiveChartSvg, exportChartTable } from "./charts/export.js";
+import { drawLinearSeries } from "./charts/series.js";
 
-(() => {
+let syncOpticalDiagnostics;
+
+function initOpticalDiagnostics() {
   const dialog = $("opticalDiagnosticDialog");
   const title = $("opticalDiagnosticTitle");
   const chart = $("opticalDiagnosticChart");
@@ -10,7 +18,7 @@
   const sources = new WeakMap();
   let result, mode, controller, source;
   const selected = new Map();
-  const text = (ru, en) => alphaText(ru, en);
+  const text = localText;
   const colors = ["#22534a", "#356aa0", "#a24e3d", "#815792", "#796017"];
 
   function message(value) {
@@ -28,17 +36,31 @@
       return text("Нужен результат NRV1 (OpticMod).", "A result from NRV1 (OpticMod) is required.");
     }
     if (kind === "wave") {
-      if (spin !== 0) return text("Парциальные волны доступны при нулевом спине.", "Partial waves are available at spin zero.");
-      if (!waveSource(meta)) return text("В этом результате нет источника парциальных волн.", "This result has no partial-wave source.");
+      if (spin !== 0)
+        return text(
+          "Парциальные волны доступны при нулевом спине.",
+          "Partial waves are available at spin zero.",
+        );
+      if (!waveSource(meta))
+        return text(
+          "В этом результате нет источника парциальных волн.",
+          "This result has no partial-wave source.",
+        );
     } else {
-      if (spin === 0) return text("Поляризация показывается при ненулевом спине.", "Polarization is shown for nonzero spin.");
-      if (!polarizationSeries(current).length) return text("В этом результате нет ряда поляризации.", "This result has no polarization data.");
+      if (spin === 0)
+        return text(
+          "Поляризация показывается при ненулевом спине.",
+          "Polarization is shown for nonzero spin.",
+        );
+      if (!polarizationSeries(current).length)
+        return text("В этом результате нет ряда поляризации.", "This result has no polarization data.");
     }
     return "";
   }
 
   function waveSource(meta) {
-    if (meta?.backend_id !== "nrv_original" || meta.native_requested_input?.potential?.spin2 !== 0) return null;
+    if (meta?.backend_id !== "nrv_original" || meta.native_requested_input?.potential?.spin2 !== 0)
+      return null;
     if (meta.fit_mode === "legacy") {
       return meta.partial_wave_request ? { request: meta.partial_wave_request } : null;
     }
@@ -52,28 +74,60 @@
     return ["before", "after"].flatMap((part, index) => {
       const values = index ? s.polarization_after : s.polarization;
       return values?.length === s.angles_deg.length && values.every(Number.isFinite)
-        ? [{ part, r: s.angles_deg, y: values, label: tr("optical_diagnostic_" + part), color: colors[index] }]
+        ? [
+            {
+              part,
+              r: s.angles_deg,
+              y: values,
+              label: tr("optical_diagnostic_" + part),
+              color: colors[index],
+            },
+          ]
         : [];
     });
   }
 
   function plot() {
-    if (!dialog.open || !result || result !== state.opticalResult || result === state.staleOpticalResult) return;
+    if (!dialog.open || !result || result !== state.opticalResult || result === state.staleOpticalResult)
+      return;
     const polarization = mode === "polarization";
-    const series = polarization ? polarizationSeries(result).filter(row =>
-      $(row.part === "before" ? "opticalPolarizationBefore" : "opticalPolarizationAfter").checked)
+    const series = polarization
+      ? polarizationSeries(result).filter(
+          (row) =>
+            $(row.part === "before" ? "opticalPolarizationBefore" : "opticalPolarizationAfter").checked,
+        )
       : [...selected].flatMap(([l, wave], index) => {
           const color = colors[index % colors.length];
           return [
-            $("opticalWaveReal").checked && { r: wave.radius_fm, y: wave.real, color, label: "Re · L = " + l },
-            $("opticalWaveImag").checked && { r: wave.radius_fm, y: wave.imaginary, color, label: "Im · L = " + l, dash: "8 4" },
+            $("opticalWaveReal").checked && {
+              r: wave.radius_fm,
+              y: wave.real,
+              color,
+              label: "Re · L = " + l,
+            },
+            $("opticalWaveImag").checked && {
+              r: wave.radius_fm,
+              y: wave.imaginary,
+              color,
+              label: "Im · L = " + l,
+              dash: "8 4",
+            },
           ].filter(Boolean);
         });
     chart.hidden = series.length === 0;
     downloads.hidden = chart.hidden;
     if (series.length) {
-      drawLinearSeries(chart.id, series, polarization ? "θ (CM), °" : text("r, фм", "r, fm"),
-        polarization ? tr("elastic_polarization") : "ψ(k,r)", { optical: true, radiusX: !polarization, xTicks: polarization ? [0, 30, 60, 90, 120, 150, 180] : undefined });
+      drawLinearSeries(
+        chart.id,
+        series,
+        polarization ? "θ (CM), °" : text("r, фм", "r, fm"),
+        polarization ? tr("elastic_polarization") : "ψ(k,r)",
+        {
+          optical: true,
+          radiusX: !polarization,
+          xTicks: polarization ? [0, 30, 60, 90, 120, 150, 180] : undefined,
+        },
+      );
     } else {
       chart.replaceChildren();
     }
@@ -101,14 +155,20 @@
     message(text("Загружаем волны…", "Loading partial waves…"));
     try {
       let stages = sources.get(result);
-      if (!stages) { stages = new Map(); sources.set(result, stages); }
+      if (!stages) {
+        stages = new Map();
+        sources.set(result, stages);
+      }
       source = stages.get(part);
       if (!source) {
         const spec = waveSource(meta);
         let id = spec.id;
         if (spec.request) {
-          const run = await api("/original/partial", { method: "POST", signal,
-            body: JSON.stringify({ ...spec.request, wavefunctions: { partial_l: [0] } }) });
+          const run = await api("/original/partial", {
+            method: "POST",
+            signal,
+            body: JSON.stringify({ ...spec.request, wavefunctions: { partial_l: [0] } }),
+          });
           id = run.call_id;
         }
         const path = "/original/calls/" + encodeURIComponent(id) + "/partial";
@@ -119,9 +179,18 @@
       }
       for (const l of source.levels) level.add(new Option(String(l), String(l)));
       if (level.options.length) await showWave(false, signal);
-      else message(text("Для этого расчёта нет файлов парциальных волн.", "This calculation has no partial-wave files."));
+      else
+        message(
+          text(
+            "Для этого расчёта нет файлов парциальных волн.",
+            "This calculation has no partial-wave files.",
+          ),
+        );
     } catch {
-      if (!signal.aborted) message(text("Не удалось загрузить волны для этого расчёта.", "Could not load waves for this calculation."));
+      if (!signal.aborted)
+        message(
+          text("Не удалось загрузить волны для этого расчёта.", "Could not load waves for this calculation."),
+        );
     } finally {
       if (!signal.aborted) setBusy(false);
     }
@@ -129,7 +198,8 @@
 
   async function showWave(add, signal = controller?.signal) {
     if (!source || !level.options.length || signal?.aborted) return;
-    const l = Number(level.value), current = source;
+    const l = Number(level.value),
+      current = source;
     setBusy(true);
     message(text("Загружаем волну…", "Loading the wave…"));
     try {
@@ -143,7 +213,8 @@
       message("");
       plot();
     } catch {
-      if (!signal?.aborted) message(text("Файл выбранной волны недоступен.", "The selected wave file is unavailable."));
+      if (!signal?.aborted)
+        message(text("Файл выбранной волны недоступен.", "The selected wave file is unavailable."));
     } finally {
       if (!signal?.aborted) setBusy(false);
     }
@@ -168,8 +239,9 @@
       $("opticalWaveReal").checked = $("opticalWaveImag").checked = true;
       void loadStage();
     } else {
-      const before = $("opticalPolarizationBefore"), after = $("opticalPolarizationAfter");
-      const enabled = polarizationSeries(result).map(row => row.part);
+      const before = $("opticalPolarizationBefore"),
+        after = $("opticalPolarizationAfter");
+      const enabled = polarizationSeries(result).map((row) => row.part);
       before.disabled = !enabled.includes("before");
       after.disabled = !enabled.includes("after");
       before.checked = !before.disabled;
@@ -178,12 +250,16 @@
     }
   }
 
-  for (const [id, kind] of [["partialWaveButton", "wave"], ["polarizationButton", "polarization"]]) {
+  for (const [id, kind] of [
+    ["partialWaveButton", "wave"],
+    ["polarizationButton", "polarization"],
+  ]) {
     $(id).addEventListener("click", () => open(kind, $(id)));
   }
-  downloads.addEventListener("click", event => {
+  downloads.addEventListener("click", (event) => {
     const format = event.target.closest("button[data-format]")?.dataset.format;
-    if (!format || downloads.hidden || result !== state.opticalResult || result === state.staleOpticalResult) return;
+    if (!format || downloads.hidden || result !== state.opticalResult || result === state.staleOpticalResult)
+      return;
     if (format === "png") exportActiveChartPng(chart.id);
     else if (format === "svg") exportActiveChartSvg(chart.id);
     else exportChartTable(chart.id, format);
@@ -191,7 +267,12 @@
   stage.addEventListener("change", () => void loadStage());
   $("opticalWaveReplace").addEventListener("click", () => void showWave(false));
   $("opticalWaveAdd").addEventListener("click", () => void showWave(true));
-  for (const id of ["opticalWaveReal", "opticalWaveImag", "opticalPolarizationBefore", "opticalPolarizationAfter"]) {
+  for (const id of [
+    "opticalWaveReal",
+    "opticalWaveImag",
+    "opticalPolarizationBefore",
+    "opticalPolarizationAfter",
+  ]) {
     $(id).addEventListener("change", plot);
   }
   dialog.addEventListener("close", () => {
@@ -202,11 +283,13 @@
     dialog.returnFocus?.focus({ preventScroll: true });
   });
   window.addEventListener("resize", plot);
-  window.syncOpticalDiagnostics = () => {
+  syncOpticalDiagnostics = () => {
     $("partialWaveButton").title = unavailable("wave");
     $("polarizationButton").title = unavailable("polarization");
-    if (dialog.open && (!result || result !== state.opticalResult || result === state.staleOpticalResult)) dialog.close();
+    if (dialog.open && (!result || result !== state.opticalResult || result === state.staleOpticalResult))
+      dialog.close();
   };
-  window.syncOpticalDiagnostics();
-})();
+  syncOpticalDiagnostics();
+}
 
+export { initOpticalDiagnostics, syncOpticalDiagnostics };

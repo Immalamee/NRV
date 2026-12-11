@@ -8,7 +8,7 @@ from typing import Any
 
 import numpy as np
 
-from app.services.dataset_frame import best_match, canonical_dataset_frame
+from app.services.dataset_frame import best_match
 from app.services.exfor import ExforClient
 from app.services.kb_store import (
     append_dataset_frame,
@@ -17,7 +17,7 @@ from app.services.kb_store import (
 )
 from app.services.nuclear_utils import parse_nucleus
 from app.services.optical_model import OpticalModelInput, calculate_once
-from app.services.ripl4 import RIPL4Error, RIPL4Library
+from app.services.ripl4 import RIPL4Library
 
 
 class SystematicsError(RuntimeError):
@@ -70,7 +70,12 @@ def _series_from_frame(frame: dict[str, Any]) -> ExperimentalSeries:
         values.append(value)
         errors.append(uncertainty)
     if len(angles) < 4:
-        raise SystematicsError("DatasetFrame must contain at least four positive experimental points. / DatasetFrame должен содержать минимум 4 положительные экспериментальные точки")
+        raise SystematicsError(
+            (
+                "DatasetFrame must contain at least four positive experimental points. / "
+                "DatasetFrame должен содержать минимум 4 положительные экспериментальные точки"
+            )
+        )
     order = np.argsort(np.asarray(angles, dtype=float))
     return ExperimentalSeries(
         angles=np.asarray(angles, dtype=float)[order],
@@ -113,7 +118,9 @@ def _contiguous_regions(mask: np.ndarray, angles: np.ndarray, residual_z: np.nda
 def compare_prediction(series: ExperimentalSeries, predicted: np.ndarray) -> dict[str, Any]:
     predicted = np.asarray(predicted, dtype=float)
     if predicted.shape != series.values.shape:
-        raise SystematicsError("The calculated series length does not match the experiment. / Размер расчётного ряда не совпадает с экспериментом")
+        raise SystematicsError(
+            "The calculated series length does not match the experiment. / Размер расчётного ряда не совпадает с экспериментом"
+        )
     predicted = np.nan_to_num(predicted, nan=0.0, posinf=1e300, neginf=0.0)
     predicted = np.maximum(predicted, 1e-300)
 
@@ -206,16 +213,55 @@ def _hypotheses(metrics: dict[str, Any]) -> list[str]:
     pattern = metrics.get("dominant_failure_pattern")
     hypotheses: list[str] = []
     if pattern == "normalization":
-        hypotheses.append("The angular shape is described better than the absolute normalization; check experimental normalization, absorption, and cross-section units. / Форма распределения описана лучше абсолютной нормировки; проверьте нормировку, поглощение и единицы.")
+        hypotheses.append(
+            (
+                "The angular shape is described better than the absolute normalization; check "
+                "experimental normalization, absorption, and cross-section units. / Форма "
+                "распределения описана лучше абсолютной нормировки; проверьте нормировку, "
+                "поглощение и единицы."
+            )
+        )
     elif pattern == "forward_angles":
-        hypotheses.append("The disagreement is concentrated at forward angles; check Coulomb interference, angular resolution, and potential geometry. / Расхождение сосредоточено на малых углах; проверьте Coulomb-интерференцию и геометрию.")
+        hypotheses.append(
+            (
+                "The disagreement is concentrated at forward angles; check Coulomb "
+                "interference, angular resolution, and potential geometry. / Расхождение "
+                "сосредоточено на малых углах; проверьте Coulomb-интерференцию и геометрию."
+            )
+        )
     elif pattern == "backward_angles":
-        hypotheses.append("The disagreement increases at backward angles; coupled channels, compound-elastic contributions, or an insufficient surface term may matter. / Расхождение усиливается на задних углах; возможны связанные каналы, compound-elastic или недостаточный surface term.")
+        hypotheses.append(
+            (
+                "The disagreement increases at backward angles; coupled channels, "
+                "compound-elastic contributions, or an insufficient surface term may matter. / "
+                "Расхождение усиливается на задних углах; возможны связанные каналы, "
+                "compound-elastic или недостаточный surface term."
+            )
+        )
     elif pattern == "broad_range":
-        hypotheses.append("The disagreement covers most of the angular range; the systematic may lack energy, isospin, or deformation dependence. / Расхождение охватывает большую часть углового диапазона; систематике может не хватать зависимости от энергии, изоспина или деформации.")
+        hypotheses.append(
+            (
+                "The disagreement covers most of the angular range; the systematic may lack "
+                "energy, isospin, or deformation dependence. / Расхождение охватывает большую "
+                "часть углового диапазона; систематике может не хватать зависимости от энергии, "
+                "изоспина или деформации."
+            )
+        )
     else:
-        hypotheses.append("The disagreement is local; inspect individual points, angular resolution, and neighboring energies. / Расхождение локальное; полезна проверка отдельных точек, разрешения и соседних энергий.")
-    hypotheses.append("These are diagnostic hypotheses, not an automatic physical conclusion; final interpretation remains with the researcher. / Это диагностические гипотезы, а не автоматический физический вывод.")
+        hypotheses.append(
+            (
+                "The disagreement is local; inspect individual points, angular resolution, and "
+                "neighboring energies. / Расхождение локальное; полезна проверка отдельных "
+                "точек, разрешения и соседних энергий."
+            )
+        )
+    hypotheses.append(
+        (
+            "These are diagnostic hypotheses, not an automatic physical conclusion; final "
+            "interpretation remains with the researcher. / Это диагностические гипотезы, а "
+            "не автоматический физический вывод."
+        )
+    )
     return hypotheses
 
 
@@ -247,7 +293,9 @@ def _select_dataset(
     if dataset_id:
         dataset = next((frame for frame in frames if str(frame.get("id")) == str(dataset_id)), None)
         if not dataset:
-            raise SystematicsError(f"DatasetFrame {dataset_id} was not found. / DatasetFrame {dataset_id} не найден")
+            raise SystematicsError(
+                f"DatasetFrame {dataset_id} was not found. / DatasetFrame {dataset_id} не найден"
+            )
     else:
         eligible = frames if allow_demo else [frame for frame in frames if is_scientific_dataset(frame)]
         dataset = best_match(
@@ -268,7 +316,9 @@ def _select_dataset(
             max_datasets=8,
         )
         exfor_frames = exfor_result.get("dataset_frames") or []
-        scientific = exfor_frames if allow_demo else [frame for frame in exfor_frames if is_scientific_dataset(frame)]
+        scientific = (
+            exfor_frames if allow_demo else [frame for frame in exfor_frames if is_scientific_dataset(frame)]
+        )
         dataset = best_match(
             scientific,
             projectile=projectile,
@@ -324,9 +374,11 @@ def _run_candidate(
             "components": evaluated.get("components") or {},
         },
         "metrics": metrics,
-        "solver_provenance": {key: calculation["solver_meta"][key]
+        "solver_provenance": {
+            key: calculation["solver_meta"][key]
             for key in ("solver", "backend_id", "binary_sha256", "native_calls")
-            if key in calculation["solver_meta"]},
+            if key in calculation["solver_meta"]
+        },
         "hypotheses": _hypotheses(metrics),
         "solver_meta": calculation.get("solver_meta") or {},
         "integral_cross_sections": calculation.get("integral_cross_sections") or {},
@@ -336,7 +388,10 @@ def _run_candidate(
 
 def _disagreement(results: list[dict[str, Any]]) -> dict[str, Any]:
     if len(results) < 2:
-        return {"available": False, "reason": "At least two executable systematics are required. / Нужно минимум две исполнимые систематики"}
+        return {
+            "available": False,
+            "reason": "At least two executable systematics are required. / Нужно минимум две исполнимые систематики",
+        }
     predictions = np.asarray(
         [result["metrics"]["curves"]["calculation_absolute"] for result in results],
         dtype=float,
@@ -373,7 +428,9 @@ def benchmark_systematics(
     p = parse_nucleus(projectile)
     t = parse_nucleus(target)
     if not p or not t:
-        raise SystematicsError(f"Could not recognize the system {projectile} + {target}. / Не удалось распознать систему {projectile} + {target}")
+        raise SystematicsError(
+            f"Could not recognize the system {projectile} + {target}. / Не удалось распознать систему {projectile} + {target}"
+        )
 
     dataset, exfor_result = _select_dataset(
         projectile=projectile,
@@ -386,10 +443,20 @@ def benchmark_systematics(
     )
     if not dataset:
         raise SystematicsError(
-            "No real experimental DatasetFrame was found. Import EXFOR/legacy data or explicitly enable allow_demo for technical testing only. / Не найден реальный экспериментальный DatasetFrame; импортируйте EXFOR/legacy данные или включите allow_demo только для технической проверки."
+            (
+                "No real experimental DatasetFrame was found. Import EXFOR/legacy data or "
+                "explicitly enable allow_demo for technical testing only. / Не найден реальный "
+                "экспериментальный DatasetFrame; импортируйте EXFOR/legacy данные или включите "
+                "allow_demo только для технической проверки."
+            )
         )
     if not allow_demo and not is_scientific_dataset(dataset):
-        raise SystematicsError("Demo/synthetic DatasetFrame is not allowed in scientific systematics ranking. / Demo/synthetic DatasetFrame запрещён для научного рейтинга систематик")
+        raise SystematicsError(
+            (
+                "Demo/synthetic DatasetFrame is not allowed in scientific systematics ranking. "
+                "/ Demo/synthetic DatasetFrame запрещён для научного рейтинга систематик"
+            )
+        )
 
     experimental = _series_from_frame(dataset)
     library = RIPL4Library()
@@ -461,16 +528,24 @@ def benchmark_systematics(
             "name": best["name"],
             "metrics": best["metrics"],
             "hypotheses": best["hypotheses"],
-        } if best else None,
+        }
+        if best
+        else None,
         "disagreement": disagreement,
         "external_candidates": external[:25],
         "failed_candidates": failures,
         "exfor_diagnostics": {
             "status": exfor_result.get("status"),
             "diagnostics": exfor_result.get("diagnostics"),
-        } if exfor_result else None,
+        }
+        if exfor_result
+        else None,
         "interpretation": (
-            "The ranking compares global systematics on one experimental dataset. It does not prove that the winner is universal; validate neighboring energies, isotopes, and independence from the original fitting sample. / Рейтинг сравнивает систематики на одном наборе и не доказывает универсальность победителя."
+            "The ranking compares global systematics on one experimental dataset. It does "
+            "not prove that the winner is universal; validate neighboring energies, "
+            "isotopes, and independence from the original fitting sample. / Рейтинг "
+            "сравнивает систематики на одном наборе и не доказывает универсальность "
+            "победителя."
         ),
         "runtime_seconds": round(time.perf_counter() - started, 4),
     }
@@ -485,8 +560,15 @@ def _priority_from_report(report: dict[str, Any]) -> dict[str, Any]:
     if not ranking:
         return {
             "score": 100.0,
-            "components": {"model_failure": 100.0, "disagreement": 100.0, "data_sparsity": 100.0, "domain_risk": 100.0},
-            "reasons": ["No compatible systematic was calculated successfully. / Ни одна совместимая систематика не была успешно рассчитана."],
+            "components": {
+                "model_failure": 100.0,
+                "disagreement": 100.0,
+                "data_sparsity": 100.0,
+                "domain_risk": 100.0,
+            },
+            "reasons": [
+                "No compatible systematic was calculated successfully. / Ни одна совместимая систематика не была успешно рассчитана."
+            ],
         }
     best = ranking[0]
     metrics = best["metrics"]
@@ -497,7 +579,9 @@ def _priority_from_report(report: dict[str, Any]) -> dict[str, Any]:
     data_sparsity = max(0.0, min(100.0, 100.0 * (1.0 - min(points, 30) / 30.0)))
     candidate = best.get("metadata") or {}
     edge = float(candidate.get("energy_edge_distance_mev") or 0.0)
-    span = max(float(candidate.get("energy_max_mev") or 0.0) - float(candidate.get("energy_min_mev") or 0.0), 1e-6)
+    span = max(
+        float(candidate.get("energy_max_mev") or 0.0) - float(candidate.get("energy_min_mev") or 0.0), 1e-6
+    )
     domain_risk = 55.0 if candidate.get("globality") == "local" else 25.0
     if edge / span < 0.08:
         domain_risk += 25.0
@@ -507,22 +591,58 @@ def _priority_from_report(report: dict[str, Any]) -> dict[str, Any]:
     score = 0.38 * model_failure + 0.28 * disagreement + 0.22 * data_sparsity + 0.12 * domain_risk
     reasons: list[str] = []
     if model_failure >= 55:
-        reasons.append("Even the best systematic disagrees noticeably with experiment. / Даже лучшая систематика заметно расходится с экспериментом.")
+        reasons.append(
+            "Even the best systematic disagrees noticeably with experiment. / Даже лучшая систематика заметно расходится с экспериментом."
+        )
     if disagreement >= 45:
-        reasons.append("Compatible systematics give substantially different predictions. / Совместимые систематики дают существенно разные прогнозы.")
+        reasons.append(
+            "Compatible systematics give substantially different predictions. / Совместимые систематики дают существенно разные прогнозы."
+        )
     if data_sparsity >= 55:
-        reasons.append("The experimental dataset is sparse or contains few angular points. / Экспериментальный набор редкий или содержит мало угловых точек.")
+        reasons.append(
+            "The experimental dataset is sparse or contains few angular points. / Экспериментальный набор редкий или содержит мало угловых точек."
+        )
     if domain_risk >= 55:
-        reasons.append("The case is near a declared applicability boundary or relies on an adapted potential. / Проверка близка к границе диапазона или опирается на адаптированный потенциал.")
+        reasons.append(
+            (
+                "The case is near a declared applicability boundary or relies on an adapted "
+                "potential. / Проверка близка к границе диапазона или опирается на "
+                "адаптированный потенциал."
+            )
+        )
     pattern = metrics.get("dominant_failure_pattern")
     if pattern == "backward_angles":
-        reasons.append("The main failure is at backward angles; inspect coupled channels and compound-elastic contributions. / Основной отказ наблюдается на задних углах; проверьте связанные каналы и compound-elastic.")
+        reasons.append(
+            (
+                "The main failure is at backward angles; inspect coupled channels and "
+                "compound-elastic contributions. / Основной отказ наблюдается на задних углах; "
+                "проверьте связанные каналы и compound-elastic."
+            )
+        )
     elif pattern == "forward_angles":
-        reasons.append("The main failure is at forward angles; inspect Coulomb interference and geometry. / Основной отказ наблюдается на малых углах; проверьте Coulomb-интерференцию и геометрию.")
+        reasons.append(
+            (
+                "The main failure is at forward angles; inspect Coulomb interference and "
+                "geometry. / Основной отказ наблюдается на малых углах; проверьте "
+                "Coulomb-интерференцию и геометрию."
+            )
+        )
     elif pattern == "broad_range":
-        reasons.append("The failure covers a broad angular range; a new systematic or additional physics may be required. / Отказ охватывает широкий диапазон; возможна потребность в новой систематике или дополнительной физике.")
+        reasons.append(
+            (
+                "The failure covers a broad angular range; a new systematic or additional "
+                "physics may be required. / Отказ охватывает широкий диапазон; возможна "
+                "потребность в новой систематике или дополнительной физике."
+            )
+        )
     if not reasons:
-        reasons.append("No critical failure was detected, but validate neighboring energies and isotopes. / Критических признаков не найдено, но проверьте соседние энергии и изотопы.")
+        reasons.append(
+            (
+                "No critical failure was detected, but validate neighboring energies and "
+                "isotopes. / Критических признаков не найдено, но проверьте соседние энергии и "
+                "изотопы."
+            )
+        )
     return {
         "score": round(float(score), 3),
         "components": {
@@ -533,7 +653,6 @@ def _priority_from_report(report: dict[str, Any]) -> dict[str, Any]:
         },
         "reasons": reasons,
     }
-
 
 
 def _neighborhood_comparisons(cells: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -552,22 +671,34 @@ def _neighborhood_comparisons(cells: list[dict[str, Any]]) -> list[dict[str, Any
             winners[key] = winners.get(key, 0) + 1
         ordered_winners = sorted(winners.items(), key=lambda pair: (-pair[1], pair[0]))
         dominant_id, dominant_count = ordered_winners[0]
-        switches = sum(1 for left, right in zip(items, items[1:]) if left.get("best_library_id") != right.get("best_library_id"))
-        output.append({
-            "projectile": projectile,
-            "target_chain": symbol,
-            "cases": len(items),
-            "dominant_library_id": int(dominant_id) if dominant_id not in {"None", "null"} else None,
-            "dominant_fraction": dominant_count / len(items),
-            "winner_switches": switches,
-            "mean_accuracy": float(np.mean([float(item.get("best_accuracy_score") or 0.0) for item in items])),
-            "mean_priority": float(np.mean([float((item.get("research_priority") or {}).get("score") or 0.0) for item in items])),
-            "interpretation": (
-                "Победитель нестабилен вдоль цепочки; это приоритетная область для сравнения систематик."
-                if switches else
-                "Одна систематика сохраняет лидерство на доступных соседних реакциях; требуется независимая проверка на новых данных."
-            ),
-        })
+        switches = sum(
+            1
+            for left, right in zip(items, items[1:])
+            if left.get("best_library_id") != right.get("best_library_id")
+        )
+        output.append(
+            {
+                "projectile": projectile,
+                "target_chain": symbol,
+                "cases": len(items),
+                "dominant_library_id": int(dominant_id) if dominant_id not in {"None", "null"} else None,
+                "dominant_fraction": dominant_count / len(items),
+                "winner_switches": switches,
+                "mean_accuracy": float(
+                    np.mean([float(item.get("best_accuracy_score") or 0.0) for item in items])
+                ),
+                "mean_priority": float(
+                    np.mean(
+                        [float((item.get("research_priority") or {}).get("score") or 0.0) for item in items]
+                    )
+                ),
+                "interpretation": (
+                    "Победитель нестабилен вдоль цепочки; это приоритетная область для сравнения систематик."
+                    if switches
+                    else "Одна систематика сохраняет лидерство на доступных соседних реакциях; требуется независимая проверка на новых данных."
+                ),
+            }
+        )
     return sorted(output, key=lambda item: (-item["mean_priority"], -item["winner_switches"]))
 
 
@@ -597,8 +728,20 @@ def build_applicability_map(
         if key in seen:
             continue
         seen.add(key)
-        cases.append({"frame": frame, "projectile": str(projectile), "target": str(target), "energy_mev": float(energy)})
-    cases.sort(key=lambda item: (parse_nucleus(item["target"]).z if parse_nucleus(item["target"]) else 999, item["energy_mev"]))
+        cases.append(
+            {
+                "frame": frame,
+                "projectile": str(projectile),
+                "target": str(target),
+                "energy_mev": float(energy),
+            }
+        )
+    cases.sort(
+        key=lambda item: (
+            parse_nucleus(item["target"]).z if parse_nucleus(item["target"]) else 999,
+            item["energy_mev"],
+        )
+    )
 
     reports: list[dict[str, Any]] = []
     failures: list[dict[str, Any]] = []
@@ -607,7 +750,11 @@ def build_applicability_map(
         if cancel_callback and cancel_callback():
             break
         if progress_callback:
-            progress_callback(case_index - 1, len(selected_cases), f"System {case['projectile']} + {case['target']} at {case['energy_mev']} MeV")
+            progress_callback(
+                case_index - 1,
+                len(selected_cases),
+                f"System {case['projectile']} + {case['target']} at {case['energy_mev']} MeV",
+            )
         try:
             report = benchmark_systematics(
                 projectile=case["projectile"],
@@ -669,7 +816,10 @@ def build_applicability_map(
         "top_research_priorities": reports[:10],
         "neighborhood_comparisons": _neighborhood_comparisons(reports),
         "interpretation": (
-            "A high Research Priority Score combines poor model agreement, systematic disagreement, sparse data, and extrapolation risk. It is a planning aid, not an automatic physical diagnosis. / Высокий Research Priority Score — инструмент планирования, а не автоматический физический диагноз."
+            "A high Research Priority Score combines poor model agreement, systematic "
+            "disagreement, sparse data, and extrapolation risk. It is a planning aid, not "
+            "an automatic physical diagnosis. / Высокий Research Priority Score - "
+            "инструмент планирования, а не автоматический физический диагноз."
         ),
     }
     if save:

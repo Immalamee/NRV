@@ -1,0 +1,5202 @@
+{
+  "archive_sha256": "9293b32c8524a7f6368d9782151088368162100d178d3d1c924cb1a856385d39",
+  "files": {
+    "CSV/attempts.csv": "fa2648567187753bd7c9426b1cf644216a2e9d2aaac02952a717a9ae0d4059aa",
+    "CSV/native_inputs.csv": "d98c293b06218c7c23fb1ef94f67dfcac9e0bc7b23cb36f44fc8ceb9d9df9957",
+    "CSV/p_Ca-40.csv": "c75ef0854dd69fe15f51c7f7da1a538c945bb01803a5ba7ccc62cec8c312afa8",
+    "CSV/p_Ca-40_135.0.csv": "cb00bb210a10c0dd0602f198f11a361667093c9fb221be3dc58b5b7b68e83599",
+    "CSV/p_Ca-40_30.0.csv": "b09bbb8e124ed37eaa1ac9d74b57260aa2c519ec029ab33325429005a0ba3d63",
+    "CSV/p_Ca-40_30.3.csv": "a6cd74f01716f58c5ed1555f341a584800fcb5f0a8f252b2aa7918dfcc34973e",
+    "CSV/p_Ca-40_35.0.csv": "2f90cbfbc37c916a251b13b653fe1b191d4fb9235bd0854d650fc9c6b4b9cd50",
+    "CSV/p_Ca-40_35.8.csv": "5375058b4b056d0fba1440e3957b56fdb7f0a448dd5c36770c9ec66c2ae90e87",
+    "CSV/p_Fe-56.csv": "bbd7796b85fc7d1cb0e74197ef1a159865ef6a87c9b2f1aa04760fc163141308",
+    "CSV/p_Fe-56_30.3.csv": "bbd7796b85fc7d1cb0e74197ef1a159865ef6a87c9b2f1aa04760fc163141308",
+    "CSV/p_Ni-58.csv": "86c89ef5d51c3dfaa1a690406ca52ca859aa484e652ddc26c4826cf037263e52",
+    "CSV/p_Ni-58_30.3.csv": "86e7ec96b708a9278967979b629f6767cfa258ae82cf4f711eb07e8c3dd8b93e",
+    "CSV/p_Ni-58_30.4.csv": "3bb30a6fe5d8b88d7e217f572fd0c07e1a39d5d162b23b3cb0147f2fb44bfbef",
+    "CSV/p_Ni-58_35.2.csv": "e0ee2c06d440d1e6360250a03888aaba87c09b1e3b6fc82ca5f5981c6e0a187a",
+    "CSV/summary.csv": "aab1db06d1f6a96335a1d75826dcc1b53f260c2730c3bc02d1615db4d0fa0ec1",
+    "CSV/zero_sigma_audit.csv": "afd75401d4663d4dfd18d45e3acbf949e6f1c494f3e1893fc2c3dda4ae173422",
+    "Ca-40_135.0.data": "5cf06120c59118f6ecd97c1fab87e2321c543b03f030d978d12039597335a3c4",
+    "Ca-40_30.0.data": "e21d6b7b50fbd59be13c36f4434250df0fcaf6e9448c1042e0455473eef67c82",
+    "Ca-40_30.3.data": "34eaeca2829e7a106b726588d0b8d21e2bc2f7a11ca6be9d65d8e3fb227cd900",
+    "Ca-40_35.0.data": "2c8e9d15f71b441df50e9cbb579adfc81be09a3c532a68f0b3aeeb514f175d49",
+    "Ca-40_35.8.data": "81d6a4d43e95661e0c643c3b6dcf07d1727e94c5df7ad6ea678256f751ae9c88",
+    "Fe-56_30.3.data": "5058a3867f051932792c654c918ceb77293b87d198bcec1bc94618ac1c47dceb",
+    "Ni-58_30.3.data": "4aa3d3a01f1113747d01f7aba3d259247ea8f1687fdb6fa729950b9e7234d4ea",
+    "Ni-58_30.4.data": "4da7d32552468a33bc21545136b5d0a7bd76882812b59604869b0f3a55c6097e",
+    "Ni-58_35.2.data": "8eb068543e7dfc980d1ad6d2bb8068ea2b17d8832193318351bcfd22a1cc30c8",
+    "raw/0d10770f1c2c3f7fbf4f0de664f2508350f65da3.txt": "1b07b03681009d1600497f351294d8b51e09fac927b41e32d2af8372f4b558f5",
+    "raw/1260c3f7d38cdf3cb3cfa95198d4e276a88ce19d.txt": "cc7076f90578868e5fe39efa1777d095dad54048d83d1f9b06392a48a7a79b01",
+    "raw/28d9f17a8ade43dae89b513ee1c4645e822cc78e.txt": "1c11cbdc6e56e2cf888e9fbdd82a0a79f3fcee5a2f306159cb6778c0ac661464",
+    "raw/4016eec2caf79fa21fb56c0cbe1529d8b599641c.txt": "7709d63e76a203c0186e6ef0d184d9b69f0ee8eeab55ee505425e5f9a073163b",
+    "raw/76e491a083558cba524655112ee1fe52ab5b5ae0.txt": "ec7221e3ef6b8b0182f1315e65dc077137e042dcd1153656e72e173229bbdb94",
+    "raw/87ce5cfd40ccfb6ba42f8fedeed94d99c962b8fa.txt": "9eb5a634e020ca5cb3a1d5e5d115b1199e77c0a920f2ebd902abf80c7cf09c6e",
+    "raw/d65322c6102272c9eb1bba526a74931554ff143d.txt": "8d619584e027eadef6d6a6a171b9419744b7ac7a90a3f6b21f6e9b95eaab63e8",
+    "raw/e5ca2d1765cd5f6fe12cda897bb0a2947f4590e9.txt": "9d1f4b76ef03747a7762c248d4d003aee2d7928171b35d82ae3b503a85d2360d",
+    "raw/e838300fc18aa3b8e9af0c98088f383740a99a01.txt": "09e6e2217b619aca221d2ad13edc5ad1d642acd8a063815ddb1735ceb28608ec"
+  },
+  "scenarios": [
+    "fixed_start_same_kernel",
+    "auto_same_candidates"
+  ],
+  "series": [
+    {
+      "angle_range": [
+        10.24,
+        170.24
+      ],
+      "binary": "d64f8d839fcf0c61238a1ee075b25c10859e11112cb2b83fc57a2ed77e9f05f7",
+      "candidates": [
+        "builtin:koning-delaroche-2003-p",
+        "builtin:varner-ch89-1991-p",
+        "ripl:4418",
+        "ripl:4101"
+      ],
+      "frame": "cm",
+      "id": "DS-9bcb3cf5f9bd0f",
+      "key": [
+        "exfor_api",
+        "C0624-002-0",
+        30.0,
+        "lab",
+        "differential_cross_section"
+      ],
+      "native_start": {
+        "energy_cm_mev": "29.268",
+        "energy_lab_MeV": "30.0",
+        "energy_lab_mev": "30.0",
+        "exfor_id": "C0624-002-0",
+        "fitda": "[0, 0, 0, 0, 0, 0, 0, 0]",
+        "geometry_alpha": "3.4199518933533937",
+        "impot": "[2, 1, -2.946652563376145, 1.1853603208928505, 0.671852, 2, -6.41716350686323, 1.2881937624903488, 0.53952, 4.054, 4.406, 1, 5.19299126591258, -0.16433958312131114, 0.9962160523376276, 0.59, 3.407]",
+        "integration": "[12.0, 0.05, 0, 20, 100, 2.0, 177.0, 1.0, 18, 0]",
+        "nuc": "[1, 1, 1.25, 1, 20, 40, 1.22, 1, 30.0, 29.268, 1.25, 4.172, 0, 0]",
+        "pot": "[1.285366946055579, 1, 1, -46.53970750383882, 1.1853603208928505, 0.671852, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 4.396, 4.054, 1.0, 1.0]",
+        "reaction": "p + Ca-40",
+        "stage": "initial"
+      },
+      "normalization": 1,
+      "omp": "builtin:koning-delaroche-2003-p",
+      "points": [
+        {
+          "angle_deg": 10.24,
+          "chi2_final": 11.51696703285913,
+          "chi2_initial": 5.436217463935675,
+          "point_id": "C0624-002-0:30:1",
+          "reported_sigma": 321.11,
+          "sigma": 321.11,
+          "value": 7832.0
+        },
+        {
+          "angle_deg": 12.8,
+          "chi2_final": 3.7114044428041724,
+          "chi2_initial": 3.3969235792178027,
+          "point_id": "C0624-002-0:30:2",
+          "reported_sigma": 158.14000000000001,
+          "sigma": 158.14000000000001,
+          "value": 4054.9999999999995
+        },
+        {
+          "angle_deg": 15.36,
+          "chi2_final": 0.833204285987052,
+          "chi2_initial": 2.3602344584396757,
+          "point_id": "C0624-002-0:30:3",
+          "reported_sigma": 91.692,
+          "sigma": 91.692,
+          "value": 2547.0
+        },
+        {
+          "angle_deg": 17.92,
+          "chi2_final": 0.0004933965026467935,
+          "chi2_initial": 0.36121784816571384,
+          "point_id": "C0624-002-0:30:4",
+          "reported_sigma": 69.70299999999999,
+          "sigma": 69.703,
+          "value": 1621.0
+        },
+        {
+          "angle_deg": 20.47,
+          "chi2_final": 0.61700755859646,
+          "chi2_initial": 0.9095295650700257,
+          "point_id": "C0624-002-0:30:5",
+          "reported_sigma": 36.19,
+          "sigma": 36.19,
+          "value": 1034.0
+        },
+        {
+          "angle_deg": 23.03,
+          "chi2_final": 1.6070339077843452,
+          "chi2_initial": 0.22199360572118973,
+          "point_id": "C0624-002-0:30:6",
+          "reported_sigma": 22.979,
+          "sigma": 22.979,
+          "value": 589.1999999999999
+        },
+        {
+          "angle_deg": 25.59,
+          "chi2_final": 6.298891091715236,
+          "chi2_initial": 0.034353812156501275,
+          "point_id": "C0624-002-0:30:7",
+          "reported_sigma": 10.796,
+          "sigma": 10.796,
+          "value": 299.9
+        },
+        {
+          "angle_deg": 28.14,
+          "chi2_final": 21.445821814719864,
+          "chi2_initial": 1.390945760101523,
+          "point_id": "C0624-002-0:30:8",
+          "reported_sigma": 5.291999999999999,
+          "sigma": 5.292,
+          "value": 132.3
+        },
+        {
+          "angle_deg": 30.69,
+          "chi2_final": 41.04874488264653,
+          "chi2_initial": 16.671630511721524,
+          "point_id": "C0624-002-0:30:9",
+          "reported_sigma": 1.6398000000000001,
+          "sigma": 1.6398000000000001,
+          "value": 46.85
+        },
+        {
+          "angle_deg": 33.25,
+          "chi2_final": 23.926082167838885,
+          "chi2_initial": 212.65463101362332,
+          "point_id": "C0624-002-0:30:10",
+          "reported_sigma": 1.2049999999999998,
+          "sigma": 1.2049999999999998,
+          "value": 29.39
+        },
+        {
+          "angle_deg": 35.8,
+          "chi2_final": 3.393695628686649,
+          "chi2_initial": 230.34844743293104,
+          "point_id": "C0624-002-0:30:11",
+          "reported_sigma": 1.7675,
+          "sigma": 1.7675,
+          "value": 45.32
+        },
+        {
+          "angle_deg": 38.34,
+          "chi2_final": 0.01570730427707882,
+          "chi2_initial": 115.66625736808544,
+          "point_id": "C0624-002-0:30:12",
+          "reported_sigma": 2.7260999999999997,
+          "sigma": 2.7260999999999997,
+          "value": 69.9
+        },
+        {
+          "angle_deg": 40.89,
+          "chi2_final": 0.6615793732871714,
+          "chi2_initial": 92.59313590799353,
+          "point_id": "C0624-002-0:30:13",
+          "reported_sigma": 3.4125,
+          "sigma": 3.4125,
+          "value": 97.5
+        },
+        {
+          "angle_deg": 43.44,
+          "chi2_final": 1.7244261321895158,
+          "chi2_initial": 53.40680996923879,
+          "point_id": "C0624-002-0:30:14",
+          "reported_sigma": 4.3282,
+          "sigma": 4.3282,
+          "value": 113.9
+        },
+        {
+          "angle_deg": 45.98,
+          "chi2_final": 3.633115861011206,
+          "chi2_initial": 42.24353822654237,
+          "point_id": "C0624-002-0:30:15",
+          "reported_sigma": 4.2444,
+          "sigma": 4.2444,
+          "value": 117.9
+        },
+        {
+          "angle_deg": 48.52,
+          "chi2_final": 14.442178958500229,
+          "chi2_initial": 52.21980794126128,
+          "point_id": "C0624-002-0:30:16",
+          "reported_sigma": 3.6736,
+          "sigma": 3.6736,
+          "value": 114.8
+        },
+        {
+          "angle_deg": 51.06,
+          "chi2_final": 17.055928171093214,
+          "chi2_initial": 46.464632012868634,
+          "point_id": "C0624-002-0:30:17",
+          "reported_sigma": 2.4903,
+          "sigma": 2.4903,
+          "value": 95.78
+        },
+        {
+          "angle_deg": 53.6,
+          "chi2_final": 16.199331572161107,
+          "chi2_initial": 26.245287625002263,
+          "point_id": "C0624-002-0:30:18",
+          "reported_sigma": 2.4739,
+          "sigma": 2.4739,
+          "value": 77.31
+        },
+        {
+          "angle_deg": 56.14,
+          "chi2_final": 37.352984098812755,
+          "chi2_initial": 42.58423124195935,
+          "point_id": "C0624-002-0:30:19",
+          "reported_sigma": 1.8288,
+          "sigma": 1.8288,
+          "value": 60.96
+        },
+        {
+          "angle_deg": 58.67,
+          "chi2_final": 23.919762918457565,
+          "chi2_initial": 27.588504328261948,
+          "point_id": "C0624-002-0:30:20",
+          "reported_sigma": 1.6367000000000003,
+          "sigma": 1.6367,
+          "value": 43.07
+        },
+        {
+          "angle_deg": 61.2,
+          "chi2_final": 33.8556186364416,
+          "chi2_initial": 59.486548295589785,
+          "point_id": "C0624-002-0:30:21",
+          "reported_sigma": 0.8407100000000001,
+          "sigma": 0.8407100000000001,
+          "value": 28.99
+        },
+        {
+          "angle_deg": 63.73,
+          "chi2_final": 22.055547957772358,
+          "chi2_initial": 85.59371251172823,
+          "point_id": "C0624-002-0:30:22",
+          "reported_sigma": 0.68986,
+          "sigma": 0.68986,
+          "value": 20.29
+        },
+        {
+          "angle_deg": 66.26,
+          "chi2_final": 5.8827065668173555,
+          "chi2_initial": 212.14782437709587,
+          "point_id": "C0624-002-0:30:23",
+          "reported_sigma": 0.38448,
+          "sigma": 0.38448,
+          "value": 14.239999999999998
+        },
+        {
+          "angle_deg": 68.78,
+          "chi2_final": 13.440420730985464,
+          "chi2_initial": 132.18000443312067,
+          "point_id": "C0624-002-0:30:24",
+          "reported_sigma": 0.38088,
+          "sigma": 0.38088,
+          "value": 10.58
+        },
+        {
+          "angle_deg": 71.3,
+          "chi2_final": 40.06041611292739,
+          "chi2_initial": 347.4753558418251,
+          "point_id": "C0624-002-0:30:25",
+          "reported_sigma": 0.25128,
+          "sigma": 0.25128,
+          "value": 10.47
+        },
+        {
+          "angle_deg": 73.82,
+          "chi2_final": 22.50501544567836,
+          "chi2_initial": 240.67762752274479,
+          "point_id": "C0624-002-0:30:26",
+          "reported_sigma": 0.30402,
+          "sigma": 0.30402,
+          "value": 11.26
+        },
+        {
+          "angle_deg": 76.34,
+          "chi2_final": 25.60924276927184,
+          "chi2_initial": 188.66108629996023,
+          "point_id": "C0624-002-0:30:27",
+          "reported_sigma": 0.2945,
+          "sigma": 0.2945,
+          "value": 11.780000000000001
+        },
+        {
+          "angle_deg": 78.85,
+          "chi2_final": 22.862833705659476,
+          "chi2_initial": 91.82690902243002,
+          "point_id": "C0624-002-0:30:28",
+          "reported_sigma": 0.32049,
+          "sigma": 0.32049,
+          "value": 11.870000000000001
+        },
+        {
+          "angle_deg": 81.37,
+          "chi2_final": 20.17806757762006,
+          "chi2_initial": 53.228607477566506,
+          "point_id": "C0624-002-0:30:29",
+          "reported_sigma": 0.30134,
+          "sigma": 0.30134,
+          "value": 11.59
+        },
+        {
+          "angle_deg": 86.38,
+          "chi2_final": 0.056320784562858356,
+          "chi2_initial": 27.282417917590127,
+          "point_id": "C0624-002-0:30:30",
+          "reported_sigma": 0.35112000000000004,
+          "sigma": 0.35112,
+          "value": 10.64
+        },
+        {
+          "angle_deg": 91.39,
+          "chi2_final": 0.08934503168791107,
+          "chi2_initial": 9.860403393564201,
+          "point_id": "C0624-002-0:30:31",
+          "reported_sigma": 0.28876,
+          "sigma": 0.28876,
+          "value": 7.404
+        },
+        {
+          "angle_deg": 96.38,
+          "chi2_final": 17.47919480840628,
+          "chi2_initial": 0.6514140394505897,
+          "point_id": "C0624-002-0:30:32",
+          "reported_sigma": 0.19658,
+          "sigma": 0.19658,
+          "value": 3.709
+        },
+        {
+          "angle_deg": 101.36,
+          "chi2_final": 8.699342283769733,
+          "chi2_initial": 48.241592651383264,
+          "point_id": "C0624-002-0:30:33",
+          "reported_sigma": 0.084315,
+          "sigma": 0.084315,
+          "value": 2.555
+        },
+        {
+          "angle_deg": 106.34,
+          "chi2_final": 5.430453161516809,
+          "chi2_initial": 158.85329179261026,
+          "point_id": "C0624-002-0:30:34",
+          "reported_sigma": 0.06589199999999999,
+          "sigma": 0.06589199999999999,
+          "value": 1.938
+        },
+        {
+          "angle_deg": 111.3,
+          "chi2_final": 2.931321292806464,
+          "chi2_initial": 304.8312458006069,
+          "point_id": "C0624-002-0:30:35",
+          "reported_sigma": 0.051948,
+          "sigma": 0.051948,
+          "value": 1.924
+        },
+        {
+          "angle_deg": 116.26,
+          "chi2_final": 4.627352600618791,
+          "chi2_initial": 123.71756811138563,
+          "point_id": "C0624-002-0:30:36",
+          "reported_sigma": 0.067558,
+          "sigma": 0.067558,
+          "value": 1.987
+        },
+        {
+          "angle_deg": 121.2,
+          "chi2_final": 51.90503710808603,
+          "chi2_initial": 69.19604621000414,
+          "point_id": "C0624-002-0:30:37",
+          "reported_sigma": 0.046644000000000005,
+          "sigma": 0.046644000000000005,
+          "value": 1.794
+        },
+        {
+          "angle_deg": 126.14,
+          "chi2_final": 181.08492978643883,
+          "chi2_initial": 2.5731102857656514,
+          "point_id": "C0624-002-0:30:38",
+          "reported_sigma": 0.040858,
+          "sigma": 0.040858,
+          "value": 1.3179999999999998
+        },
+        {
+          "angle_deg": 131.06,
+          "chi2_final": 634.8258763124483,
+          "chi2_initial": 279.0217904292154,
+          "point_id": "C0624-002-0:30:39",
+          "reported_sigma": 0.02379,
+          "sigma": 0.023790000000000002,
+          "value": 0.7929999999999999
+        },
+        {
+          "angle_deg": 135.98,
+          "chi2_final": 157.64724171065077,
+          "chi2_initial": 189.9029545339336,
+          "point_id": "C0624-002-0:30:40",
+          "reported_sigma": 0.03168,
+          "sigma": 0.03168,
+          "value": 0.48000000000000004
+        },
+        {
+          "angle_deg": 140.89,
+          "chi2_final": 7.485447248830821,
+          "chi2_initial": 77.61827308723596,
+          "point_id": "C0624-002-0:30:41",
+          "reported_sigma": 0.01916,
+          "sigma": 0.01916,
+          "value": 0.479
+        },
+        {
+          "angle_deg": 145.79,
+          "chi2_final": 71.81412260725222,
+          "chi2_initial": 94.82624167494922,
+          "point_id": "C0624-002-0:30:42",
+          "reported_sigma": 0.030053000000000007,
+          "sigma": 0.030053,
+          "value": 0.733
+        },
+        {
+          "angle_deg": 150.69,
+          "chi2_final": 123.23785088720183,
+          "chi2_initial": 494.8344226509696,
+          "point_id": "C0624-002-0:30:43",
+          "reported_sigma": 0.033139,
+          "sigma": 0.033139,
+          "value": 1.0690000000000002
+        },
+        {
+          "angle_deg": 155.59,
+          "chi2_final": 32.49051583915147,
+          "chi2_initial": 462.68876822078795,
+          "point_id": "C0624-002-0:30:44",
+          "reported_sigma": 0.04464199999999999,
+          "sigma": 0.044641999999999994,
+          "value": 1.313
+        },
+        {
+          "angle_deg": 160.47,
+          "chi2_final": 0.5527115665555592,
+          "chi2_initial": 508.1803943417709,
+          "point_id": "C0624-002-0:30:45",
+          "reported_sigma": 0.039144000000000005,
+          "sigma": 0.039144000000000005,
+          "value": 1.398
+        },
+        {
+          "angle_deg": 165.36,
+          "chi2_final": 13.479394219388933,
+          "chi2_initial": 179.49258804476074,
+          "point_id": "C0624-002-0:30:46",
+          "reported_sigma": 0.042191000000000006,
+          "sigma": 0.042191000000000006,
+          "value": 1.361
+        },
+        {
+          "angle_deg": 170.24,
+          "chi2_final": 66.2937196454898,
+          "chi2_initial": 2.5645842795413567,
+          "point_id": "C0624-002-0:30:47",
+          "reported_sigma": 0.03894,
+          "sigma": 0.03894,
+          "value": 1.1800000000000002
+        }
+      ],
+      "raw": "raw/1260c3f7d38cdf3cb3cfa95198d4e276a88ce19d.txt",
+      "raw_sha256": "cc7076f90578868e5fe39efa1777d095dad54048d83d1f9b06392a48a7a79b01",
+      "reaction": "p + Ca-40",
+      "reference_chi2_N": 38.63796610633975,
+      "sigma_source": "EXFOR",
+      "split": "test",
+      "start": {
+        "a": "0.671852",
+        "coulomb_r0": "0.9945567795493597",
+        "imag_a": "0.671852",
+        "imag_r0": "0.9171763339414621",
+        "imaginary_form": "superposition",
+        "potential_mode": "woods_saxon",
+        "projectile_spin": "0.5",
+        "r0": "0.9171763339414621",
+        "real_form": "volume",
+        "spin_orbit_mode": "j_split",
+        "spin_orbit_real_a": "0.59",
+        "spin_orbit_real_r0": "0.7708253520823349",
+        "spin_orbit_v0": "5.19299126591258",
+        "spin_orbit_w0": "-0.16433958312131114",
+        "surface_imag_a": "0.53952",
+        "surface_imag_r0": "0.9967440377936839",
+        "surface_v0": "0.0",
+        "surface_w0": "6.41716350686323",
+        "v0": "46.53970750383882",
+        "w0": "2.946652563376145"
+      },
+      "unit": "mb/sr"
+    },
+    {
+      "angle_range": [
+        4.0,
+        162.0
+      ],
+      "binary": "d64f8d839fcf0c61238a1ee075b25c10859e11112cb2b83fc57a2ed77e9f05f7",
+      "candidates": [
+        "builtin:koning-delaroche-2003-p",
+        "builtin:varner-ch89-1991-p",
+        "ripl:4418",
+        "ripl:4101"
+      ],
+      "frame": "cm",
+      "id": "DS-6112f22fb16888",
+      "key": [
+        "exfor_api",
+        "O0142-004-0",
+        30.3,
+        "lab",
+        "differential_cross_section"
+      ],
+      "native_start": {
+        "energy_cm_mev": "29.561",
+        "energy_lab_MeV": "30.3",
+        "energy_lab_mev": "30.3",
+        "exfor_id": "O0142-004-0",
+        "fitda": "[0, 0, 0, 0, 0, 0, 0, 0]",
+        "geometry_alpha": "3.4199518933533937",
+        "impot": "[2, 1, -2.9842443429149106, 1.1853603208928505, 0.671852, 2, -6.383776032019181, 1.2881937624903488, 0.53952, 4.054, 4.406, 1, 5.186763413852064, -0.16681387325063673, 0.9962160523376276, 0.59, 3.407]",
+        "integration": "[12.0, 0.05, 0, 20, 100, 1.0, 169.0, 1.0, 18, 0]",
+        "nuc": "[1, 1, 1.25, 1, 20, 40, 1.22, 1, 30.3, 29.561, 1.25, 4.172, 0, 0]",
+        "pot": "[1.285366946055579, 1, 1, -46.43146631827047, 1.1853603208928505, 0.671852, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 4.396, 4.054, 1.0, 1.0]",
+        "reaction": "p + Ca-40",
+        "stage": "initial"
+      },
+      "normalization": 1,
+      "omp": "builtin:koning-delaroche-2003-p",
+      "points": [
+        {
+          "angle_deg": 4.0,
+          "chi2_final": 0.0735381067052791,
+          "chi2_initial": 0.0735381067052791,
+          "point_id": "O0142-004-0:30.3:1",
+          "reported_sigma": 26800.0,
+          "sigma": 26800.0,
+          "value": 335000.0
+        },
+        {
+          "angle_deg": 6.0,
+          "chi2_final": 0.5457636139531542,
+          "chi2_initial": 0.5457636139531542,
+          "point_id": "O0142-004-0:30.3:2",
+          "reported_sigma": 4904.0,
+          "sigma": 4904.0,
+          "value": 61300.0
+        },
+        {
+          "angle_deg": 8.0,
+          "chi2_final": 0.29999723429318276,
+          "chi2_initial": 0.29999723429318276,
+          "point_id": "O0142-004-0:30.3:3",
+          "reported_sigma": 1098.7,
+          "sigma": 1098.7,
+          "value": 17440.0
+        },
+        {
+          "angle_deg": 10.0,
+          "chi2_final": 0.5944578219371914,
+          "chi2_initial": 0.5944578219371914,
+          "point_id": "O0142-004-0:30.3:4",
+          "reported_sigma": 275.0,
+          "sigma": 275.0,
+          "value": 7639.0
+        },
+        {
+          "angle_deg": 12.0,
+          "chi2_final": 0.9261526740463839,
+          "chi2_initial": 0.9261526740463839,
+          "point_id": "O0142-004-0:30.3:5",
+          "reported_sigma": 116.71,
+          "sigma": 116.71,
+          "value": 4489.0
+        },
+        {
+          "angle_deg": 14.0,
+          "chi2_final": 1.0238845630511864,
+          "chi2_initial": 1.0238845630511864,
+          "point_id": "O0142-004-0:30.3:6",
+          "reported_sigma": 73.70400000000001,
+          "sigma": 73.70400000000001,
+          "value": 3071.0
+        },
+        {
+          "angle_deg": 16.0,
+          "chi2_final": 1.03545305231818,
+          "chi2_initial": 1.03545305231818,
+          "point_id": "O0142-004-0:30.3:7",
+          "reported_sigma": 50.876,
+          "sigma": 50.876,
+          "value": 2212.0
+        },
+        {
+          "angle_deg": 18.0,
+          "chi2_final": 0.4350407959862978,
+          "chi2_initial": 0.4350407959862978,
+          "point_id": "O0142-004-0:30.3:8",
+          "reported_sigma": 36.339999999999996,
+          "sigma": 36.339999999999996,
+          "value": 1580.0
+        },
+        {
+          "angle_deg": 20.0,
+          "chi2_final": 0.24769267500797598,
+          "chi2_initial": 0.24769267500797598,
+          "point_id": "O0142-004-0:30.3:9",
+          "reported_sigma": 16.215,
+          "sigma": 16.215,
+          "value": 1081.0
+        },
+        {
+          "angle_deg": 22.0,
+          "chi2_final": 0.8813048136743721,
+          "chi2_initial": 0.8813048136743721,
+          "point_id": "O0142-004-0:30.3:10",
+          "reported_sigma": 12.163999999999998,
+          "sigma": 12.164,
+          "value": 715.5
+        },
+        {
+          "angle_deg": 24.0,
+          "chi2_final": 2.4407573453953946,
+          "chi2_initial": 2.4407573453953946,
+          "point_id": "O0142-004-0:30.3:11",
+          "reported_sigma": 7.5241999999999996,
+          "sigma": 7.5241999999999996,
+          "value": 442.59999999999997
+        },
+        {
+          "angle_deg": 26.0,
+          "chi2_final": 8.1752686517231,
+          "chi2_initial": 8.1752686517231,
+          "point_id": "O0142-004-0:30.3:12",
+          "reported_sigma": 4.912,
+          "sigma": 4.912,
+          "value": 245.60000000000002
+        },
+        {
+          "angle_deg": 28.0,
+          "chi2_final": 9.64853528557393,
+          "chi2_initial": 9.64853528557393,
+          "point_id": "O0142-004-0:30.3:13",
+          "reported_sigma": 2.6928,
+          "sigma": 2.6928,
+          "value": 122.39999999999999
+        },
+        {
+          "angle_deg": 30.0,
+          "chi2_final": 32.503778203792365,
+          "chi2_initial": 32.503778203792365,
+          "point_id": "O0142-004-0:30.3:14",
+          "reported_sigma": 1.1171,
+          "sigma": 1.1171,
+          "value": 48.57
+        },
+        {
+          "angle_deg": 32.0,
+          "chi2_final": 16.497167699761075,
+          "chi2_initial": 16.497167699761075,
+          "point_id": "O0142-004-0:30.3:15",
+          "reported_sigma": 0.5357500000000001,
+          "sigma": 0.53575,
+          "value": 21.43
+        },
+        {
+          "angle_deg": 34.0,
+          "chi2_final": 283.6915705867261,
+          "chi2_initial": 283.6915705867261,
+          "point_id": "O0142-004-0:30.3:16",
+          "reported_sigma": 0.5319600000000001,
+          "sigma": 0.5319600000000001,
+          "value": 20.459999999999997
+        },
+        {
+          "angle_deg": 36.0,
+          "chi2_final": 351.6642819960011,
+          "chi2_initial": 351.6642819960011,
+          "point_id": "O0142-004-0:30.3:17",
+          "reported_sigma": 0.78298,
+          "sigma": 0.78298,
+          "value": 35.589999999999996
+        },
+        {
+          "angle_deg": 38.0,
+          "chi2_final": 290.5461220672963,
+          "chi2_initial": 290.5461220672963,
+          "point_id": "O0142-004-0:30.3:18",
+          "reported_sigma": 1.0858,
+          "sigma": 1.0858,
+          "value": 57.15
+        },
+        {
+          "angle_deg": 40.0,
+          "chi2_final": 407.1675298420881,
+          "chi2_initial": 407.1675298420881,
+          "point_id": "O0142-004-0:30.3:19",
+          "reported_sigma": 1.0228,
+          "sigma": 1.0228,
+          "value": 78.68
+        },
+        {
+          "angle_deg": 42.0,
+          "chi2_final": 234.81296080453444,
+          "chi2_initial": 234.81296080453444,
+          "point_id": "O0142-004-0:30.3:20",
+          "reported_sigma": 1.4529000000000003,
+          "sigma": 1.4529,
+          "value": 96.86
+        },
+        {
+          "angle_deg": 44.0,
+          "chi2_final": 199.5613261461937,
+          "chi2_initial": 199.5613261461937,
+          "point_id": "O0142-004-0:30.3:21",
+          "reported_sigma": 1.632,
+          "sigma": 1.632,
+          "value": 108.8
+        },
+        {
+          "angle_deg": 46.0,
+          "chi2_final": 109.22589469195952,
+          "chi2_initial": 109.22589469195952,
+          "point_id": "O0142-004-0:30.3:22",
+          "reported_sigma": 1.8717,
+          "sigma": 1.8717,
+          "value": 110.10000000000001
+        },
+        {
+          "angle_deg": 48.0,
+          "chi2_final": 107.84354181211577,
+          "chi2_initial": 107.84354181211577,
+          "point_id": "O0142-004-0:30.3:23",
+          "reported_sigma": 1.5855000000000001,
+          "sigma": 1.5855000000000001,
+          "value": 105.7
+        },
+        {
+          "angle_deg": 50.0,
+          "chi2_final": 127.78501925361668,
+          "chi2_initial": 127.78501925361668,
+          "point_id": "O0142-004-0:30.3:24",
+          "reported_sigma": 1.2631999999999999,
+          "sigma": 1.2631999999999999,
+          "value": 97.17
+        },
+        {
+          "angle_deg": 52.0,
+          "chi2_final": 63.73255756434154,
+          "chi2_initial": 63.73255756434154,
+          "point_id": "O0142-004-0:30.3:25",
+          "reported_sigma": 1.3387,
+          "sigma": 1.3387,
+          "value": 83.66999999999999
+        },
+        {
+          "angle_deg": 54.0,
+          "chi2_final": 54.85980812352402,
+          "chi2_initial": 54.85980812352402,
+          "point_id": "O0142-004-0:30.3:26",
+          "reported_sigma": 1.1883,
+          "sigma": 1.1883,
+          "value": 69.9
+        },
+        {
+          "angle_deg": 56.0,
+          "chi2_final": 58.14433962974674,
+          "chi2_initial": 58.14433962974674,
+          "point_id": "O0142-004-0:30.3:27",
+          "reported_sigma": 1.0161,
+          "sigma": 1.0161,
+          "value": 56.45
+        },
+        {
+          "angle_deg": 58.0,
+          "chi2_final": 47.667906200623314,
+          "chi2_initial": 47.667906200623314,
+          "point_id": "O0142-004-0:30.3:28",
+          "reported_sigma": 0.8582000000000001,
+          "sigma": 0.8582000000000001,
+          "value": 42.91
+        },
+        {
+          "angle_deg": 60.0,
+          "chi2_final": 93.13151076013393,
+          "chi2_initial": 93.13151076013393,
+          "point_id": "O0142-004-0:30.3:29",
+          "reported_sigma": 0.664,
+          "sigma": 0.664,
+          "value": 33.2
+        },
+        {
+          "angle_deg": 62.0,
+          "chi2_final": 41.838054108919664,
+          "chi2_initial": 41.838054108919664,
+          "point_id": "O0142-004-0:30.3:30",
+          "reported_sigma": 0.555,
+          "sigma": 0.555,
+          "value": 22.2
+        },
+        {
+          "angle_deg": 64.0,
+          "chi2_final": 62.06033760187737,
+          "chi2_initial": 62.06033760187737,
+          "point_id": "O0142-004-0:30.3:31",
+          "reported_sigma": 0.495,
+          "sigma": 0.495,
+          "value": 16.5
+        },
+        {
+          "angle_deg": 66.0,
+          "chi2_final": 115.82609182584707,
+          "chi2_initial": 115.82609182584707,
+          "point_id": "O0142-004-0:30.3:32",
+          "reported_sigma": 0.40299999999999997,
+          "sigma": 0.40299999999999997,
+          "value": 13.0
+        },
+        {
+          "angle_deg": 68.0,
+          "chi2_final": 113.00647730721238,
+          "chi2_initial": 113.00647730721238,
+          "point_id": "O0142-004-0:30.3:33",
+          "reported_sigma": 0.36295,
+          "sigma": 0.36295,
+          "value": 10.370000000000001
+        },
+        {
+          "angle_deg": 70.0,
+          "chi2_final": 232.16834530705117,
+          "chi2_initial": 232.16834530705117,
+          "point_id": "O0142-004-0:30.3:34",
+          "reported_sigma": 0.26395,
+          "sigma": 0.26395,
+          "value": 9.776
+        },
+        {
+          "angle_deg": 72.0,
+          "chi2_final": 121.97942826914156,
+          "chi2_initial": 121.97942826914156,
+          "point_id": "O0142-004-0:30.3:35",
+          "reported_sigma": 0.34001999999999993,
+          "sigma": 0.34002,
+          "value": 9.715
+        },
+        {
+          "angle_deg": 74.0,
+          "chi2_final": 88.33854645836529,
+          "chi2_initial": 88.33854645836529,
+          "point_id": "O0142-004-0:30.3:36",
+          "reported_sigma": 0.3654,
+          "sigma": 0.3654,
+          "value": 10.149999999999999
+        },
+        {
+          "angle_deg": 76.0,
+          "chi2_final": 88.53263274439011,
+          "chi2_initial": 88.53263274439011,
+          "point_id": "O0142-004-0:30.3:37",
+          "reported_sigma": 0.36695999999999995,
+          "sigma": 0.36696,
+          "value": 11.12
+        },
+        {
+          "angle_deg": 78.0,
+          "chi2_final": 57.59554830476215,
+          "chi2_initial": 57.59554830476215,
+          "point_id": "O0142-004-0:30.3:38",
+          "reported_sigma": 0.39134,
+          "sigma": 0.39134,
+          "value": 11.51
+        },
+        {
+          "angle_deg": 80.0,
+          "chi2_final": 57.978332660862954,
+          "chi2_initial": 57.978332660862954,
+          "point_id": "O0142-004-0:30.3:39",
+          "reported_sigma": 0.2825,
+          "sigma": 0.2825,
+          "value": 11.299999999999999
+        },
+        {
+          "angle_deg": 82.0,
+          "chi2_final": 24.911639037778553,
+          "chi2_initial": 24.911639037778553,
+          "point_id": "O0142-004-0:30.3:40",
+          "reported_sigma": 0.35775999999999997,
+          "sigma": 0.35775999999999997,
+          "value": 11.180000000000001
+        },
+        {
+          "angle_deg": 84.0,
+          "chi2_final": 10.484476467663345,
+          "chi2_initial": 10.484476467663345,
+          "point_id": "O0142-004-0:30.3:41",
+          "reported_sigma": 0.38887,
+          "sigma": 0.38887,
+          "value": 10.51
+        },
+        {
+          "angle_deg": 86.0,
+          "chi2_final": 6.501465746463438,
+          "chi2_initial": 6.501465746463438,
+          "point_id": "O0142-004-0:30.3:42",
+          "reported_sigma": 0.35749000000000003,
+          "sigma": 0.35749000000000003,
+          "value": 9.662
+        },
+        {
+          "angle_deg": 88.0,
+          "chi2_final": 6.5721716306315345,
+          "chi2_initial": 6.5721716306315345,
+          "point_id": "O0142-004-0:30.3:43",
+          "reported_sigma": 0.33531,
+          "sigma": 0.33531,
+          "value": 8.824
+        },
+        {
+          "angle_deg": 90.0,
+          "chi2_final": 12.899835430216044,
+          "chi2_initial": 12.899835430216044,
+          "point_id": "O0142-004-0:30.3:44",
+          "reported_sigma": 0.19185,
+          "sigma": 0.19185,
+          "value": 7.674
+        },
+        {
+          "angle_deg": 92.0,
+          "chi2_final": 41.83355609798301,
+          "chi2_initial": 41.83355609798301,
+          "point_id": "O0142-004-0:30.3:45",
+          "reported_sigma": 0.17625,
+          "sigma": 0.17625,
+          "value": 7.05
+        },
+        {
+          "angle_deg": 94.0,
+          "chi2_final": 3.6213874392012464,
+          "chi2_initial": 3.6213874392012464,
+          "point_id": "O0142-004-0:30.3:46",
+          "reported_sigma": 0.14828000000000002,
+          "sigma": 0.14828000000000002,
+          "value": 5.113
+        },
+        {
+          "angle_deg": 96.0,
+          "chi2_final": 13.227144961544914,
+          "chi2_initial": 13.227144961544914,
+          "point_id": "O0142-004-0:30.3:47",
+          "reported_sigma": 0.13358,
+          "sigma": 0.13358,
+          "value": 4.309
+        },
+        {
+          "angle_deg": 98.0,
+          "chi2_final": 23.35890184747226,
+          "chi2_initial": 23.35890184747226,
+          "point_id": "O0142-004-0:30.3:48",
+          "reported_sigma": 0.12397,
+          "sigma": 0.12397,
+          "value": 3.542
+        },
+        {
+          "angle_deg": 100.0,
+          "chi2_final": 32.470830492795926,
+          "chi2_initial": 32.470830492795926,
+          "point_id": "O0142-004-0:30.3:49",
+          "reported_sigma": 0.074088,
+          "sigma": 0.074088,
+          "value": 2.646
+        },
+        {
+          "angle_deg": 102.0,
+          "chi2_final": 19.925894107301392,
+          "chi2_initial": 19.925894107301392,
+          "point_id": "O0142-004-0:30.3:50",
+          "reported_sigma": 0.09196,
+          "sigma": 0.09196,
+          "value": 2.09
+        },
+        {
+          "angle_deg": 104.0,
+          "chi2_final": 28.025440021874193,
+          "chi2_initial": 28.025440021874193,
+          "point_id": "O0142-004-0:30.3:51",
+          "reported_sigma": 0.08168600000000001,
+          "sigma": 0.08168600000000001,
+          "value": 1.738
+        },
+        {
+          "angle_deg": 106.0,
+          "chi2_final": 91.91429525913122,
+          "chi2_initial": 91.91429525913122,
+          "point_id": "O0142-004-0:30.3:52",
+          "reported_sigma": 0.06216,
+          "sigma": 0.06216,
+          "value": 1.6800000000000002
+        },
+        {
+          "angle_deg": 108.0,
+          "chi2_final": 134.48690830480092,
+          "chi2_initial": 134.48690830480092,
+          "point_id": "O0142-004-0:30.3:53",
+          "reported_sigma": 0.058205,
+          "sigma": 0.058205,
+          "value": 1.663
+        },
+        {
+          "angle_deg": 110.0,
+          "chi2_final": 122.9504773212395,
+          "chi2_initial": 122.9504773212395,
+          "point_id": "O0142-004-0:30.3:54",
+          "reported_sigma": 0.056385000000000005,
+          "sigma": 0.056385000000000005,
+          "value": 1.611
+        },
+        {
+          "angle_deg": 112.0,
+          "chi2_final": 149.5384166339199,
+          "chi2_initial": 149.5384166339199,
+          "point_id": "O0142-004-0:30.3:55",
+          "reported_sigma": 0.06721200000000001,
+          "sigma": 0.06721200000000001,
+          "value": 1.867
+        },
+        {
+          "angle_deg": 114.0,
+          "chi2_final": 101.38774694067793,
+          "chi2_initial": 101.38774694067793,
+          "point_id": "O0142-004-0:30.3:56",
+          "reported_sigma": 0.064152,
+          "sigma": 0.064152,
+          "value": 1.782
+        },
+        {
+          "angle_deg": 116.0,
+          "chi2_final": 69.63259297168128,
+          "chi2_initial": 69.63259297168128,
+          "point_id": "O0142-004-0:30.3:57",
+          "reported_sigma": 0.063468,
+          "sigma": 0.063468,
+          "value": 1.7630000000000001
+        },
+        {
+          "angle_deg": 118.0,
+          "chi2_final": 59.655229302864804,
+          "chi2_initial": 59.655229302864804,
+          "point_id": "O0142-004-0:30.3:58",
+          "reported_sigma": 0.06826499999999999,
+          "sigma": 0.06826499999999999,
+          "value": 1.845
+        },
+        {
+          "angle_deg": 120.0,
+          "chi2_final": 37.47274105500776,
+          "chi2_initial": 37.47274105500776,
+          "point_id": "O0142-004-0:30.3:59",
+          "reported_sigma": 0.06354,
+          "sigma": 0.06354,
+          "value": 1.7650000000000001
+        },
+        {
+          "angle_deg": 122.0,
+          "chi2_final": 20.1091780907672,
+          "chi2_initial": 20.1091780907672,
+          "point_id": "O0142-004-0:30.3:60",
+          "reported_sigma": 0.064182,
+          "sigma": 0.064182,
+          "value": 1.689
+        },
+        {
+          "angle_deg": 124.0,
+          "chi2_final": 1.4923970234927908,
+          "chi2_initial": 1.4923970234927908,
+          "point_id": "O0142-004-0:30.3:61",
+          "reported_sigma": 0.05544200000000001,
+          "sigma": 0.055442000000000005,
+          "value": 1.459
+        },
+        {
+          "angle_deg": 126.0,
+          "chi2_final": 2.861030393707606,
+          "chi2_initial": 2.861030393707606,
+          "point_id": "O0142-004-0:30.3:62",
+          "reported_sigma": 0.054051,
+          "sigma": 0.054051,
+          "value": 1.2570000000000001
+        },
+        {
+          "angle_deg": 128.0,
+          "chi2_final": 20.11889738792835,
+          "chi2_initial": 20.11889738792835,
+          "point_id": "O0142-004-0:30.3:63",
+          "reported_sigma": 0.046948,
+          "sigma": 0.046948,
+          "value": 1.067
+        },
+        {
+          "angle_deg": 130.0,
+          "chi2_final": 76.69565836743205,
+          "chi2_initial": 76.69565836743205,
+          "point_id": "O0142-004-0:30.3:64",
+          "reported_sigma": 0.043454,
+          "sigma": 0.043454,
+          "value": 0.8047
+        },
+        {
+          "angle_deg": 132.0,
+          "chi2_final": 190.8217657928829,
+          "chi2_initial": 190.8217657928829,
+          "point_id": "O0142-004-0:30.3:65",
+          "reported_sigma": 0.035703000000000006,
+          "sigma": 0.035703,
+          "value": 0.5852999999999999
+        },
+        {
+          "angle_deg": 134.0,
+          "chi2_final": 504.8179728254701,
+          "chi2_initial": 504.8179728254701,
+          "point_id": "O0142-004-0:30.3:66",
+          "reported_sigma": 0.021573000000000002,
+          "sigma": 0.021573000000000002,
+          "value": 0.4794
+        },
+        {
+          "angle_deg": 136.0,
+          "chi2_final": 621.3393699435858,
+          "chi2_initial": 621.3393699435858,
+          "point_id": "O0142-004-0:30.3:67",
+          "reported_sigma": 0.019673999999999997,
+          "sigma": 0.019673999999999997,
+          "value": 0.3577
+        },
+        {
+          "angle_deg": 138.0,
+          "chi2_final": 508.23337583666074,
+          "chi2_initial": 508.23337583666074,
+          "point_id": "O0142-004-0:30.3:68",
+          "reported_sigma": 0.017911999999999997,
+          "sigma": 0.017912,
+          "value": 0.3317
+        },
+        {
+          "angle_deg": 140.0,
+          "chi2_final": 126.72007452607828,
+          "chi2_initial": 126.72007452607828,
+          "point_id": "O0142-004-0:30.3:69",
+          "reported_sigma": 0.021168000000000006,
+          "sigma": 0.021168000000000003,
+          "value": 0.392
+        },
+        {
+          "angle_deg": 142.0,
+          "chi2_final": 8.561410866562221,
+          "chi2_initial": 8.561410866562221,
+          "point_id": "O0142-004-0:30.3:70",
+          "reported_sigma": 0.02336,
+          "sigma": 0.02336,
+          "value": 0.4672
+        },
+        {
+          "angle_deg": 144.0,
+          "chi2_final": 4.60837108559277,
+          "chi2_initial": 4.60837108559277,
+          "point_id": "O0142-004-0:30.3:71",
+          "reported_sigma": 0.024283000000000002,
+          "sigma": 0.024283000000000002,
+          "value": 0.5059
+        },
+        {
+          "angle_deg": 146.0,
+          "chi2_final": 104.96966525113459,
+          "chi2_initial": 104.96966525113459,
+          "point_id": "O0142-004-0:30.3:72",
+          "reported_sigma": 0.028534999999999998,
+          "sigma": 0.028535,
+          "value": 0.6794
+        },
+        {
+          "angle_deg": 148.0,
+          "chi2_final": 208.2792669773069,
+          "chi2_initial": 208.2792669773069,
+          "point_id": "O0142-004-0:30.3:73",
+          "reported_sigma": 0.031916,
+          "sigma": 0.031916,
+          "value": 0.7979
+        },
+        {
+          "angle_deg": 150.0,
+          "chi2_final": 377.7893546630195,
+          "chi2_initial": 377.7893546630195,
+          "point_id": "O0142-004-0:30.3:74",
+          "reported_sigma": 0.033537000000000004,
+          "sigma": 0.033537000000000004,
+          "value": 0.9581999999999999
+        },
+        {
+          "angle_deg": 152.0,
+          "chi2_final": 455.28547148484216,
+          "chi2_initial": 455.28547148484216,
+          "point_id": "O0142-004-0:30.3:75",
+          "reported_sigma": 0.036652000000000004,
+          "sigma": 0.036652000000000004,
+          "value": 1.078
+        },
+        {
+          "angle_deg": 154.0,
+          "chi2_final": 510.5209824272111,
+          "chi2_initial": 510.5209824272111,
+          "point_id": "O0142-004-0:30.3:76",
+          "reported_sigma": 0.039897,
+          "sigma": 0.039897,
+          "value": 1.209
+        },
+        {
+          "angle_deg": 156.0,
+          "chi2_final": 502.0913532807606,
+          "chi2_initial": 502.0913532807606,
+          "point_id": "O0142-004-0:30.3:77",
+          "reported_sigma": 0.038688,
+          "sigma": 0.038688,
+          "value": 1.209
+        },
+        {
+          "angle_deg": 158.0,
+          "chi2_final": 467.95562642596894,
+          "chi2_initial": 467.95562642596894,
+          "point_id": "O0142-004-0:30.3:78",
+          "reported_sigma": 0.04156800000000001,
+          "sigma": 0.041568,
+          "value": 1.299
+        },
+        {
+          "angle_deg": 160.0,
+          "chi2_final": 383.93465591737976,
+          "chi2_initial": 383.93465591737976,
+          "point_id": "O0142-004-0:30.3:79",
+          "reported_sigma": 0.041151999999999994,
+          "sigma": 0.041152,
+          "value": 1.286
+        },
+        {
+          "angle_deg": 162.0,
+          "chi2_final": 261.32734782676096,
+          "chi2_initial": 261.32734782676096,
+          "point_id": "O0142-004-0:30.3:80",
+          "reported_sigma": 0.040985999999999995,
+          "sigma": 0.040985999999999995,
+          "value": 1.242
+        }
+      ],
+      "raw": "raw/d65322c6102272c9eb1bba526a74931554ff143d.txt",
+      "raw_sha256": "8d619584e027eadef6d6a6a171b9419744b7ac7a90a3f6b21f6e9b95eaab63e8",
+      "reaction": "p + Ca-40",
+      "reference_chi2_N": 122.92364167586679,
+      "sigma_source": "EXFOR",
+      "split": "test",
+      "start": {
+        "a": "0.671852",
+        "coulomb_r0": "0.9945567795493597",
+        "imag_a": "0.671852",
+        "imag_r0": "0.9171763339414621",
+        "imaginary_form": "superposition",
+        "potential_mode": "woods_saxon",
+        "projectile_spin": "0.5",
+        "r0": "0.9171763339414621",
+        "real_form": "volume",
+        "spin_orbit_mode": "j_split",
+        "spin_orbit_real_a": "0.59",
+        "spin_orbit_real_r0": "0.7708253520823349",
+        "spin_orbit_v0": "5.186763413852064",
+        "spin_orbit_w0": "-0.16681387325063673",
+        "surface_imag_a": "0.53952",
+        "surface_imag_r0": "0.9967440377936839",
+        "surface_v0": "0.0",
+        "surface_w0": "6.383776032019181",
+        "v0": "46.43146631827047",
+        "w0": "2.9842443429149106"
+      },
+      "unit": "mb/sr"
+    },
+    {
+      "angle_range": [
+        10.24,
+        170.24
+      ],
+      "binary": "d64f8d839fcf0c61238a1ee075b25c10859e11112cb2b83fc57a2ed77e9f05f7",
+      "candidates": [
+        "builtin:koning-delaroche-2003-p",
+        "builtin:varner-ch89-1991-p",
+        "ripl:4418",
+        "ripl:4101"
+      ],
+      "frame": "cm",
+      "id": "DS-05c2d5507fda92",
+      "key": [
+        "exfor_api",
+        "C0624-002-0",
+        35.0,
+        "lab",
+        "differential_cross_section"
+      ],
+      "native_start": {
+        "energy_cm_mev": "34.146",
+        "energy_lab_MeV": "35.0",
+        "energy_lab_mev": "35.0",
+        "exfor_id": "C0624-002-0",
+        "fitda": "[0, 0, 0, 0, 0, 0, 0, 0]",
+        "geometry_alpha": "3.4199518933533937",
+        "impot": "[2, 1, -3.579127530084615, 1.1853603208928505, 0.671852, 2, -5.863252337338106, 1.2881937624903488, 0.53952, 4.054, 4.406, 1, 5.090163149341079, -0.2075199053266529, 0.9962160523376276, 0.59, 3.407]",
+        "integration": "[12.0, 0.05, 0, 20, 100, 2.0, 177.0, 1.0, 19, 0]",
+        "nuc": "[1, 1, 1.25, 1, 20, 40, 1.22, 1, 35.0, 34.146, 1.25, 4.172, 0, 0]",
+        "pot": "[1.285366946055579, 1, 1, -44.75910097462847, 1.1853603208928505, 0.671852, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 4.396, 4.054, 1.0, 1.0]",
+        "reaction": "p + Ca-40",
+        "stage": "initial"
+      },
+      "normalization": 1,
+      "omp": "builtin:koning-delaroche-2003-p",
+      "points": [
+        {
+          "angle_deg": 10.24,
+          "chi2_final": 0.9137018223968315,
+          "chi2_initial": 0.9137018223968315,
+          "point_id": "C0624-002-0:35:1",
+          "reported_sigma": 177.98,
+          "sigma": 177.98,
+          "value": 5562.0
+        },
+        {
+          "angle_deg": 12.8,
+          "chi2_final": 0.25487429729156313,
+          "chi2_initial": 0.25487429729156313,
+          "point_id": "C0624-002-0:35:2",
+          "reported_sigma": 106.21,
+          "sigma": 106.21,
+          "value": 3426.0
+        },
+        {
+          "angle_deg": 15.36,
+          "chi2_final": 0.013388218636941,
+          "chi2_initial": 0.013388218636941,
+          "point_id": "C0624-002-0:35:3",
+          "reported_sigma": 61.203999999999986,
+          "sigma": 61.204,
+          "value": 2354.0
+        },
+        {
+          "angle_deg": 17.92,
+          "chi2_final": 1.1819296976872646,
+          "chi2_initial": 1.1819296976872646,
+          "point_id": "C0624-002-0:35:4",
+          "reported_sigma": 38.125,
+          "sigma": 38.125,
+          "value": 1525.0
+        },
+        {
+          "angle_deg": 20.48,
+          "chi2_final": 0.3136482701690825,
+          "chi2_initial": 0.3136482701690825,
+          "point_id": "C0624-002-0:35:5",
+          "reported_sigma": 23.018,
+          "sigma": 23.018,
+          "value": 959.0999999999999
+        },
+        {
+          "angle_deg": 23.03,
+          "chi2_final": 1.579275188301939,
+          "chi2_initial": 1.579275188301939,
+          "point_id": "C0624-002-0:35:6",
+          "reported_sigma": 13.663,
+          "sigma": 13.663,
+          "value": 525.5
+        },
+        {
+          "angle_deg": 25.59,
+          "chi2_final": 0.0988602468223826,
+          "chi2_initial": 0.0988602468223826,
+          "point_id": "C0624-002-0:35:7",
+          "reported_sigma": 6.685,
+          "sigma": 6.685,
+          "value": 267.40000000000003
+        },
+        {
+          "angle_deg": 28.14,
+          "chi2_final": 0.008014448486215027,
+          "chi2_initial": 0.008014448486215027,
+          "point_id": "C0624-002-0:35:8",
+          "reported_sigma": 3.198,
+          "sigma": 3.198,
+          "value": 106.6
+        },
+        {
+          "angle_deg": 30.7,
+          "chi2_final": 85.80580895595139,
+          "chi2_initial": 85.80580895595139,
+          "point_id": "C0624-002-0:35:9",
+          "reported_sigma": 1.1965000000000001,
+          "sigma": 1.1965000000000001,
+          "value": 47.86
+        },
+        {
+          "angle_deg": 33.25,
+          "chi2_final": 265.953274974751,
+          "chi2_initial": 265.953274974751,
+          "point_id": "C0624-002-0:35:10",
+          "reported_sigma": 0.9605000000000001,
+          "sigma": 0.9605,
+          "value": 38.42
+        },
+        {
+          "angle_deg": 35.8,
+          "chi2_final": 229.04649375780602,
+          "chi2_initial": 229.04649375780602,
+          "point_id": "C0624-002-0:35:11",
+          "reported_sigma": 1.411,
+          "sigma": 1.411,
+          "value": 58.79
+        },
+        {
+          "angle_deg": 38.35,
+          "chi2_final": 80.22271383369038,
+          "chi2_initial": 80.22271383369038,
+          "point_id": "C0624-002-0:35:12",
+          "reported_sigma": 1.9462000000000002,
+          "sigma": 1.9462,
+          "value": 77.85000000000001
+        },
+        {
+          "angle_deg": 40.9,
+          "chi2_final": 43.19447384199448,
+          "chi2_initial": 43.19447384199448,
+          "point_id": "C0624-002-0:35:13",
+          "reported_sigma": 2.2606,
+          "sigma": 2.2606,
+          "value": 94.19
+        },
+        {
+          "angle_deg": 43.44,
+          "chi2_final": 21.237980236047193,
+          "chi2_initial": 21.237980236047193,
+          "point_id": "C0624-002-0:35:14",
+          "reported_sigma": 2.4872,
+          "sigma": 2.4872,
+          "value": 99.49
+        },
+        {
+          "angle_deg": 45.99,
+          "chi2_final": 30.686691564350774,
+          "chi2_initial": 30.686691564350774,
+          "point_id": "C0624-002-0:35:15",
+          "reported_sigma": 2.390199999999999,
+          "sigma": 2.3901999999999997,
+          "value": 99.59
+        },
+        {
+          "angle_deg": 48.53,
+          "chi2_final": 6.5563065783745165,
+          "chi2_initial": 6.5563065783745165,
+          "point_id": "C0624-002-0:35:16",
+          "reported_sigma": 2.2047999999999996,
+          "sigma": 2.2047999999999996,
+          "value": 81.66
+        },
+        {
+          "angle_deg": 51.07,
+          "chi2_final": 16.615061889414676,
+          "chi2_initial": 16.615061889414676,
+          "point_id": "C0624-002-0:35:17",
+          "reported_sigma": 1.6254999999999997,
+          "sigma": 1.6255,
+          "value": 67.73
+        },
+        {
+          "angle_deg": 53.61,
+          "chi2_final": 3.378719473753555,
+          "chi2_initial": 3.378719473753555,
+          "point_id": "C0624-002-0:35:18",
+          "reported_sigma": 1.3275,
+          "sigma": 1.3275,
+          "value": 47.410000000000004
+        },
+        {
+          "angle_deg": 56.14,
+          "chi2_final": 24.18564845074759,
+          "chi2_initial": 24.18564845074759,
+          "point_id": "C0624-002-0:35:19",
+          "reported_sigma": 0.9479700000000001,
+          "sigma": 0.94797,
+          "value": 35.11
+        },
+        {
+          "angle_deg": 58.68,
+          "chi2_final": 18.064848349102878,
+          "chi2_initial": 18.064848349102878,
+          "point_id": "C0624-002-0:35:20",
+          "reported_sigma": 0.68231,
+          "sigma": 0.68231,
+          "value": 22.009999999999998
+        },
+        {
+          "angle_deg": 61.21,
+          "chi2_final": 82.62701422130276,
+          "chi2_initial": 82.62701422130276,
+          "point_id": "C0624-002-0:35:21",
+          "reported_sigma": 0.39130000000000004,
+          "sigma": 0.39130000000000004,
+          "value": 15.049999999999999
+        },
+        {
+          "angle_deg": 63.74,
+          "chi2_final": 66.45451355730322,
+          "chi2_initial": 66.45451355730322,
+          "point_id": "C0624-002-0:35:22",
+          "reported_sigma": 0.29049,
+          "sigma": 0.29049,
+          "value": 9.683
+        },
+        {
+          "angle_deg": 66.26,
+          "chi2_final": 147.62000530345247,
+          "chi2_initial": 147.62000530345247,
+          "point_id": "C0624-002-0:35:23",
+          "reported_sigma": 0.24409999999999996,
+          "sigma": 0.24409999999999998,
+          "value": 8.718
+        },
+        {
+          "angle_deg": 68.79,
+          "chi2_final": 145.22274143387855,
+          "chi2_initial": 145.22274143387855,
+          "point_id": "C0624-002-0:35:24",
+          "reported_sigma": 0.221,
+          "sigma": 0.221,
+          "value": 8.5
+        },
+        {
+          "angle_deg": 71.31,
+          "chi2_final": 81.50459936984666,
+          "chi2_initial": 81.50459936984666,
+          "point_id": "C0624-002-0:35:25",
+          "reported_sigma": 0.21515,
+          "sigma": 0.21515,
+          "value": 8.606000000000002
+        },
+        {
+          "angle_deg": 73.83,
+          "chi2_final": 10.559790478992188,
+          "chi2_initial": 10.559790478992188,
+          "point_id": "C0624-002-0:35:26",
+          "reported_sigma": 0.25065,
+          "sigma": 0.25065,
+          "value": 8.355
+        },
+        {
+          "angle_deg": 76.35,
+          "chi2_final": 0.9205944058550755,
+          "chi2_initial": 0.9205944058550755,
+          "point_id": "C0624-002-0:35:27",
+          "reported_sigma": 0.23106,
+          "sigma": 0.23106,
+          "value": 8.252
+        },
+        {
+          "angle_deg": 78.86,
+          "chi2_final": 0.020647382147893106,
+          "chi2_initial": 0.020647382147893106,
+          "point_id": "C0624-002-0:35:28",
+          "reported_sigma": 0.23212,
+          "sigma": 0.23212,
+          "value": 8.004000000000001
+        },
+        {
+          "angle_deg": 81.37,
+          "chi2_final": 2.7114068395173048,
+          "chi2_initial": 2.7114068395173048,
+          "point_id": "C0624-002-0:35:29",
+          "reported_sigma": 0.19203,
+          "sigma": 0.19202999999999998,
+          "value": 7.681
+        },
+        {
+          "angle_deg": 86.39,
+          "chi2_final": 6.207143262928349,
+          "chi2_initial": 6.207143262928349,
+          "point_id": "C0624-002-0:35:30",
+          "reported_sigma": 0.17945999999999998,
+          "sigma": 0.17945999999999998,
+          "value": 5.6080000000000005
+        },
+        {
+          "angle_deg": 91.39,
+          "chi2_final": 15.720161005646055,
+          "chi2_initial": 15.720161005646055,
+          "point_id": "C0624-002-0:35:31",
+          "reported_sigma": 0.10844,
+          "sigma": 0.10844,
+          "value": 3.286
+        },
+        {
+          "angle_deg": 96.39,
+          "chi2_final": 123.8304511043168,
+          "chi2_initial": 123.8304511043168,
+          "point_id": "C0624-002-0:35:32",
+          "reported_sigma": 0.05642,
+          "sigma": 0.05642,
+          "value": 2.0149999999999997
+        },
+        {
+          "angle_deg": 101.37,
+          "chi2_final": 154.4765443277872,
+          "chi2_initial": 154.4765443277872,
+          "point_id": "C0624-002-0:35:33",
+          "reported_sigma": 0.030000000000000006,
+          "sigma": 0.030000000000000002,
+          "value": 1.25
+        },
+        {
+          "angle_deg": 106.35,
+          "chi2_final": 33.05064763451436,
+          "chi2_initial": 33.05064763451436,
+          "point_id": "C0624-002-0:35:34",
+          "reported_sigma": 0.03384,
+          "sigma": 0.03384,
+          "value": 1.1280000000000001
+        },
+        {
+          "angle_deg": 111.31,
+          "chi2_final": 0.5075320953934822,
+          "chi2_initial": 0.5075320953934822,
+          "point_id": "C0624-002-0:35:35",
+          "reported_sigma": 0.027975,
+          "sigma": 0.027975,
+          "value": 1.119
+        },
+        {
+          "angle_deg": 116.26,
+          "chi2_final": 4.800656054728996e-05,
+          "chi2_initial": 4.800656054728996e-05,
+          "point_id": "C0624-002-0:35:36",
+          "reported_sigma": 0.045469,
+          "sigma": 0.045469,
+          "value": 1.109
+        },
+        {
+          "angle_deg": 121.21,
+          "chi2_final": 5.466965809166446,
+          "chi2_initial": 5.466965809166446,
+          "point_id": "C0624-002-0:35:37",
+          "reported_sigma": 0.025919999999999995,
+          "sigma": 0.02592,
+          "value": 0.864
+        },
+        {
+          "angle_deg": 126.14,
+          "chi2_final": 19.11299011188975,
+          "chi2_initial": 19.11299011188975,
+          "point_id": "C0624-002-0:35:38",
+          "reported_sigma": 0.028655,
+          "sigma": 0.028655,
+          "value": 0.521
+        },
+        {
+          "angle_deg": 131.07,
+          "chi2_final": 96.41370460321384,
+          "chi2_initial": 96.41370460321384,
+          "point_id": "C0624-002-0:35:39",
+          "reported_sigma": 0.008844999999999999,
+          "sigma": 0.008844999999999999,
+          "value": 0.305
+        },
+        {
+          "angle_deg": 135.98,
+          "chi2_final": 131.2395249050759,
+          "chi2_initial": 131.2395249050759,
+          "point_id": "C0624-002-0:35:40",
+          "reported_sigma": 0.005238999999999999,
+          "sigma": 0.005239,
+          "value": 0.16899999999999998
+        },
+        {
+          "angle_deg": 140.89,
+          "chi2_final": 28.245658544266806,
+          "chi2_initial": 28.245658544266806,
+          "point_id": "C0624-002-0:35:41",
+          "reported_sigma": 0.004575,
+          "sigma": 0.004575,
+          "value": 0.183
+        },
+        {
+          "angle_deg": 145.8,
+          "chi2_final": 474.1857539212985,
+          "chi2_initial": 474.1857539212985,
+          "point_id": "C0624-002-0:35:42",
+          "reported_sigma": 0.011542000000000002,
+          "sigma": 0.011542,
+          "value": 0.398
+        },
+        {
+          "angle_deg": 150.7,
+          "chi2_final": 810.1594065165258,
+          "chi2_initial": 810.1594065165258,
+          "point_id": "C0624-002-0:35:43",
+          "reported_sigma": 0.0141,
+          "sigma": 0.0141,
+          "value": 0.5640000000000001
+        },
+        {
+          "angle_deg": 155.59,
+          "chi2_final": 486.1236373215195,
+          "chi2_initial": 486.1236373215195,
+          "point_id": "C0624-002-0:35:44",
+          "reported_sigma": 0.021856,
+          "sigma": 0.021856,
+          "value": 0.683
+        },
+        {
+          "angle_deg": 160.48,
+          "chi2_final": 512.8636319737449,
+          "chi2_initial": 512.8636319737449,
+          "point_id": "C0624-002-0:35:45",
+          "reported_sigma": 0.019062000000000003,
+          "sigma": 0.019062000000000003,
+          "value": 0.7060000000000001
+        },
+        {
+          "angle_deg": 165.36,
+          "chi2_final": 127.25512508817133,
+          "chi2_initial": 127.25512508817133,
+          "point_id": "C0624-002-0:35:46",
+          "reported_sigma": 0.024642,
+          "sigma": 0.024641999999999997,
+          "value": 0.666
+        },
+        {
+          "angle_deg": 170.24,
+          "chi2_final": 46.57925445377229,
+          "chi2_initial": 46.57925445377229,
+          "point_id": "C0624-002-0:35:47",
+          "reported_sigma": 0.017688000000000002,
+          "sigma": 0.017688000000000002,
+          "value": 0.402
+        }
+      ],
+      "raw": "raw/87ce5cfd40ccfb6ba42f8fedeed94d99c962b8fa.txt",
+      "raw_sha256": "9eb5a634e020ca5cb3a1d5e5d115b1199e77c0a920f2ebd902abf80c7cf09c6e",
+      "reaction": "p + Ca-40",
+      "reference_chi2_N": 94.43385548455034,
+      "sigma_source": "EXFOR",
+      "split": "test",
+      "start": {
+        "a": "0.671852",
+        "coulomb_r0": "0.9945567795493597",
+        "imag_a": "0.671852",
+        "imag_r0": "0.9171763339414621",
+        "imaginary_form": "superposition",
+        "potential_mode": "woods_saxon",
+        "projectile_spin": "0.5",
+        "r0": "0.9171763339414621",
+        "real_form": "volume",
+        "spin_orbit_mode": "j_split",
+        "spin_orbit_real_a": "0.59",
+        "spin_orbit_real_r0": "0.7708253520823349",
+        "spin_orbit_v0": "5.090163149341079",
+        "spin_orbit_w0": "-0.2075199053266529",
+        "surface_imag_a": "0.53952",
+        "surface_imag_r0": "0.9967440377936839",
+        "surface_v0": "0.0",
+        "surface_w0": "5.863252337338106",
+        "v0": "44.75910097462847",
+        "w0": "3.579127530084615"
+      },
+      "unit": "mb/sr"
+    },
+    {
+      "angle_range": [
+        10.24,
+        170.24
+      ],
+      "binary": "d64f8d839fcf0c61238a1ee075b25c10859e11112cb2b83fc57a2ed77e9f05f7",
+      "candidates": [
+        "builtin:koning-delaroche-2003-p",
+        "builtin:varner-ch89-1991-p",
+        "ripl:4418",
+        "ripl:4101"
+      ],
+      "frame": "cm",
+      "id": "DS-5faa7db049dc08",
+      "key": [
+        "exfor_api",
+        "C0076-002-0",
+        35.8,
+        "lab",
+        "differential_cross_section"
+      ],
+      "native_start": {
+        "energy_cm_mev": "34.927",
+        "energy_lab_MeV": "35.8",
+        "energy_lab_mev": "35.8",
+        "exfor_id": "C0076-002-0",
+        "fitda": "[0, 0, 0, 0, 0, 0, 0, 0]",
+        "geometry_alpha": "3.4199518933533937",
+        "impot": "[2, 1, -3.6810154118026195, 1.1853603208928505, 0.671852, 2, -5.77596315388625, 1.2881937624903488, 0.53952, 4.054, 4.406, 1, 5.07390066112166, -0.21479794308148742, 0.9962160523376276, 0.59, 3.407]",
+        "integration": "[12.0, 0.05, 0, 20, 100, 2.0, 177.0, 1.0, 19, 0]",
+        "nuc": "[1, 1, 1.25, 1, 20, 40, 1.22, 1, 35.8, 34.927, 1.25, 4.172, 0, 0]",
+        "pot": "[1.285366946055579, 1, 1, -44.47881637568938, 1.1853603208928505, 0.671852, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 4.396, 4.054, 1.0, 1.0]",
+        "reaction": "p + Ca-40",
+        "stage": "initial"
+      },
+      "normalization": 1,
+      "omp": "builtin:koning-delaroche-2003-p",
+      "points": [
+        {
+          "angle_deg": 10.24,
+          "chi2_final": 0.0017991964896448658,
+          "chi2_initial": 0.0017991964896448658,
+          "point_id": "C0076-002-0:35.8:1",
+          "reported_sigma": null,
+          "sigma": 444.96,
+          "value": 5562.0
+        },
+        {
+          "angle_deg": 12.8,
+          "chi2_final": 0.007307729639340336,
+          "chi2_initial": 0.007307729639340336,
+          "point_id": "C0076-002-0:35.8:2",
+          "reported_sigma": null,
+          "sigma": 274.08,
+          "value": 3426.0
+        },
+        {
+          "angle_deg": 15.36,
+          "chi2_final": 6.408498996447879e-05,
+          "chi2_initial": 6.408498996447879e-05,
+          "point_id": "C0076-002-0:35.8:3",
+          "reported_sigma": null,
+          "sigma": 188.32,
+          "value": 2354.0
+        },
+        {
+          "angle_deg": 17.92,
+          "chi2_final": 0.0951872204247221,
+          "chi2_initial": 0.0951872204247221,
+          "point_id": "C0076-002-0:35.8:4",
+          "reported_sigma": null,
+          "sigma": 122.0,
+          "value": 1525.0
+        },
+        {
+          "angle_deg": 20.48,
+          "chi2_final": 0.008228803291576721,
+          "chi2_initial": 0.008228803291576721,
+          "point_id": "C0076-002-0:35.8:5",
+          "reported_sigma": null,
+          "sigma": 76.728,
+          "value": 959.0999999999999
+        },
+        {
+          "angle_deg": 23.03,
+          "chi2_final": 0.06201555941790115,
+          "chi2_initial": 0.06201555941790115,
+          "point_id": "C0076-002-0:35.8:6",
+          "reported_sigma": null,
+          "sigma": 42.04,
+          "value": 525.5
+        },
+        {
+          "angle_deg": 25.59,
+          "chi2_final": 0.12091809832323198,
+          "chi2_initial": 0.12091809832323198,
+          "point_id": "C0076-002-0:35.8:7",
+          "reported_sigma": null,
+          "sigma": 21.392000000000003,
+          "value": 267.40000000000003
+        },
+        {
+          "angle_deg": 28.14,
+          "chi2_final": 0.12888729773171773,
+          "chi2_initial": 0.12888729773171773,
+          "point_id": "C0076-002-0:35.8:8",
+          "reported_sigma": null,
+          "sigma": 8.527999999999999,
+          "value": 106.6
+        },
+        {
+          "angle_deg": 30.7,
+          "chi2_final": 8.494755408255882,
+          "chi2_initial": 8.494755408255882,
+          "point_id": "C0076-002-0:35.8:9",
+          "reported_sigma": null,
+          "sigma": 3.8287999999999998,
+          "value": 47.86
+        },
+        {
+          "angle_deg": 33.25,
+          "chi2_final": 20.16279823902806,
+          "chi2_initial": 20.16279823902806,
+          "point_id": "C0076-002-0:35.8:10",
+          "reported_sigma": null,
+          "sigma": 3.0736000000000003,
+          "value": 38.42
+        },
+        {
+          "angle_deg": 35.8,
+          "chi2_final": 15.832639307646012,
+          "chi2_initial": 15.832639307646012,
+          "point_id": "C0076-002-0:35.8:11",
+          "reported_sigma": null,
+          "sigma": 4.7032,
+          "value": 58.79
+        },
+        {
+          "angle_deg": 38.35,
+          "chi2_final": 5.921033751055502,
+          "chi2_initial": 5.921033751055502,
+          "point_id": "C0076-002-0:35.8:12",
+          "reported_sigma": null,
+          "sigma": 6.228000000000001,
+          "value": 77.85000000000001
+        },
+        {
+          "angle_deg": 40.9,
+          "chi2_final": 3.3226077938300085,
+          "chi2_initial": 3.3226077938300085,
+          "point_id": "C0076-002-0:35.8:13",
+          "reported_sigma": null,
+          "sigma": 7.5352,
+          "value": 94.19
+        },
+        {
+          "angle_deg": 43.44,
+          "chi2_final": 2.2090832978803623,
+          "chi2_initial": 2.2090832978803623,
+          "point_id": "C0076-002-0:35.8:14",
+          "reported_sigma": null,
+          "sigma": 7.959199999999999,
+          "value": 99.49
+        },
+        {
+          "angle_deg": 45.99,
+          "chi2_final": 3.547383174386526,
+          "chi2_initial": 3.547383174386526,
+          "point_id": "C0076-002-0:35.8:15",
+          "reported_sigma": null,
+          "sigma": 7.9672,
+          "value": 99.59
+        },
+        {
+          "angle_deg": 48.53,
+          "chi2_final": 1.6449085327711919,
+          "chi2_initial": 1.6449085327711919,
+          "point_id": "C0076-002-0:35.8:16",
+          "reported_sigma": null,
+          "sigma": 6.5328,
+          "value": 81.66
+        },
+        {
+          "angle_deg": 51.07,
+          "chi2_final": 3.270000538754814,
+          "chi2_initial": 3.270000538754814,
+          "point_id": "C0076-002-0:35.8:17",
+          "reported_sigma": null,
+          "sigma": 5.4184,
+          "value": 67.73
+        },
+        {
+          "angle_deg": 53.61,
+          "chi2_final": 2.1125439114336184,
+          "chi2_initial": 2.1125439114336184,
+          "point_id": "C0076-002-0:35.8:18",
+          "reported_sigma": null,
+          "sigma": 3.7928,
+          "value": 47.410000000000004
+        },
+        {
+          "angle_deg": 56.14,
+          "chi2_final": 6.669358473827672,
+          "chi2_initial": 6.669358473827672,
+          "point_id": "C0076-002-0:35.8:19",
+          "reported_sigma": null,
+          "sigma": 2.8087999999999997,
+          "value": 35.11
+        },
+        {
+          "angle_deg": 58.68,
+          "chi2_final": 7.414928184890606,
+          "chi2_initial": 7.414928184890606,
+          "point_id": "C0076-002-0:35.8:20",
+          "reported_sigma": null,
+          "sigma": 1.7608,
+          "value": 22.009999999999998
+        },
+        {
+          "angle_deg": 61.21,
+          "chi2_final": 15.42987179915999,
+          "chi2_initial": 15.42987179915999,
+          "point_id": "C0076-002-0:35.8:21",
+          "reported_sigma": null,
+          "sigma": 1.204,
+          "value": 15.049999999999999
+        },
+        {
+          "angle_deg": 63.74,
+          "chi2_final": 14.289130010356775,
+          "chi2_initial": 14.289130010356775,
+          "point_id": "C0076-002-0:35.8:22",
+          "reported_sigma": null,
+          "sigma": 0.77464,
+          "value": 9.683
+        },
+        {
+          "angle_deg": 66.26,
+          "chi2_final": 19.82071100415411,
+          "chi2_initial": 19.82071100415411,
+          "point_id": "C0076-002-0:35.8:23",
+          "reported_sigma": null,
+          "sigma": 0.69744,
+          "value": 8.718
+        },
+        {
+          "angle_deg": 68.79,
+          "chi2_final": 14.513288692304895,
+          "chi2_initial": 14.513288692304895,
+          "point_id": "C0076-002-0:35.8:24",
+          "reported_sigma": null,
+          "sigma": 0.68,
+          "value": 8.5
+        },
+        {
+          "angle_deg": 71.31,
+          "chi2_final": 7.171150183649897,
+          "chi2_initial": 7.171150183649897,
+          "point_id": "C0076-002-0:35.8:25",
+          "reported_sigma": null,
+          "sigma": 0.6884800000000001,
+          "value": 8.606000000000002
+        },
+        {
+          "angle_deg": 73.83,
+          "chi2_final": 1.4980686180822145,
+          "chi2_initial": 1.4980686180822145,
+          "point_id": "C0076-002-0:35.8:26",
+          "reported_sigma": null,
+          "sigma": 0.6684,
+          "value": 8.355
+        },
+        {
+          "angle_deg": 76.35,
+          "chi2_final": 0.3536073722372311,
+          "chi2_initial": 0.3536073722372311,
+          "point_id": "C0076-002-0:35.8:27",
+          "reported_sigma": null,
+          "sigma": 0.6601600000000001,
+          "value": 8.252
+        },
+        {
+          "angle_deg": 78.86,
+          "chi2_final": 0.34532975458888293,
+          "chi2_initial": 0.34532975458888293,
+          "point_id": "C0076-002-0:35.8:28",
+          "reported_sigma": null,
+          "sigma": 0.6403200000000001,
+          "value": 8.004000000000001
+        },
+        {
+          "angle_deg": 81.37,
+          "chi2_final": 1.663218185786652,
+          "chi2_initial": 1.663218185786652,
+          "point_id": "C0076-002-0:35.8:29",
+          "reported_sigma": null,
+          "sigma": 0.61448,
+          "value": 7.681
+        },
+        {
+          "angle_deg": 86.39,
+          "chi2_final": 4.973141175356305,
+          "chi2_initial": 4.973141175356305,
+          "point_id": "C0076-002-0:35.8:30",
+          "reported_sigma": null,
+          "sigma": 0.44864000000000004,
+          "value": 5.6080000000000005
+        },
+        {
+          "angle_deg": 91.39,
+          "chi2_final": 10.211140265410743,
+          "chi2_initial": 10.211140265410743,
+          "point_id": "C0076-002-0:35.8:31",
+          "reported_sigma": null,
+          "sigma": 0.26288,
+          "value": 3.286
+        },
+        {
+          "angle_deg": 96.39,
+          "chi2_final": 25.972735899909967,
+          "chi2_initial": 25.972735899909967,
+          "point_id": "C0076-002-0:35.8:32",
+          "reported_sigma": null,
+          "sigma": 0.16119999999999998,
+          "value": 2.0149999999999997
+        },
+        {
+          "angle_deg": 101.37,
+          "chi2_final": 16.91372354283766,
+          "chi2_initial": 16.91372354283766,
+          "point_id": "C0076-002-0:35.8:33",
+          "reported_sigma": null,
+          "sigma": 0.1,
+          "value": 1.25
+        },
+        {
+          "angle_deg": 106.35,
+          "chi2_final": 4.196188126438582,
+          "chi2_initial": 4.196188126438582,
+          "point_id": "C0076-002-0:35.8:34",
+          "reported_sigma": null,
+          "sigma": 0.09024000000000001,
+          "value": 1.1280000000000001
+        },
+        {
+          "angle_deg": 111.31,
+          "chi2_final": 0.205799761695992,
+          "chi2_initial": 0.205799761695992,
+          "point_id": "C0076-002-0:35.8:35",
+          "reported_sigma": null,
+          "sigma": 0.08952,
+          "value": 1.119
+        },
+        {
+          "angle_deg": 116.26,
+          "chi2_final": 0.6843828439764198,
+          "chi2_initial": 0.6843828439764198,
+          "point_id": "C0076-002-0:35.8:36",
+          "reported_sigma": null,
+          "sigma": 0.08872,
+          "value": 1.109
+        },
+        {
+          "angle_deg": 121.21,
+          "chi2_final": 0.41039199358678163,
+          "chi2_initial": 0.41039199358678163,
+          "point_id": "C0076-002-0:35.8:37",
+          "reported_sigma": null,
+          "sigma": 0.06912,
+          "value": 0.864
+        },
+        {
+          "angle_deg": 126.14,
+          "chi2_final": 0.30521759743286664,
+          "chi2_initial": 0.30521759743286664,
+          "point_id": "C0076-002-0:35.8:38",
+          "reported_sigma": null,
+          "sigma": 0.04168,
+          "value": 0.521
+        },
+        {
+          "angle_deg": 131.07,
+          "chi2_final": 0.2650137654360909,
+          "chi2_initial": 0.2650137654360909,
+          "point_id": "C0076-002-0:35.8:39",
+          "reported_sigma": null,
+          "sigma": 0.024399999999999998,
+          "value": 0.305
+        },
+        {
+          "angle_deg": 135.98,
+          "chi2_final": 2.475134180878256,
+          "chi2_initial": 2.475134180878256,
+          "point_id": "C0076-002-0:35.8:40",
+          "reported_sigma": null,
+          "sigma": 0.013519999999999999,
+          "value": 0.16899999999999998
+        },
+        {
+          "angle_deg": 140.89,
+          "chi2_final": 5.579693246209857,
+          "chi2_initial": 5.579693246209857,
+          "point_id": "C0076-002-0:35.8:41",
+          "reported_sigma": null,
+          "sigma": 0.01464,
+          "value": 0.183
+        },
+        {
+          "angle_deg": 145.8,
+          "chi2_final": 60.48205141374626,
+          "chi2_initial": 60.48205141374626,
+          "point_id": "C0076-002-0:35.8:42",
+          "reported_sigma": null,
+          "sigma": 0.03184,
+          "value": 0.398
+        },
+        {
+          "angle_deg": 150.7,
+          "chi2_final": 78.33657982154567,
+          "chi2_initial": 78.33657982154567,
+          "point_id": "C0076-002-0:35.8:43",
+          "reported_sigma": null,
+          "sigma": 0.04512000000000001,
+          "value": 0.5640000000000001
+        },
+        {
+          "angle_deg": 155.59,
+          "chi2_final": 82.0976880422068,
+          "chi2_initial": 82.0976880422068,
+          "point_id": "C0076-002-0:35.8:44",
+          "reported_sigma": null,
+          "sigma": 0.05464,
+          "value": 0.683
+        },
+        {
+          "angle_deg": 160.48,
+          "chi2_final": 69.17593364741568,
+          "chi2_initial": 69.17593364741568,
+          "point_id": "C0076-002-0:35.8:45",
+          "reported_sigma": null,
+          "sigma": 0.05648,
+          "value": 0.7060000000000001
+        },
+        {
+          "angle_deg": 165.36,
+          "chi2_final": 42.08199205432468,
+          "chi2_initial": 42.08199205432468,
+          "point_id": "C0076-002-0:35.8:46",
+          "reported_sigma": null,
+          "sigma": 0.05328,
+          "value": 0.666
+        },
+        {
+          "angle_deg": 170.24,
+          "chi2_final": 0.5947120316330281,
+          "chi2_initial": 0.5947120316330281,
+          "point_id": "C0076-002-0:35.8:47",
+          "reported_sigma": null,
+          "sigma": 0.03216,
+          "value": 0.402
+        }
+      ],
+      "raw": "raw/0d10770f1c2c3f7fbf4f0de664f2508350f65da3.txt",
+      "raw_sha256": "1b07b03681009d1600497f351294d8b51e09fac927b41e32d2af8372f4b558f5",
+      "reaction": "p + Ca-40",
+      "reference_chi2_N": 11.93770943903044,
+      "sigma_source": "assumed_8pct",
+      "split": "supplemental",
+      "start": {
+        "a": "0.671852",
+        "coulomb_r0": "0.9945567795493597",
+        "imag_a": "0.671852",
+        "imag_r0": "0.9171763339414621",
+        "imaginary_form": "superposition",
+        "potential_mode": "woods_saxon",
+        "projectile_spin": "0.5",
+        "r0": "0.9171763339414621",
+        "real_form": "volume",
+        "spin_orbit_mode": "j_split",
+        "spin_orbit_real_a": "0.59",
+        "spin_orbit_real_r0": "0.7708253520823349",
+        "spin_orbit_v0": "5.07390066112166",
+        "spin_orbit_w0": "-0.21479794308148742",
+        "surface_imag_a": "0.53952",
+        "surface_imag_r0": "0.9967440377936839",
+        "surface_v0": "0.0",
+        "surface_w0": "5.77596315388625",
+        "v0": "44.47881637568938",
+        "w0": "3.6810154118026195"
+      },
+      "unit": "mb/sr"
+    },
+    {
+      "angle_range": [
+        8.65,
+        93.7
+      ],
+      "binary": "d64f8d839fcf0c61238a1ee075b25c10859e11112cb2b83fc57a2ed77e9f05f7",
+      "candidates": [
+        "builtin:koning-delaroche-2003-p",
+        "ripl:4418",
+        "ripl:4131",
+        "ripl:5001"
+      ],
+      "frame": "cm",
+      "id": "DS-a45834e23dc8f7",
+      "key": [
+        "exfor_api",
+        "T0101-002-0",
+        135.0,
+        "lab",
+        "differential_cross_section"
+      ],
+      "native_start": {
+        "energy_cm_mev": "131.707",
+        "energy_lab_MeV": "135.0",
+        "energy_lab_mev": "135.0",
+        "exfor_id": "T0101-002-0",
+        "fitda": "[0, 0, 0, 0, 0, 0, 0, 0]",
+        "geometry_alpha": "3.4199518933533937",
+        "impot": "[2, 1, -11.682010338883932, 1.1853603208928505, 0.671852, 2, -0.7057999236927212, 1.2881937624903488, 0.53952, 4.054, 4.406, 1, 3.4120383965952263, -1.3750796868347896, 0.9962160523376276, 0.59, 3.407]",
+        "integration": "[12.0, 0.040331, 0, 20, 100, 1.0, 102.0, 1.0, 33, 0]",
+        "nuc": "[1, 1, 1.25, 1, 20, 40, 1.22, 1, 135.0, 131.707, 1.25, 4.172, 0, 0]",
+        "pot": "[1.285366946055579, 1, 1, -19.159248380023463, 1.1853603208928505, 0.671852, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 4.396, 4.054, 1.0, 1.0]",
+        "reaction": "p + Ca-40",
+        "stage": "initial"
+      },
+      "normalization": 1,
+      "omp": "builtin:koning-delaroche-2003-p",
+      "points": [
+        {
+          "angle_deg": 8.65,
+          "chi2_final": 5.974078595006918,
+          "chi2_initial": 4.5675652377389895,
+          "point_id": "T0101-002-0:135:1",
+          "reported_sigma": 191.1,
+          "sigma": 191.1,
+          "value": 1911.0
+        },
+        {
+          "angle_deg": 10.71,
+          "chi2_final": 2.8551823326233405,
+          "chi2_initial": 1.3839868215289006,
+          "point_id": "T0101-002-0:135:2",
+          "reported_sigma": 123.6,
+          "sigma": 123.60000000000001,
+          "value": 1236.0
+        },
+        {
+          "angle_deg": 12.76,
+          "chi2_final": 1.3914243878961812,
+          "chi2_initial": 0.009841051070716006,
+          "point_id": "T0101-002-0:135:3",
+          "reported_sigma": 65.64,
+          "sigma": 65.64,
+          "value": 656.4
+        },
+        {
+          "angle_deg": 14.82,
+          "chi2_final": 0.3373093694918104,
+          "chi2_initial": 3.521483606760022,
+          "point_id": "T0101-002-0:135:4",
+          "reported_sigma": 28.209999999999994,
+          "sigma": 28.209999999999997,
+          "value": 282.1
+        },
+        {
+          "angle_deg": 16.88,
+          "chi2_final": 0.001757286399999439,
+          "chi2_initial": 23.009472876771387,
+          "point_id": "T0101-002-0:135:5",
+          "reported_sigma": 9.245,
+          "sigma": 9.245,
+          "value": 92.45
+        },
+        {
+          "angle_deg": 18.93,
+          "chi2_final": 0.011824746369238177,
+          "chi2_initial": 54.92402917553683,
+          "point_id": "T0101-002-0:135:6",
+          "reported_sigma": 2.449,
+          "sigma": 2.449,
+          "value": 24.490000000000002
+        },
+        {
+          "angle_deg": 20.98,
+          "chi2_final": 0.040596913866169336,
+          "chi2_initial": 12.45333523113873,
+          "point_id": "T0101-002-0:135:7",
+          "reported_sigma": 1.6689999999999998,
+          "sigma": 1.6689999999999998,
+          "value": 16.69
+        },
+        {
+          "angle_deg": 23.04,
+          "chi2_final": 0.01622123302182967,
+          "chi2_initial": 46.30645959378391,
+          "point_id": "T0101-002-0:135:8",
+          "reported_sigma": 2.2729999999999997,
+          "sigma": 2.2729999999999997,
+          "value": 22.73
+        },
+        {
+          "angle_deg": 25.06,
+          "chi2_final": 0.013422678524874056,
+          "chi2_initial": 29.528673645948203,
+          "point_id": "T0101-002-0:135:9",
+          "reported_sigma": 2.395,
+          "sigma": 2.395,
+          "value": 23.95
+        },
+        {
+          "angle_deg": 27.11,
+          "chi2_final": 0.035383143641373016,
+          "chi2_initial": 12.714720526655467,
+          "point_id": "T0101-002-0:135:10",
+          "reported_sigma": 2.036,
+          "sigma": 2.036,
+          "value": 20.36
+        },
+        {
+          "angle_deg": 29.16,
+          "chi2_final": 0.1434513435694475,
+          "chi2_initial": 1.6860174357486872,
+          "point_id": "T0101-002-0:135:11",
+          "reported_sigma": 1.3840000000000001,
+          "sigma": 1.3840000000000001,
+          "value": 13.84
+        },
+        {
+          "angle_deg": 31.21,
+          "chi2_final": 0.4431102037431635,
+          "chi2_initial": 1.3411775254451885,
+          "point_id": "T0101-002-0:135:12",
+          "reported_sigma": 0.8120000000000002,
+          "sigma": 0.812,
+          "value": 8.120000000000001
+        },
+        {
+          "angle_deg": 32.93,
+          "chi2_final": 0.685635170841035,
+          "chi2_initial": 9.101554701345592,
+          "point_id": "T0101-002-0:135:13",
+          "reported_sigma": 0.48350000000000004,
+          "sigma": 0.4835,
+          "value": 4.835
+        },
+        {
+          "angle_deg": 34.98,
+          "chi2_final": 1.9218908066157545,
+          "chi2_initial": 5.132093641673071,
+          "point_id": "T0101-002-0:135:14",
+          "reported_sigma": 0.2952,
+          "sigma": 0.2952,
+          "value": 2.9520000000000004
+        },
+        {
+          "angle_deg": 37.03,
+          "chi2_final": 0.8133963881099929,
+          "chi2_initial": 0.17147753963125154,
+          "point_id": "T0101-002-0:135:15",
+          "reported_sigma": 0.2021,
+          "sigma": 0.2021,
+          "value": 2.021
+        },
+        {
+          "angle_deg": 39.07,
+          "chi2_final": 0.41423178407554984,
+          "chi2_initial": 11.822884485668547,
+          "point_id": "T0101-002-0:135:16",
+          "reported_sigma": 0.1653,
+          "sigma": 0.1653,
+          "value": 1.653
+        },
+        {
+          "angle_deg": 41.12,
+          "chi2_final": 0.006712776794915092,
+          "chi2_initial": 17.98225664128526,
+          "point_id": "T0101-002-0:135:17",
+          "reported_sigma": 0.1262,
+          "sigma": 0.1262,
+          "value": 1.262
+        },
+        {
+          "angle_deg": 43.16,
+          "chi2_final": 0.05601591537808525,
+          "chi2_initial": 12.973177583526864,
+          "point_id": "T0101-002-0:135:18",
+          "reported_sigma": 0.09222,
+          "sigma": 0.09222,
+          "value": 0.9222
+        },
+        {
+          "angle_deg": 45.2,
+          "chi2_final": 0.011601131575678544,
+          "chi2_initial": 3.0049021187524594,
+          "point_id": "T0101-002-0:135:19",
+          "reported_sigma": 0.06176,
+          "sigma": 0.06176,
+          "value": 0.6176
+        },
+        {
+          "angle_deg": 47.24,
+          "chi2_final": 0.24667052782414164,
+          "chi2_initial": 0.37753359046736096,
+          "point_id": "T0101-002-0:135:20",
+          "reported_sigma": 0.04018999999999999,
+          "sigma": 0.04019,
+          "value": 0.40190000000000003
+        },
+        {
+          "angle_deg": 49.28,
+          "chi2_final": 4.7467273832389445,
+          "chi2_initial": 0.917584761909987,
+          "point_id": "T0101-002-0:135:21",
+          "reported_sigma": 0.0304,
+          "sigma": 0.0304,
+          "value": 0.304
+        },
+        {
+          "angle_deg": 51.32,
+          "chi2_final": 8.87685736867889,
+          "chi2_initial": 0.0073584481178677955,
+          "point_id": "T0101-002-0:135:22",
+          "reported_sigma": 0.02419,
+          "sigma": 0.02419,
+          "value": 0.2419
+        },
+        {
+          "angle_deg": 53.36,
+          "chi2_final": 8.601983520451727,
+          "chi2_initial": 2.051600975655677,
+          "point_id": "T0101-002-0:135:23",
+          "reported_sigma": 0.019959999999999995,
+          "sigma": 0.01996,
+          "value": 0.1996
+        },
+        {
+          "angle_deg": 55.39,
+          "chi2_final": 5.006609505879761,
+          "chi2_initial": 6.180211181688721,
+          "point_id": "T0101-002-0:135:24",
+          "reported_sigma": 0.015719999999999998,
+          "sigma": 0.015719999999999998,
+          "value": 0.1572
+        },
+        {
+          "angle_deg": 57.42,
+          "chi2_final": 1.4359724811220482,
+          "chi2_initial": 7.275312697084789,
+          "point_id": "T0101-002-0:135:25",
+          "reported_sigma": 0.01127,
+          "sigma": 0.01127,
+          "value": 0.11270000000000001
+        },
+        {
+          "angle_deg": 59.46,
+          "chi2_final": 0.011617807755379617,
+          "chi2_initial": 3.2102916042241914,
+          "point_id": "T0101-002-0:135:26",
+          "reported_sigma": 0.007123999999999999,
+          "sigma": 0.007124,
+          "value": 0.07124
+        },
+        {
+          "angle_deg": 61.48,
+          "chi2_final": 1.9194861855352374,
+          "chi2_initial": 0.20283670789678757,
+          "point_id": "T0101-002-0:135:27",
+          "reported_sigma": 0.004056,
+          "sigma": 0.004056,
+          "value": 0.04056
+        },
+        {
+          "angle_deg": 63.51,
+          "chi2_final": 5.398133699993603,
+          "chi2_initial": 19.69016351972521,
+          "point_id": "T0101-002-0:135:28",
+          "reported_sigma": 0.002131,
+          "sigma": 0.002131,
+          "value": 0.021310000000000003
+        },
+        {
+          "angle_deg": 65.54,
+          "chi2_final": 1.591494318718754,
+          "chi2_initial": 56.79851837877855,
+          "point_id": "T0101-002-0:135:29",
+          "reported_sigma": 0.001263,
+          "sigma": 0.001263,
+          "value": 0.012629999999999999
+        },
+        {
+          "angle_deg": 67.56,
+          "chi2_final": 0.6149119112325766,
+          "chi2_initial": 41.10168368001469,
+          "point_id": "T0101-002-0:135:30",
+          "reported_sigma": 0.000965,
+          "sigma": 0.000965,
+          "value": 0.00965
+        },
+        {
+          "angle_deg": 69.58,
+          "chi2_final": 6.552760609702463,
+          "chi2_initial": 1.478707857512912,
+          "point_id": "T0101-002-0:135:31",
+          "reported_sigma": 0.001013,
+          "sigma": 0.001013,
+          "value": 0.01013
+        },
+        {
+          "angle_deg": 71.6,
+          "chi2_final": 4.58772159030162,
+          "chi2_initial": 1.8228338334677483,
+          "point_id": "T0101-002-0:135:32",
+          "reported_sigma": 0.0009625000000000001,
+          "sigma": 0.0009625000000000001,
+          "value": 0.009625
+        },
+        {
+          "angle_deg": 73.62,
+          "chi2_final": 2.3249653702179205,
+          "chi2_initial": 7.387736744606614,
+          "point_id": "T0101-002-0:135:33",
+          "reported_sigma": 0.0008657000000000001,
+          "sigma": 0.0008657000000000001,
+          "value": 0.008657
+        },
+        {
+          "angle_deg": 75.64,
+          "chi2_final": 0.007191776939007218,
+          "chi2_initial": 4.658101397490949,
+          "point_id": "T0101-002-0:135:34",
+          "reported_sigma": 0.000626,
+          "sigma": 0.000626,
+          "value": 0.00626
+        },
+        {
+          "angle_deg": 77.65,
+          "chi2_final": 0.002637799651822944,
+          "chi2_initial": 3.3988223731327927,
+          "point_id": "T0101-002-0:135:35",
+          "reported_sigma": 0.00047299999999999995,
+          "sigma": 0.000473,
+          "value": 0.00473
+        },
+        {
+          "angle_deg": 79.67,
+          "chi2_final": 1.7371545537706985,
+          "chi2_initial": 1.638309140653643,
+          "point_id": "T0101-002-0:135:36",
+          "reported_sigma": 0.00026399999999999997,
+          "sigma": 0.00026399999999999997,
+          "value": 0.00264
+        },
+        {
+          "angle_deg": 81.68,
+          "chi2_final": 4.814120666966424,
+          "chi2_initial": 47.87441663994946,
+          "point_id": "T0101-002-0:135:37",
+          "reported_sigma": 0.0001311,
+          "sigma": 0.00013110000000000002,
+          "value": 0.001311
+        },
+        {
+          "angle_deg": 83.69,
+          "chi2_final": 5.005009438083801,
+          "chi2_initial": 273.6735327107956,
+          "point_id": "T0101-002-0:135:38",
+          "reported_sigma": 5.93e-05,
+          "sigma": 5.9300000000000005e-05,
+          "value": 0.000593
+        },
+        {
+          "angle_deg": 85.69,
+          "chi2_final": 2.50128651807429,
+          "chi2_initial": 667.3554717576257,
+          "point_id": "T0101-002-0:135:39",
+          "reported_sigma": 2.9729999999999998e-05,
+          "sigma": 2.9729999999999998e-05,
+          "value": 0.0002973
+        },
+        {
+          "angle_deg": 87.7,
+          "chi2_final": 0.6002505464099941,
+          "chi2_initial": 242.34539915983018,
+          "point_id": "T0101-002-0:135:40",
+          "reported_sigma": 2.7150000000000003e-05,
+          "sigma": 2.7150000000000003e-05,
+          "value": 0.00027150000000000004
+        },
+        {
+          "angle_deg": 89.7,
+          "chi2_final": 30.915248092847612,
+          "chi2_initial": 67.56630777294218,
+          "point_id": "T0101-002-0:135:41",
+          "reported_sigma": 2.483e-05,
+          "sigma": 2.483e-05,
+          "value": 0.0002483
+        },
+        {
+          "angle_deg": 91.7,
+          "chi2_final": 0.409973160182836,
+          "chi2_initial": 10.04165061280221,
+          "point_id": "T0101-002-0:135:42",
+          "reported_sigma": 4.5459999999999995e-05,
+          "sigma": 4.5459999999999995e-05,
+          "value": 0.0004546
+        },
+        {
+          "angle_deg": 93.7,
+          "chi2_final": 0.3073279846856333,
+          "chi2_initial": 32.0606692744232,
+          "point_id": "T0101-002-0:135:43",
+          "reported_sigma": 5.4210000000000004e-05,
+          "sigma": 5.421e-05,
+          "value": 0.0005421
+        }
+      ],
+      "raw": "raw/76e491a083558cba524655112ee1fe52ab5b5ae0.txt",
+      "raw_sha256": "ec7221e3ef6b8b0182f1315e65dc077137e042dcd1153656e72e173229bbdb94",
+      "reaction": "p + Ca-40",
+      "reference_chi2_N": 2.6369618378095474,
+      "sigma_source": "EXFOR",
+      "split": "test",
+      "start": {
+        "a": "0.671852",
+        "coulomb_r0": "0.9945567795493597",
+        "imag_a": "0.671852",
+        "imag_r0": "0.9171763339414621",
+        "imaginary_form": "superposition",
+        "potential_mode": "woods_saxon",
+        "projectile_spin": "0.5",
+        "r0": "0.9171763339414621",
+        "real_form": "volume",
+        "spin_orbit_mode": "j_split",
+        "spin_orbit_real_a": "0.59",
+        "spin_orbit_real_r0": "0.7708253520823349",
+        "spin_orbit_v0": "3.4120383965952263",
+        "spin_orbit_w0": "-1.3750796868347896",
+        "surface_imag_a": "0.53952",
+        "surface_imag_r0": "0.9967440377936839",
+        "surface_v0": "0.0",
+        "surface_w0": "0.7057999236927212",
+        "v0": "19.159248380023463",
+        "w0": "11.682010338883932"
+      },
+      "unit": "mb/sr"
+    },
+    {
+      "angle_range": [
+        4.0,
+        162.0
+      ],
+      "binary": "d64f8d839fcf0c61238a1ee075b25c10859e11112cb2b83fc57a2ed77e9f05f7",
+      "candidates": [
+        "builtin:koning-delaroche-2003-p",
+        "builtin:becchetti-greenlees-1969-p",
+        "builtin:varner-ch89-1991-p",
+        "ripl:4420"
+      ],
+      "frame": "cm",
+      "id": "DS-8de885ed56bdfc",
+      "key": [
+        "exfor_api",
+        "O0142-005-0",
+        30.3,
+        "lab",
+        "differential_cross_section"
+      ],
+      "native_start": {
+        "energy_cm_mev": "29.768",
+        "energy_lab_MeV": "30.3",
+        "energy_lab_mev": "30.3",
+        "exfor_id": "O0142-005-0",
+        "fitda": "[0, 0, 0, 0, 0, 0, 0, 0]",
+        "geometry_alpha": "3.825862365544778",
+        "impot": "[2, 1, -2.9087337076583397, 1.1979369617969065, 0.6694728, 2, -6.866055137424704, 1.2817600815061154, 0.547848, 4.583, 4.904, 1, 5.23258176569202, -0.1649939383647295, 1.0162878004010811, 0.59, 3.888]",
+        "integration": "[12.0, 0.05, 0, 20, 100, 1.0, 169.0, 1.0, 18, 0]",
+        "nuc": "[1, 1, 1.25, 1, 26, 56, 1.22, 1, 30.3, 29.768, 1.25, 4.668, 0, 0]",
+        "pot": "[1.2614707638487985, 1, 1, -47.80349230173805, 1.1979369617969065, 0.6694728, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 4.826, 4.583, 1.0, 1.0]",
+        "reaction": "p + Fe-56",
+        "stage": "initial"
+      },
+      "normalization": 1,
+      "omp": "builtin:koning-delaroche-2003-p",
+      "points": [
+        {
+          "angle_deg": 4.0,
+          "chi2_final": 1.6649778515629203,
+          "chi2_initial": 1.6649778515629203,
+          "point_id": "O0142-005-0:30.3:1",
+          "reported_sigma": 55084.0,
+          "sigma": 55084.0,
+          "value": 534800.0
+        },
+        {
+          "angle_deg": 6.0,
+          "chi2_final": 0.30151581403527067,
+          "chi2_initial": 0.30151581403527067,
+          "point_id": "O0142-005-0:30.3:2",
+          "reported_sigma": 7940.2,
+          "sigma": 7940.2,
+          "value": 107300.0
+        },
+        {
+          "angle_deg": 8.0,
+          "chi2_final": 2.249681539931754,
+          "chi2_initial": 2.249681539931754,
+          "point_id": "O0142-005-0:30.3:3",
+          "reported_sigma": 1601.4,
+          "sigma": 1601.3999999999999,
+          "value": 31400.0
+        },
+        {
+          "angle_deg": 10.0,
+          "chi2_final": 2.785039738253367,
+          "chi2_initial": 2.785039738253367,
+          "point_id": "O0142-005-0:30.3:4",
+          "reported_sigma": 543.52,
+          "sigma": 543.52,
+          "value": 12640.0
+        },
+        {
+          "angle_deg": 12.0,
+          "chi2_final": 9.116207917003196,
+          "chi2_initial": 9.116207917003196,
+          "point_id": "O0142-005-0:30.3:5",
+          "reported_sigma": 218.69,
+          "sigma": 218.69,
+          "value": 6834.0
+        },
+        {
+          "angle_deg": 14.0,
+          "chi2_final": 4.228599719908062,
+          "chi2_initial": 4.228599719908062,
+          "point_id": "O0142-005-0:30.3:6",
+          "reported_sigma": 120.36,
+          "sigma": 120.36,
+          "value": 4011.9999999999995
+        },
+        {
+          "angle_deg": 16.0,
+          "chi2_final": 5.850234102425243,
+          "chi2_initial": 5.850234102425243,
+          "point_id": "O0142-005-0:30.3:7",
+          "reported_sigma": 64.35000000000001,
+          "sigma": 64.35000000000001,
+          "value": 2574.0
+        },
+        {
+          "angle_deg": 18.0,
+          "chi2_final": 2.474828700470574,
+          "chi2_initial": 2.474828700470574,
+          "point_id": "O0142-005-0:30.3:8",
+          "reported_sigma": 45.08000000000001,
+          "sigma": 45.080000000000005,
+          "value": 1610.0
+        },
+        {
+          "angle_deg": 20.0,
+          "chi2_final": 6.050263967277021,
+          "chi2_initial": 6.050263967277021,
+          "point_id": "O0142-005-0:30.3:9",
+          "reported_sigma": 18.558999999999997,
+          "sigma": 18.558999999999997,
+          "value": 976.8
+        },
+        {
+          "angle_deg": 22.0,
+          "chi2_final": 5.099117210668263,
+          "chi2_initial": 5.099117210668263,
+          "point_id": "O0142-005-0:30.3:10",
+          "reported_sigma": 10.237,
+          "sigma": 10.237,
+          "value": 538.8
+        },
+        {
+          "angle_deg": 24.0,
+          "chi2_final": 7.770925729011465,
+          "chi2_initial": 7.770925729011465,
+          "point_id": "O0142-005-0:30.3:11",
+          "reported_sigma": 6.1042,
+          "sigma": 6.1042,
+          "value": 265.40000000000003
+        },
+        {
+          "angle_deg": 26.0,
+          "chi2_final": 0.6691466549889918,
+          "chi2_initial": 0.6691466549889918,
+          "point_id": "O0142-005-0:30.3:12",
+          "reported_sigma": 2.5275000000000003,
+          "sigma": 2.5275,
+          "value": 97.21000000000001
+        },
+        {
+          "angle_deg": 28.0,
+          "chi2_final": 14.78132256759791,
+          "chi2_initial": 14.78132256759791,
+          "point_id": "O0142-005-0:30.3:13",
+          "reported_sigma": 1.0016,
+          "sigma": 1.0016,
+          "value": 29.46
+        },
+        {
+          "angle_deg": 30.0,
+          "chi2_final": 2.0056820167704057,
+          "chi2_initial": 2.0056820167704057,
+          "point_id": "O0142-005-0:30.3:14",
+          "reported_sigma": 0.68442,
+          "sigma": 0.68442,
+          "value": 13.42
+        },
+        {
+          "angle_deg": 32.0,
+          "chi2_final": 0.0399092924066554,
+          "chi2_initial": 0.0399092924066554,
+          "point_id": "O0142-005-0:30.3:15",
+          "reported_sigma": 0.7756799999999999,
+          "sigma": 0.7756799999999999,
+          "value": 32.32
+        },
+        {
+          "angle_deg": 34.0,
+          "chi2_final": 2.366059777571114,
+          "chi2_initial": 2.366059777571114,
+          "point_id": "O0142-005-0:30.3:16",
+          "reported_sigma": 1.0301,
+          "sigma": 1.0301,
+          "value": 64.38000000000001
+        },
+        {
+          "angle_deg": 36.0,
+          "chi2_final": 0.9472828920147627,
+          "chi2_initial": 0.9472828920147627,
+          "point_id": "O0142-005-0:30.3:17",
+          "reported_sigma": 1.4224,
+          "sigma": 1.4224,
+          "value": 101.6
+        },
+        {
+          "angle_deg": 38.0,
+          "chi2_final": 1.9810089359007512,
+          "chi2_initial": 1.9810089359007512,
+          "point_id": "O0142-005-0:30.3:18",
+          "reported_sigma": 1.3684,
+          "sigma": 1.3684,
+          "value": 124.39999999999999
+        },
+        {
+          "angle_deg": 40.0,
+          "chi2_final": 0.0007227854945199195,
+          "chi2_initial": 0.0007227854945199195,
+          "point_id": "O0142-005-0:30.3:19",
+          "reported_sigma": 1.8226,
+          "sigma": 1.8226,
+          "value": 140.2
+        },
+        {
+          "angle_deg": 42.0,
+          "chi2_final": 4.664380288197438,
+          "chi2_initial": 4.664380288197438,
+          "point_id": "O0142-005-0:30.3:20",
+          "reported_sigma": 1.5158,
+          "sigma": 1.5158,
+          "value": 137.8
+        },
+        {
+          "angle_deg": 44.0,
+          "chi2_final": 1.318549147907576,
+          "chi2_initial": 1.318549147907576,
+          "point_id": "O0142-005-0:30.3:21",
+          "reported_sigma": 1.4223000000000001,
+          "sigma": 1.4223000000000001,
+          "value": 129.3
+        },
+        {
+          "angle_deg": 46.0,
+          "chi2_final": 2.6474735984583444,
+          "chi2_initial": 2.6474735984583444,
+          "point_id": "O0142-005-0:30.3:22",
+          "reported_sigma": 1.3296000000000001,
+          "sigma": 1.3296000000000001,
+          "value": 110.8
+        },
+        {
+          "angle_deg": 48.0,
+          "chi2_final": 0.12891319432147264,
+          "chi2_initial": 0.12891319432147264,
+          "point_id": "O0142-005-0:30.3:23",
+          "reported_sigma": 1.0951,
+          "sigma": 1.0951,
+          "value": 91.25999999999999
+        },
+        {
+          "angle_deg": 50.0,
+          "chi2_final": 0.8630123132435784,
+          "chi2_initial": 0.8630123132435784,
+          "point_id": "O0142-005-0:30.3:24",
+          "reported_sigma": 0.8264400000000001,
+          "sigma": 0.8264400000000001,
+          "value": 68.87
+        },
+        {
+          "angle_deg": 52.0,
+          "chi2_final": 1.1758189152405552,
+          "chi2_initial": 1.1758189152405552,
+          "point_id": "O0142-005-0:30.3:25",
+          "reported_sigma": 0.51546,
+          "sigma": 0.51546,
+          "value": 46.86
+        },
+        {
+          "angle_deg": 54.0,
+          "chi2_final": 10.202525191536248,
+          "chi2_initial": 10.202525191536248,
+          "point_id": "O0142-005-0:30.3:26",
+          "reported_sigma": 0.38220000000000004,
+          "sigma": 0.38220000000000004,
+          "value": 31.850000000000005
+        },
+        {
+          "angle_deg": 56.0,
+          "chi2_final": 18.398018430087312,
+          "chi2_initial": 18.398018430087312,
+          "point_id": "O0142-005-0:30.3:27",
+          "reported_sigma": 0.2767800000000001,
+          "sigma": 0.27678,
+          "value": 19.77
+        },
+        {
+          "angle_deg": 58.0,
+          "chi2_final": 61.21481192502122,
+          "chi2_initial": 61.21481192502122,
+          "point_id": "O0142-005-0:30.3:28",
+          "reported_sigma": 0.23651999999999998,
+          "sigma": 0.23651999999999998,
+          "value": 13.14
+        },
+        {
+          "angle_deg": 60.0,
+          "chi2_final": 35.9164398298393,
+          "chi2_initial": 35.9164398298393,
+          "point_id": "O0142-005-0:30.3:29",
+          "reported_sigma": 0.27356,
+          "sigma": 0.27356,
+          "value": 9.77
+        },
+        {
+          "angle_deg": 62.0,
+          "chi2_final": 90.55852430456461,
+          "chi2_initial": 90.55852430456461,
+          "point_id": "O0142-005-0:30.3:30",
+          "reported_sigma": 0.18799,
+          "sigma": 0.18799,
+          "value": 9.894
+        },
+        {
+          "angle_deg": 64.0,
+          "chi2_final": 28.227628485303605,
+          "chi2_initial": 28.227628485303605,
+          "point_id": "O0142-005-0:30.3:31",
+          "reported_sigma": 0.20034,
+          "sigma": 0.20034,
+          "value": 11.129999999999999
+        },
+        {
+          "angle_deg": 66.0,
+          "chi2_final": 19.672655095572765,
+          "chi2_initial": 19.672655095572765,
+          "point_id": "O0142-005-0:30.3:32",
+          "reported_sigma": 0.22240000000000001,
+          "sigma": 0.22240000000000001,
+          "value": 13.899999999999999
+        },
+        {
+          "angle_deg": 68.0,
+          "chi2_final": 1.4879629604356182,
+          "chi2_initial": 1.4879629604356182,
+          "point_id": "O0142-005-0:30.3:33",
+          "reported_sigma": 0.25680000000000003,
+          "sigma": 0.25680000000000003,
+          "value": 16.049999999999997
+        },
+        {
+          "angle_deg": 70.0,
+          "chi2_final": 1.6245233348574775,
+          "chi2_initial": 1.6245233348574775,
+          "point_id": "O0142-005-0:30.3:34",
+          "reported_sigma": 0.26325000000000004,
+          "sigma": 0.26325,
+          "value": 17.55
+        },
+        {
+          "angle_deg": 72.0,
+          "chi2_final": 4.1496836375432915,
+          "chi2_initial": 4.1496836375432915,
+          "point_id": "O0142-005-0:30.3:35",
+          "reported_sigma": 0.27645000000000003,
+          "sigma": 0.27645000000000003,
+          "value": 18.43
+        },
+        {
+          "angle_deg": 74.0,
+          "chi2_final": 17.936951996303918,
+          "chi2_initial": 17.936951996303918,
+          "point_id": "O0142-005-0:30.3:36",
+          "reported_sigma": 0.2673,
+          "sigma": 0.2673,
+          "value": 17.82
+        },
+        {
+          "angle_deg": 76.0,
+          "chi2_final": 23.926443015555797,
+          "chi2_initial": 23.926443015555797,
+          "point_id": "O0142-005-0:30.3:37",
+          "reported_sigma": 0.24959999999999993,
+          "sigma": 0.2496,
+          "value": 16.639999999999997
+        },
+        {
+          "angle_deg": 78.0,
+          "chi2_final": 47.897715842864336,
+          "chi2_initial": 47.897715842864336,
+          "point_id": "O0142-005-0:30.3:38",
+          "reported_sigma": 0.19032,
+          "sigma": 0.19032000000000002,
+          "value": 14.64
+        },
+        {
+          "angle_deg": 80.0,
+          "chi2_final": 11.278192682095183,
+          "chi2_initial": 11.278192682095183,
+          "point_id": "O0142-005-0:30.3:39",
+          "reported_sigma": 0.18116000000000004,
+          "sigma": 0.18116000000000002,
+          "value": 12.94
+        },
+        {
+          "angle_deg": 82.0,
+          "chi2_final": 7.497224862052648,
+          "chi2_initial": 7.497224862052648,
+          "point_id": "O0142-005-0:30.3:40",
+          "reported_sigma": 0.19779,
+          "sigma": 0.19779,
+          "value": 10.41
+        },
+        {
+          "angle_deg": 84.0,
+          "chi2_final": 0.5936241634156704,
+          "chi2_initial": 0.5936241634156704,
+          "point_id": "O0142-005-0:30.3:41",
+          "reported_sigma": 0.18273,
+          "sigma": 0.18273,
+          "value": 8.306
+        },
+        {
+          "angle_deg": 86.0,
+          "chi2_final": 0.45118018480341826,
+          "chi2_initial": 0.45118018480341826,
+          "point_id": "O0142-005-0:30.3:42",
+          "reported_sigma": 0.15239999999999998,
+          "sigma": 0.15239999999999998,
+          "value": 6.35
+        },
+        {
+          "angle_deg": 88.0,
+          "chi2_final": 22.429638734454304,
+          "chi2_initial": 22.429638734454304,
+          "point_id": "O0142-005-0:30.3:43",
+          "reported_sigma": 0.13894,
+          "sigma": 0.13894,
+          "value": 5.146000000000001
+        },
+        {
+          "angle_deg": 90.0,
+          "chi2_final": 68.6836959629282,
+          "chi2_initial": 68.6836959629282,
+          "point_id": "O0142-005-0:30.3:44",
+          "reported_sigma": 0.10163,
+          "sigma": 0.10163,
+          "value": 4.065
+        },
+        {
+          "angle_deg": 92.0,
+          "chi2_final": 253.06954837037924,
+          "chi2_initial": 253.06954837037924,
+          "point_id": "O0142-005-0:30.3:45",
+          "reported_sigma": 0.08845799999999998,
+          "sigma": 0.088458,
+          "value": 3.846
+        },
+        {
+          "angle_deg": 94.0,
+          "chi2_final": 102.73501801731044,
+          "chi2_initial": 102.73501801731044,
+          "point_id": "O0142-005-0:30.3:46",
+          "reported_sigma": 0.077031,
+          "sigma": 0.077031,
+          "value": 2.853
+        },
+        {
+          "angle_deg": 96.0,
+          "chi2_final": 77.30782294452642,
+          "chi2_initial": 77.30782294452642,
+          "point_id": "O0142-005-0:30.3:47",
+          "reported_sigma": 0.071793,
+          "sigma": 0.071793,
+          "value": 2.659
+        },
+        {
+          "angle_deg": 98.0,
+          "chi2_final": 59.564530419082566,
+          "chi2_initial": 59.564530419082566,
+          "point_id": "O0142-005-0:30.3:48",
+          "reported_sigma": 0.07495199999999999,
+          "sigma": 0.07495199999999999,
+          "value": 2.776
+        },
+        {
+          "angle_deg": 100.0,
+          "chi2_final": 14.901740643488079,
+          "chi2_initial": 14.901740643488079,
+          "point_id": "O0142-005-0:30.3:49",
+          "reported_sigma": 0.074655,
+          "sigma": 0.074655,
+          "value": 2.765
+        },
+        {
+          "angle_deg": 102.0,
+          "chi2_final": 0.6377342068790177,
+          "chi2_initial": 0.6377342068790177,
+          "point_id": "O0142-005-0:30.3:50",
+          "reported_sigma": 0.07069399999999999,
+          "sigma": 0.07069399999999999,
+          "value": 2.719
+        },
+        {
+          "angle_deg": 104.0,
+          "chi2_final": 1.0674450071439514,
+          "chi2_initial": 1.0674450071439514,
+          "point_id": "O0142-005-0:30.3:51",
+          "reported_sigma": 0.077625,
+          "sigma": 0.077625,
+          "value": 3.105
+        },
+        {
+          "angle_deg": 106.0,
+          "chi2_final": 0.6468988337179968,
+          "chi2_initial": 0.6468988337179968,
+          "point_id": "O0142-005-0:30.3:52",
+          "reported_sigma": 0.07488,
+          "sigma": 0.07488,
+          "value": 3.12
+        },
+        {
+          "angle_deg": 108.0,
+          "chi2_final": 7.515354045740766,
+          "chi2_initial": 7.515354045740766,
+          "point_id": "O0142-005-0:30.3:53",
+          "reported_sigma": 0.078156,
+          "sigma": 0.078156,
+          "value": 3.006
+        },
+        {
+          "angle_deg": 110.0,
+          "chi2_final": 17.233495355421514,
+          "chi2_initial": 17.233495355421514,
+          "point_id": "O0142-005-0:30.3:54",
+          "reported_sigma": 0.07376200000000001,
+          "sigma": 0.07376200000000001,
+          "value": 2.837
+        },
+        {
+          "angle_deg": 112.0,
+          "chi2_final": 12.178929709770893,
+          "chi2_initial": 12.178929709770893,
+          "point_id": "O0142-005-0:30.3:55",
+          "reported_sigma": 0.070616,
+          "sigma": 0.070616,
+          "value": 2.716
+        },
+        {
+          "angle_deg": 114.0,
+          "chi2_final": 0.04105232123384155,
+          "chi2_initial": 0.04105232123384155,
+          "point_id": "O0142-005-0:30.3:56",
+          "reported_sigma": 0.06986200000000001,
+          "sigma": 0.06986200000000001,
+          "value": 2.6870000000000003
+        },
+        {
+          "angle_deg": 116.0,
+          "chi2_final": 2.1680548879379837,
+          "chi2_initial": 2.1680548879379837,
+          "point_id": "O0142-005-0:30.3:57",
+          "reported_sigma": 0.064204,
+          "sigma": 0.064204,
+          "value": 2.2929999999999997
+        },
+        {
+          "angle_deg": 118.0,
+          "chi2_final": 2.196178518718606,
+          "chi2_initial": 2.196178518718606,
+          "point_id": "O0142-005-0:30.3:58",
+          "reported_sigma": 0.06438,
+          "sigma": 0.06438,
+          "value": 2.146
+        },
+        {
+          "angle_deg": 120.0,
+          "chi2_final": 10.375104901029632,
+          "chi2_initial": 10.375104901029632,
+          "point_id": "O0142-005-0:30.3:59",
+          "reported_sigma": 0.04872400000000001,
+          "sigma": 0.048724,
+          "value": 1.874
+        },
+        {
+          "angle_deg": 122.0,
+          "chi2_final": 5.989922326082328,
+          "chi2_initial": 5.989922326082328,
+          "point_id": "O0142-005-0:30.3:60",
+          "reported_sigma": 0.042364000000000006,
+          "sigma": 0.042364000000000006,
+          "value": 1.5130000000000001
+        },
+        {
+          "angle_deg": 124.0,
+          "chi2_final": 34.031142436770956,
+          "chi2_initial": 34.031142436770956,
+          "point_id": "O0142-005-0:30.3:61",
+          "reported_sigma": 0.04161000000000001,
+          "sigma": 0.04161,
+          "value": 1.387
+        },
+        {
+          "angle_deg": 126.0,
+          "chi2_final": 10.00991984749651,
+          "chi2_initial": 10.00991984749651,
+          "point_id": "O0142-005-0:30.3:62",
+          "reported_sigma": 0.033216,
+          "sigma": 0.033216,
+          "value": 1.038
+        },
+        {
+          "angle_deg": 128.0,
+          "chi2_final": 13.756289251511339,
+          "chi2_initial": 13.756289251511339,
+          "point_id": "O0142-005-0:30.3:63",
+          "reported_sigma": 0.029349999999999998,
+          "sigma": 0.029349999999999998,
+          "value": 0.8894000000000001
+        },
+        {
+          "angle_deg": 130.0,
+          "chi2_final": 6.841150727489971,
+          "chi2_initial": 6.841150727489971,
+          "point_id": "O0142-005-0:30.3:64",
+          "reported_sigma": 0.029847000000000002,
+          "sigma": 0.029847000000000002,
+          "value": 0.7653
+        },
+        {
+          "angle_deg": 132.0,
+          "chi2_final": 0.00011213186356781987,
+          "chi2_initial": 0.00011213186356781987,
+          "point_id": "O0142-005-0:30.3:65",
+          "reported_sigma": 0.025931999999999997,
+          "sigma": 0.025931999999999997,
+          "value": 0.6483
+        },
+        {
+          "angle_deg": 134.0,
+          "chi2_final": 12.292915212428861,
+          "chi2_initial": 12.292915212428861,
+          "point_id": "O0142-005-0:30.3:66",
+          "reported_sigma": 0.025027,
+          "sigma": 0.025027,
+          "value": 0.5688
+        },
+        {
+          "angle_deg": 136.0,
+          "chi2_final": 49.96966588081392,
+          "chi2_initial": 49.96966588081392,
+          "point_id": "O0142-005-0:30.3:67",
+          "reported_sigma": 0.023509000000000002,
+          "sigma": 0.023509000000000002,
+          "value": 0.5343
+        },
+        {
+          "angle_deg": 138.0,
+          "chi2_final": 114.29588821548141,
+          "chi2_initial": 114.29588821548141,
+          "point_id": "O0142-005-0:30.3:68",
+          "reported_sigma": 0.024365,
+          "sigma": 0.024365,
+          "value": 0.5075999999999999
+        },
+        {
+          "angle_deg": 140.0,
+          "chi2_final": 90.72950820469967,
+          "chi2_initial": 90.72950820469967,
+          "point_id": "O0142-005-0:30.3:69",
+          "reported_sigma": 0.026245999999999995,
+          "sigma": 0.026246,
+          "value": 0.5965
+        },
+        {
+          "angle_deg": 142.0,
+          "chi2_final": 111.6642800716631,
+          "chi2_initial": 111.6642800716631,
+          "point_id": "O0142-005-0:30.3:70",
+          "reported_sigma": 0.031371,
+          "sigma": 0.031371,
+          "value": 0.5919
+        },
+        {
+          "angle_deg": 144.0,
+          "chi2_final": 71.66347336104579,
+          "chi2_initial": 71.66347336104579,
+          "point_id": "O0142-005-0:30.3:71",
+          "reported_sigma": 0.029524000000000005,
+          "sigma": 0.029524,
+          "value": 0.7381
+        },
+        {
+          "angle_deg": 146.0,
+          "chi2_final": 46.20017106107573,
+          "chi2_initial": 46.20017106107573,
+          "point_id": "O0142-005-0:30.3:72",
+          "reported_sigma": 0.034958,
+          "sigma": 0.034958,
+          "value": 0.7945
+        },
+        {
+          "angle_deg": 148.0,
+          "chi2_final": 35.592441621851776,
+          "chi2_initial": 35.592441621851776,
+          "point_id": "O0142-005-0:30.3:73",
+          "reported_sigma": 0.036612,
+          "sigma": 0.036612,
+          "value": 0.8321
+        },
+        {
+          "angle_deg": 150.0,
+          "chi2_final": 4.0107430299196265,
+          "chi2_initial": 4.0107430299196265,
+          "point_id": "O0142-005-0:30.3:74",
+          "reported_sigma": 0.03316,
+          "sigma": 0.03316,
+          "value": 0.9753000000000001
+        },
+        {
+          "angle_deg": 152.0,
+          "chi2_final": 0.011515919636300631,
+          "chi2_initial": 0.011515919636300631,
+          "point_id": "O0142-005-0:30.3:75",
+          "reported_sigma": 0.04048,
+          "sigma": 0.04048,
+          "value": 1.012
+        },
+        {
+          "angle_deg": 154.0,
+          "chi2_final": 0.5722573902968369,
+          "chi2_initial": 0.5722573902968369,
+          "point_id": "O0142-005-0:30.3:76",
+          "reported_sigma": 0.041362,
+          "sigma": 0.041362,
+          "value": 0.9848000000000001
+        },
+        {
+          "angle_deg": 156.0,
+          "chi2_final": 11.507342955720983,
+          "chi2_initial": 11.507342955720983,
+          "point_id": "O0142-005-0:30.3:77",
+          "reported_sigma": 0.039858,
+          "sigma": 0.039858,
+          "value": 1.0219999999999998
+        },
+        {
+          "angle_deg": 158.0,
+          "chi2_final": 43.95434617696715,
+          "chi2_initial": 43.95434617696715,
+          "point_id": "O0142-005-0:30.3:78",
+          "reported_sigma": 0.042939,
+          "sigma": 0.042939,
+          "value": 1.101
+        },
+        {
+          "angle_deg": 160.0,
+          "chi2_final": 50.34301546844951,
+          "chi2_initial": 50.34301546844951,
+          "point_id": "O0142-005-0:30.3:79",
+          "reported_sigma": 0.03236,
+          "sigma": 0.03236,
+          "value": 0.9806000000000001
+        },
+        {
+          "angle_deg": 162.0,
+          "chi2_final": 19.98784373229866,
+          "chi2_initial": 19.98784373229866,
+          "point_id": "O0142-005-0:30.3:80",
+          "reported_sigma": 0.037186,
+          "sigma": 0.037186,
+          "value": 0.8648
+        }
+      ],
+      "raw": "raw/e838300fc18aa3b8e9af0c98088f383740a99a01.txt",
+      "raw_sha256": "09e6e2217b619aca221d2ad13edc5ad1d642acd8a063815ddb1735ceb28608ec",
+      "reaction": "p + Fe-56",
+      "reference_chi2_N": 23.10488710644801,
+      "sigma_source": "EXFOR",
+      "split": "test",
+      "start": {
+        "a": "0.6694728",
+        "coulomb_r0": "1.000072765253703",
+        "imag_a": "0.6694728",
+        "imag_r0": "0.9497042375588883",
+        "imaginary_form": "superposition",
+        "potential_mode": "woods_saxon",
+        "projectile_spin": "0.5",
+        "r0": "0.9497042375588883",
+        "real_form": "volume",
+        "spin_orbit_mode": "j_split",
+        "spin_orbit_real_a": "0.59",
+        "spin_orbit_real_r0": "0.8056958432708751",
+        "spin_orbit_v0": "5.23258176569202",
+        "spin_orbit_w0": "-0.1649939383647295",
+        "surface_imag_a": "0.547848",
+        "surface_imag_r0": "1.0161577944086837",
+        "surface_v0": "0.0",
+        "surface_w0": "6.866055137424704",
+        "v0": "47.80349230173805",
+        "w0": "2.9087337076583397"
+      },
+      "unit": "mb/sr"
+    },
+    {
+      "angle_range": [
+        4.0,
+        162.0
+      ],
+      "binary": "d64f8d839fcf0c61238a1ee075b25c10859e11112cb2b83fc57a2ed77e9f05f7",
+      "candidates": [
+        "builtin:koning-delaroche-2003-p",
+        "builtin:becchetti-greenlees-1969-p",
+        "builtin:varner-ch89-1991-p",
+        "ripl:4421"
+      ],
+      "frame": "cm",
+      "id": "DS-767299c5c3a108",
+      "key": [
+        "exfor_api",
+        "O0142-007-0",
+        30.3,
+        "lab",
+        "differential_cross_section"
+      ],
+      "native_start": {
+        "energy_cm_mev": "29.786",
+        "energy_lab_MeV": "30.3",
+        "energy_lab_mev": "30.3",
+        "exfor_id": "O0142-007-0",
+        "fitda": "[0, 0, 0, 0, 0, 0, 0, 0]",
+        "geometry_alpha": "3.8708766406277966",
+        "impot": "[2, 1, -2.8994238079989807, 1.1991692018792286, 0.6691754, 2, -6.632468180592578, 1.2810466052460496, 0.5488890000000001, 4.642, 4.959, 1, 5.238314458619988, -0.16476702983526234, 1.018254399644452, 0.59, 3.942]",
+        "integration": "[12.0, 0.05, 0, 20, 100, 1.0, 169.0, 1.0, 18, 0]",
+        "nuc": "[1, 1, 1.25, 1, 28, 58, 1.22, 1, 30.3, 29.786, 1.25, 4.722, 0, 0]",
+        "pot": "[1.2594691528366042, 1, 1, -47.35408892192652, 1.1991692018792286, 0.6691754, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 4.875, 4.642, 1.0, 1.0]",
+        "reaction": "p + Ni-58",
+        "stage": "initial"
+      },
+      "normalization": 1,
+      "omp": "builtin:koning-delaroche-2003-p",
+      "points": [
+        {
+          "angle_deg": 4.0,
+          "chi2_final": 4.034028999197483,
+          "chi2_initial": 4.034028999197483,
+          "point_id": "O0142-007-0:30.3:1",
+          "reported_sigma": 53078.99999999999,
+          "sigma": 53079.0,
+          "value": 610100.0
+        },
+        {
+          "angle_deg": 6.0,
+          "chi2_final": 0.01708235241260519,
+          "chi2_initial": 0.01708235241260519,
+          "point_id": "O0142-007-0:30.3:2",
+          "reported_sigma": 9461.4,
+          "sigma": 9461.4,
+          "value": 121300.0
+        },
+        {
+          "angle_deg": 8.0,
+          "chi2_final": 0.5511111706619236,
+          "chi2_initial": 0.5511111706619236,
+          "point_id": "O0142-007-0:30.3:3",
+          "reported_sigma": 2228.2999999999997,
+          "sigma": 2228.2999999999997,
+          "value": 35940.0
+        },
+        {
+          "angle_deg": 10.0,
+          "chi2_final": 0.24945588377763844,
+          "chi2_initial": 0.24945588377763844,
+          "point_id": "O0142-007-0:30.3:4",
+          "reported_sigma": 698.0,
+          "sigma": 698.0,
+          "value": 13960.0
+        },
+        {
+          "angle_deg": 12.0,
+          "chi2_final": 1.3691939235114106,
+          "chi2_initial": 1.3691939235114106,
+          "point_id": "O0142-007-0:30.3:5",
+          "reported_sigma": 255.57000000000005,
+          "sigma": 255.57000000000002,
+          "value": 7302.0
+        },
+        {
+          "angle_deg": 14.0,
+          "chi2_final": 8.382610210085781,
+          "chi2_initial": 8.382610210085781,
+          "point_id": "O0142-007-0:30.3:6",
+          "reported_sigma": 142.82,
+          "sigma": 142.82,
+          "value": 4607.0
+        },
+        {
+          "angle_deg": 16.0,
+          "chi2_final": 0.6316371801413019,
+          "chi2_initial": 0.6316371801413019,
+          "point_id": "O0142-007-0:30.3:7",
+          "reported_sigma": 72.884,
+          "sigma": 72.884,
+          "value": 2603.0
+        },
+        {
+          "angle_deg": 18.0,
+          "chi2_final": 0.8967289117322366,
+          "chi2_initial": 0.8967289117322366,
+          "point_id": "O0142-007-0:30.3:8",
+          "reported_sigma": 47.415,
+          "sigma": 47.415,
+          "value": 1635.0
+        },
+        {
+          "angle_deg": 20.0,
+          "chi2_final": 6.6697747103331855,
+          "chi2_initial": 6.6697747103331855,
+          "point_id": "O0142-007-0:30.3:9",
+          "reported_sigma": 17.392999999999997,
+          "sigma": 17.392999999999997,
+          "value": 966.3000000000001
+        },
+        {
+          "angle_deg": 22.0,
+          "chi2_final": 0.850892632350933,
+          "chi2_initial": 0.850892632350933,
+          "point_id": "O0142-007-0:30.3:10",
+          "reported_sigma": 10.433,
+          "sigma": 10.433,
+          "value": 549.1
+        },
+        {
+          "angle_deg": 24.0,
+          "chi2_final": 2.5493885623009453,
+          "chi2_initial": 2.5493885623009453,
+          "point_id": "O0142-007-0:30.3:11",
+          "reported_sigma": 5.2839,
+          "sigma": 5.2839,
+          "value": 278.1
+        },
+        {
+          "angle_deg": 26.0,
+          "chi2_final": 3.0785712635692106e-05,
+          "chi2_initial": 3.0785712635692106e-05,
+          "point_id": "O0142-007-0:30.3:12",
+          "reported_sigma": 2.8295999999999997,
+          "sigma": 2.8295999999999997,
+          "value": 104.80000000000001
+        },
+        {
+          "angle_deg": 28.0,
+          "chi2_final": 0.002672488683414436,
+          "chi2_initial": 0.002672488683414436,
+          "point_id": "O0142-007-0:30.3:13",
+          "reported_sigma": 1.2676000000000003,
+          "sigma": 1.2676,
+          "value": 30.18
+        },
+        {
+          "angle_deg": 30.0,
+          "chi2_final": 3.6896248318631977,
+          "chi2_initial": 3.6896248318631977,
+          "point_id": "O0142-007-0:30.3:14",
+          "reported_sigma": 0.82895,
+          "sigma": 0.82895,
+          "value": 14.05
+        },
+        {
+          "angle_deg": 32.0,
+          "chi2_final": 9.0522731377233,
+          "chi2_initial": 9.0522731377233,
+          "point_id": "O0142-007-0:30.3:15",
+          "reported_sigma": 1.1081,
+          "sigma": 1.1081,
+          "value": 32.59
+        },
+        {
+          "angle_deg": 34.0,
+          "chi2_final": 4.459054835374492,
+          "chi2_initial": 4.459054835374492,
+          "point_id": "O0142-007-0:30.3:16",
+          "reported_sigma": 1.4896,
+          "sigma": 1.4896,
+          "value": 67.71000000000001
+        },
+        {
+          "angle_deg": 36.0,
+          "chi2_final": 2.411085520158901,
+          "chi2_initial": 2.411085520158901,
+          "point_id": "O0142-007-0:30.3:17",
+          "reported_sigma": 1.554,
+          "sigma": 1.554,
+          "value": 103.6
+        },
+        {
+          "angle_deg": 38.0,
+          "chi2_final": 15.259296473293071,
+          "chi2_initial": 15.259296473293071,
+          "point_id": "O0142-007-0:30.3:18",
+          "reported_sigma": 1.8764999999999998,
+          "sigma": 1.8764999999999998,
+          "value": 125.1
+        },
+        {
+          "angle_deg": 40.0,
+          "chi2_final": 8.407577105447276,
+          "chi2_initial": 8.407577105447276,
+          "point_id": "O0142-007-0:30.3:19",
+          "reported_sigma": 1.9628,
+          "sigma": 1.9627999999999999,
+          "value": 140.2
+        },
+        {
+          "angle_deg": 42.0,
+          "chi2_final": 8.748062200570661,
+          "chi2_initial": 8.748062200570661,
+          "point_id": "O0142-007-0:30.3:20",
+          "reported_sigma": 1.6907999999999996,
+          "sigma": 1.6907999999999999,
+          "value": 140.9
+        },
+        {
+          "angle_deg": 44.0,
+          "chi2_final": 0.19014035262414142,
+          "chi2_initial": 0.19014035262414142,
+          "point_id": "O0142-007-0:30.3:21",
+          "reported_sigma": 1.8718000000000001,
+          "sigma": 1.8718000000000001,
+          "value": 133.70000000000002
+        },
+        {
+          "angle_deg": 46.0,
+          "chi2_final": 20.32951139482749,
+          "chi2_initial": 20.32951139482749,
+          "point_id": "O0142-007-0:30.3:22",
+          "reported_sigma": 1.4616,
+          "sigma": 1.4616,
+          "value": 121.80000000000001
+        },
+        {
+          "angle_deg": 48.0,
+          "chi2_final": 1.5853693939266171,
+          "chi2_initial": 1.5853693939266171,
+          "point_id": "O0142-007-0:30.3:23",
+          "reported_sigma": 1.4049,
+          "sigma": 1.4049,
+          "value": 93.66
+        },
+        {
+          "angle_deg": 50.0,
+          "chi2_final": 3.2916178566740135,
+          "chi2_initial": 3.2916178566740135,
+          "point_id": "O0142-007-0:30.3:24",
+          "reported_sigma": 1.0510000000000002,
+          "sigma": 1.0510000000000002,
+          "value": 70.07
+        },
+        {
+          "angle_deg": 52.0,
+          "chi2_final": 7.463930505235009,
+          "chi2_initial": 7.463930505235009,
+          "point_id": "O0142-007-0:30.3:25",
+          "reported_sigma": 0.83521,
+          "sigma": 0.83521,
+          "value": 49.13
+        },
+        {
+          "angle_deg": 54.0,
+          "chi2_final": 37.383580057767425,
+          "chi2_initial": 37.383580057767425,
+          "point_id": "O0142-007-0:30.3:26",
+          "reported_sigma": 0.7565799999999999,
+          "sigma": 0.7565799999999999,
+          "value": 34.38999999999999
+        },
+        {
+          "angle_deg": 56.0,
+          "chi2_final": 133.77821234473956,
+          "chi2_initial": 133.77821234473956,
+          "point_id": "O0142-007-0:30.3:27",
+          "reported_sigma": 0.37485,
+          "sigma": 0.37484999999999996,
+          "value": 22.05
+        },
+        {
+          "angle_deg": 58.0,
+          "chi2_final": 99.06704494987383,
+          "chi2_initial": 99.06704494987383,
+          "point_id": "O0142-007-0:30.3:28",
+          "reported_sigma": 0.29942,
+          "sigma": 0.29942,
+          "value": 13.610000000000001
+        },
+        {
+          "angle_deg": 60.0,
+          "chi2_final": 148.8808353783075,
+          "chi2_initial": 148.8808353783075,
+          "point_id": "O0142-007-0:30.3:29",
+          "reported_sigma": 0.26472,
+          "sigma": 0.26472,
+          "value": 11.03
+        },
+        {
+          "angle_deg": 62.0,
+          "chi2_final": 68.32922632117834,
+          "chi2_initial": 68.32922632117834,
+          "point_id": "O0142-007-0:30.3:30",
+          "reported_sigma": 0.24359999999999998,
+          "sigma": 0.2436,
+          "value": 10.149999999999999
+        },
+        {
+          "angle_deg": 64.0,
+          "chi2_final": 52.95308936344721,
+          "chi2_initial": 52.95308936344721,
+          "point_id": "O0142-007-0:30.3:31",
+          "reported_sigma": 0.2583,
+          "sigma": 0.2583,
+          "value": 12.3
+        },
+        {
+          "angle_deg": 66.0,
+          "chi2_final": 6.192738276769624,
+          "chi2_initial": 6.192738276769624,
+          "point_id": "O0142-007-0:30.3:32",
+          "reported_sigma": 0.29924999999999996,
+          "sigma": 0.29924999999999996,
+          "value": 14.25
+        },
+        {
+          "angle_deg": 68.0,
+          "chi2_final": 5.456289419388316,
+          "chi2_initial": 5.456289419388316,
+          "point_id": "O0142-007-0:30.3:33",
+          "reported_sigma": 0.32717999999999997,
+          "sigma": 0.32717999999999997,
+          "value": 17.22
+        },
+        {
+          "angle_deg": 70.0,
+          "chi2_final": 0.006509736903128898,
+          "chi2_initial": 0.006509736903128898,
+          "point_id": "O0142-007-0:30.3:34",
+          "reported_sigma": 0.35435,
+          "sigma": 0.35435,
+          "value": 18.65
+        },
+        {
+          "angle_deg": 72.0,
+          "chi2_final": 0.060864439332399496,
+          "chi2_initial": 0.060864439332399496,
+          "point_id": "O0142-007-0:30.3:35",
+          "reported_sigma": 0.35532,
+          "sigma": 0.35532,
+          "value": 19.740000000000002
+        },
+        {
+          "angle_deg": 74.0,
+          "chi2_final": 0.03474795379210447,
+          "chi2_initial": 0.03474795379210447,
+          "point_id": "O0142-007-0:30.3:36",
+          "reported_sigma": 0.36860000000000004,
+          "sigma": 0.36860000000000004,
+          "value": 19.400000000000002
+        },
+        {
+          "angle_deg": 76.0,
+          "chi2_final": 0.4910623303115647,
+          "chi2_initial": 0.4910623303115647,
+          "point_id": "O0142-007-0:30.3:37",
+          "reported_sigma": 0.3692,
+          "sigma": 0.3692,
+          "value": 18.46
+        },
+        {
+          "angle_deg": 78.0,
+          "chi2_final": 0.5167429248281372,
+          "chi2_initial": 0.5167429248281372,
+          "point_id": "O0142-007-0:30.3:38",
+          "reported_sigma": 0.3178,
+          "sigma": 0.3178,
+          "value": 15.89
+        },
+        {
+          "angle_deg": 80.0,
+          "chi2_final": 9.03498538976341,
+          "chi2_initial": 9.03498538976341,
+          "point_id": "O0142-007-0:30.3:39",
+          "reported_sigma": 0.2884,
+          "sigma": 0.2884,
+          "value": 14.42
+        },
+        {
+          "angle_deg": 82.0,
+          "chi2_final": 0.46519950578637326,
+          "chi2_initial": 0.46519950578637326,
+          "point_id": "O0142-007-0:30.3:40",
+          "reported_sigma": 0.26448,
+          "sigma": 0.26448,
+          "value": 11.02
+        },
+        {
+          "angle_deg": 84.0,
+          "chi2_final": 13.775795986671762,
+          "chi2_initial": 13.775795986671762,
+          "point_id": "O0142-007-0:30.3:41",
+          "reported_sigma": 0.2278,
+          "sigma": 0.2278,
+          "value": 9.112
+        },
+        {
+          "angle_deg": 86.0,
+          "chi2_final": 22.65697028549991,
+          "chi2_initial": 22.65697028549991,
+          "point_id": "O0142-007-0:30.3:42",
+          "reported_sigma": 0.21165,
+          "sigma": 0.21165,
+          "value": 7.055
+        },
+        {
+          "angle_deg": 88.0,
+          "chi2_final": 105.1260818782309,
+          "chi2_initial": 105.1260818782309,
+          "point_id": "O0142-007-0:30.3:43",
+          "reported_sigma": 0.13720999999999997,
+          "sigma": 0.13721,
+          "value": 5.717
+        },
+        {
+          "angle_deg": 90.0,
+          "chi2_final": 124.74546728634597,
+          "chi2_initial": 124.74546728634597,
+          "point_id": "O0142-007-0:30.3:44",
+          "reported_sigma": 0.12621999999999997,
+          "sigma": 0.12622,
+          "value": 4.508
+        },
+        {
+          "angle_deg": 92.0,
+          "chi2_final": 141.07442661328844,
+          "chi2_initial": 141.07442661328844,
+          "point_id": "O0142-007-0:30.3:45",
+          "reported_sigma": 0.10552999999999998,
+          "sigma": 0.10553,
+          "value": 3.639
+        },
+        {
+          "angle_deg": 94.0,
+          "chi2_final": 164.20007930277268,
+          "chi2_initial": 164.20007930277268,
+          "point_id": "O0142-007-0:30.3:46",
+          "reported_sigma": 0.09668600000000001,
+          "sigma": 0.09668600000000001,
+          "value": 3.334
+        },
+        {
+          "angle_deg": 96.0,
+          "chi2_final": 89.230097693387,
+          "chi2_initial": 89.230097693387,
+          "point_id": "O0142-007-0:30.3:47",
+          "reported_sigma": 0.09293799999999999,
+          "sigma": 0.09293799999999999,
+          "value": 2.9979999999999998
+        },
+        {
+          "angle_deg": 98.0,
+          "chi2_final": 68.31975302175935,
+          "chi2_initial": 68.31975302175935,
+          "point_id": "O0142-007-0:30.3:48",
+          "reported_sigma": 0.09771200000000001,
+          "sigma": 0.09771200000000001,
+          "value": 3.1519999999999997
+        },
+        {
+          "angle_deg": 100.0,
+          "chi2_final": 22.513033175473215,
+          "chi2_initial": 22.513033175473215,
+          "point_id": "O0142-007-0:30.3:49",
+          "reported_sigma": 0.10029,
+          "sigma": 0.10029,
+          "value": 3.134
+        },
+        {
+          "angle_deg": 102.0,
+          "chi2_final": 14.541574417163893,
+          "chi2_initial": 14.541574417163893,
+          "point_id": "O0142-007-0:30.3:50",
+          "reported_sigma": 0.10441,
+          "sigma": 0.10441,
+          "value": 3.368
+        },
+        {
+          "angle_deg": 104.0,
+          "chi2_final": 12.600141419944556,
+          "chi2_initial": 12.600141419944556,
+          "point_id": "O0142-007-0:30.3:51",
+          "reported_sigma": 0.10385,
+          "sigma": 0.10385,
+          "value": 3.581
+        },
+        {
+          "angle_deg": 106.0,
+          "chi2_final": 1.2296647654973567,
+          "chi2_initial": 1.2296647654973567,
+          "point_id": "O0142-007-0:30.3:52",
+          "reported_sigma": 0.11098,
+          "sigma": 0.11098,
+          "value": 3.468
+        },
+        {
+          "angle_deg": 108.0,
+          "chi2_final": 9.642708244515212,
+          "chi2_initial": 9.642708244515212,
+          "point_id": "O0142-007-0:30.3:53",
+          "reported_sigma": 0.10681000000000002,
+          "sigma": 0.10681,
+          "value": 3.6830000000000003
+        },
+        {
+          "angle_deg": 110.0,
+          "chi2_final": 4.713118473010535,
+          "chi2_initial": 4.713118473010535,
+          "point_id": "O0142-007-0:30.3:54",
+          "reported_sigma": 0.10383,
+          "sigma": 0.10383,
+          "value": 3.4610000000000003
+        },
+        {
+          "angle_deg": 112.0,
+          "chi2_final": 1.4653629012107234,
+          "chi2_initial": 1.4653629012107234,
+          "point_id": "O0142-007-0:30.3:55",
+          "reported_sigma": 0.10369,
+          "sigma": 0.10369,
+          "value": 3.142
+        },
+        {
+          "angle_deg": 114.0,
+          "chi2_final": 15.360761432434167,
+          "chi2_initial": 15.360761432434167,
+          "point_id": "O0142-007-0:30.3:56",
+          "reported_sigma": 0.10316,
+          "sigma": 0.10316,
+          "value": 3.126
+        },
+        {
+          "angle_deg": 116.0,
+          "chi2_final": 8.6264894663091,
+          "chi2_initial": 8.6264894663091,
+          "point_id": "O0142-007-0:30.3:57",
+          "reported_sigma": 0.09890099999999999,
+          "sigma": 0.09890099999999999,
+          "value": 2.673
+        },
+        {
+          "angle_deg": 118.0,
+          "chi2_final": 24.067681660899684,
+          "chi2_initial": 24.067681660899684,
+          "point_id": "O0142-007-0:30.3:58",
+          "reported_sigma": 0.08874,
+          "sigma": 0.08874,
+          "value": 2.4650000000000003
+        },
+        {
+          "angle_deg": 120.0,
+          "chi2_final": 21.296722463020483,
+          "chi2_initial": 21.296722463020483,
+          "point_id": "O0142-007-0:30.3:59",
+          "reported_sigma": 0.08037899999999999,
+          "sigma": 0.08037899999999999,
+          "value": 2.061
+        },
+        {
+          "angle_deg": 122.0,
+          "chi2_final": 42.684320917717166,
+          "chi2_initial": 42.684320917717166,
+          "point_id": "O0142-007-0:30.3:60",
+          "reported_sigma": 0.077572,
+          "sigma": 0.077572,
+          "value": 1.8920000000000001
+        },
+        {
+          "angle_deg": 124.0,
+          "chi2_final": 66.14166723551898,
+          "chi2_initial": 66.14166723551898,
+          "point_id": "O0142-007-0:30.3:61",
+          "reported_sigma": 0.057528,
+          "sigma": 0.057528,
+          "value": 1.598
+        },
+        {
+          "angle_deg": 126.0,
+          "chi2_final": 33.17969838596939,
+          "chi2_initial": 33.17969838596939,
+          "point_id": "O0142-007-0:30.3:62",
+          "reported_sigma": 0.053362999999999994,
+          "sigma": 0.053362999999999994,
+          "value": 1.2409999999999999
+        },
+        {
+          "angle_deg": 128.0,
+          "chi2_final": 46.73708435002879,
+          "chi2_initial": 46.73708435002879,
+          "point_id": "O0142-007-0:30.3:63",
+          "reported_sigma": 0.04863300000000001,
+          "sigma": 0.048633,
+          "value": 1.131
+        },
+        {
+          "angle_deg": 130.0,
+          "chi2_final": 16.53777777777779,
+          "chi2_initial": 16.53777777777779,
+          "point_id": "O0142-007-0:30.3:64",
+          "reported_sigma": 0.043103999999999996,
+          "sigma": 0.043103999999999996,
+          "value": 0.898
+        },
+        {
+          "angle_deg": 132.0,
+          "chi2_final": 3.01600579044352,
+          "chi2_initial": 3.01600579044352,
+          "point_id": "O0142-007-0:30.3:65",
+          "reported_sigma": 0.039168,
+          "sigma": 0.039168,
+          "value": 0.768
+        },
+        {
+          "angle_deg": 134.0,
+          "chi2_final": 1.124585727122475,
+          "chi2_initial": 1.124585727122475,
+          "point_id": "O0142-007-0:30.3:66",
+          "reported_sigma": 0.036828,
+          "sigma": 0.036828,
+          "value": 0.6819999999999999
+        },
+        {
+          "angle_deg": 136.0,
+          "chi2_final": 34.67103852555639,
+          "chi2_initial": 34.67103852555639,
+          "point_id": "O0142-007-0:30.3:67",
+          "reported_sigma": 0.03559500000000001,
+          "sigma": 0.035595,
+          "value": 0.565
+        },
+        {
+          "angle_deg": 138.0,
+          "chi2_final": 57.46966503189728,
+          "chi2_initial": 57.46966503189728,
+          "point_id": "O0142-007-0:30.3:68",
+          "reported_sigma": 0.036162,
+          "sigma": 0.036162,
+          "value": 0.574
+        },
+        {
+          "angle_deg": 140.0,
+          "chi2_final": 32.66486219045666,
+          "chi2_initial": 32.66486219045666,
+          "point_id": "O0142-007-0:30.3:69",
+          "reported_sigma": 0.03834,
+          "sigma": 0.03834,
+          "value": 0.71
+        },
+        {
+          "angle_deg": 142.0,
+          "chi2_final": 46.549935612104925,
+          "chi2_initial": 46.549935612104925,
+          "point_id": "O0142-007-0:30.3:70",
+          "reported_sigma": 0.03969,
+          "sigma": 0.03969,
+          "value": 0.735
+        },
+        {
+          "angle_deg": 144.0,
+          "chi2_final": 3.958909491197305,
+          "chi2_initial": 3.958909491197305,
+          "point_id": "O0142-007-0:30.3:71",
+          "reported_sigma": 0.046799999999999994,
+          "sigma": 0.0468,
+          "value": 0.975
+        },
+        {
+          "angle_deg": 146.0,
+          "chi2_final": 0.5501276017606427,
+          "chi2_initial": 0.5501276017606427,
+          "point_id": "O0142-007-0:30.3:72",
+          "reported_sigma": 0.049311999999999995,
+          "sigma": 0.049311999999999995,
+          "value": 1.072
+        },
+        {
+          "angle_deg": 148.0,
+          "chi2_final": 0.9763495521910932,
+          "chi2_initial": 0.9763495521910932,
+          "point_id": "O0142-007-0:30.3:73",
+          "reported_sigma": 0.052874999999999985,
+          "sigma": 0.052875,
+          "value": 1.175
+        },
+        {
+          "angle_deg": 150.0,
+          "chi2_final": 12.33024329528268,
+          "chi2_initial": 12.33024329528268,
+          "point_id": "O0142-007-0:30.3:74",
+          "reported_sigma": 0.05164,
+          "sigma": 0.05164,
+          "value": 1.2910000000000001
+        },
+        {
+          "angle_deg": 152.0,
+          "chi2_final": 36.65252740824833,
+          "chi2_initial": 36.65252740824833,
+          "point_id": "O0142-007-0:30.3:75",
+          "reported_sigma": 0.054716999999999995,
+          "sigma": 0.054716999999999995,
+          "value": 1.403
+        },
+        {
+          "angle_deg": 154.0,
+          "chi2_final": 60.589260912307424,
+          "chi2_initial": 60.589260912307424,
+          "point_id": "O0142-007-0:30.3:76",
+          "reported_sigma": 0.05892,
+          "sigma": 0.05892,
+          "value": 1.4729999999999999
+        },
+        {
+          "angle_deg": 156.0,
+          "chi2_final": 39.61808815824571,
+          "chi2_initial": 39.61808815824571,
+          "point_id": "O0142-007-0:30.3:77",
+          "reported_sigma": 0.055728,
+          "sigma": 0.055728,
+          "value": 1.296
+        },
+        {
+          "angle_deg": 158.0,
+          "chi2_final": 48.24094523265119,
+          "chi2_initial": 48.24094523265119,
+          "point_id": "O0142-007-0:30.3:78",
+          "reported_sigma": 0.053535000000000006,
+          "sigma": 0.053535,
+          "value": 1.245
+        },
+        {
+          "angle_deg": 160.0,
+          "chi2_final": 83.96848791748278,
+          "chi2_initial": 83.96848791748278,
+          "point_id": "O0142-007-0:30.3:79",
+          "reported_sigma": 0.05096,
+          "sigma": 0.05096,
+          "value": 1.274
+        },
+        {
+          "angle_deg": 162.0,
+          "chi2_final": 54.21428518053432,
+          "chi2_initial": 54.21428518053432,
+          "point_id": "O0142-007-0:30.3:80",
+          "reported_sigma": 0.047472,
+          "sigma": 0.047472,
+          "value": 1.1039999999999999
+        }
+      ],
+      "raw": "raw/4016eec2caf79fa21fb56c0cbe1529d8b599641c.txt",
+      "raw_sha256": "7709d63e76a203c0186e6ef0d184d9b69f0ee8eeab55ee505425e5f9a073163b",
+      "reaction": "p + Ni-58",
+      "reference_chi2_N": 28.260063457409228,
+      "sigma_source": "EXFOR",
+      "split": "test",
+      "start": {
+        "a": "0.6691754",
+        "coulomb_r0": "1.0008978019772086",
+        "imag_a": "0.6691754",
+        "imag_r0": "0.9529775426865066",
+        "imaginary_form": "superposition",
+        "potential_mode": "woods_saxon",
+        "projectile_spin": "0.5",
+        "r0": "0.9529775426865066",
+        "real_form": "volume",
+        "spin_orbit_mode": "j_split",
+        "spin_orbit_real_a": "0.59",
+        "spin_orbit_real_r0": "0.8092048845836042",
+        "spin_orbit_v0": "5.238314458619988",
+        "spin_orbit_w0": "-0.16476702983526234",
+        "surface_imag_a": "0.5488890000000001",
+        "surface_imag_r0": "1.0180453634242204",
+        "surface_v0": "0.0",
+        "surface_w0": "6.632468180592578",
+        "v0": "47.35408892192652",
+        "w0": "2.8994238079989807"
+      },
+      "unit": "mb/sr"
+    },
+    {
+      "angle_range": [
+        63.3,
+        176.8
+      ],
+      "binary": "d64f8d839fcf0c61238a1ee075b25c10859e11112cb2b83fc57a2ed77e9f05f7",
+      "candidates": [
+        "builtin:koning-delaroche-2003-p",
+        "builtin:becchetti-greenlees-1969-p",
+        "builtin:varner-ch89-1991-p",
+        "ripl:4421"
+      ],
+      "frame": "cm",
+      "id": "DS-b438f259e76489",
+      "key": [
+        "exfor_api",
+        "O0124-003-0",
+        30.4,
+        "lab",
+        "differential_cross_section"
+      ],
+      "native_start": {
+        "energy_cm_mev": "29.885",
+        "energy_lab_MeV": "30.4",
+        "energy_lab_mev": "30.4",
+        "exfor_id": "O0124-003-0",
+        "fitda": "[0, 0, 0, 0, 0, 0, 0, 0]",
+        "geometry_alpha": "3.8708766406277966",
+        "impot": "[2, 1, -2.911811681528617, 1.1991692018792286, 0.6691754, 2, -6.620956043515285, 1.2810466052460496, 0.5488890000000001, 4.642, 4.959, 1, 5.236219551845827, -0.16559097414649296, 1.018254399644452, 0.59, 3.942]",
+        "integration": "[12.0, 0.05, 0, 20, 100, 55.0, 178.0, 1.0, 18, 0]",
+        "nuc": "[1, 1, 1.25, 1, 28, 58, 1.22, 1, 30.4, 29.885, 1.25, 4.722, 0, 0]",
+        "pot": "[1.2594691528366042, 1, 1, -47.317028619046695, 1.1991692018792286, 0.6691754, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 4.875, 4.642, 1.0, 1.0]",
+        "reaction": "p + Ni-58",
+        "stage": "initial"
+      },
+      "normalization": 1,
+      "omp": "builtin:koning-delaroche-2003-p",
+      "points": [
+        {
+          "angle_deg": 63.3,
+          "chi2_final": 128.05603025543533,
+          "chi2_initial": 128.05603025543533,
+          "point_id": "O0124-003-0:30.4:1",
+          "reported_sigma": 0.26502,
+          "sigma": 0.26502,
+          "value": 12.62
+        },
+        {
+          "angle_deg": 66.6,
+          "chi2_final": 75.11880882928138,
+          "chi2_initial": 75.11880882928138,
+          "point_id": "O0124-003-0:30.4:2",
+          "reported_sigma": 0.37379999999999997,
+          "sigma": 0.37379999999999997,
+          "value": 17.8
+        },
+        {
+          "angle_deg": 70.6,
+          "chi2_final": 12.4887900220987,
+          "chi2_initial": 12.4887900220987,
+          "point_id": "O0124-003-0:30.4:3",
+          "reported_sigma": 0.4326,
+          "sigma": 0.4326,
+          "value": 20.6
+        },
+        {
+          "angle_deg": 76.8,
+          "chi2_final": 1.6754386711920757,
+          "chi2_initial": 1.6754386711920757,
+          "point_id": "O0124-003-0:30.4:4",
+          "reported_sigma": 0.37379999999999997,
+          "sigma": 0.37379999999999997,
+          "value": 17.8
+        },
+        {
+          "angle_deg": 114.0,
+          "chi2_final": 54.623135047395984,
+          "chi2_initial": 54.623135047395984,
+          "point_id": "O0124-003-0:30.4:5",
+          "reported_sigma": 0.06656999999999999,
+          "sigma": 0.06656999999999999,
+          "value": 3.17
+        },
+        {
+          "angle_deg": 117.1,
+          "chi2_final": 21.259084580212058,
+          "chi2_initial": 21.259084580212058,
+          "point_id": "O0124-003-0:30.4:6",
+          "reported_sigma": 0.04977,
+          "sigma": 0.04977,
+          "value": 2.37
+        },
+        {
+          "angle_deg": 123.3,
+          "chi2_final": 348.6361775709993,
+          "chi2_initial": 348.6361775709993,
+          "point_id": "O0124-003-0:30.4:7",
+          "reported_sigma": 0.04074,
+          "sigma": 0.04074,
+          "value": 1.9400000000000002
+        },
+        {
+          "angle_deg": 126.4,
+          "chi2_final": 205.30689696635568,
+          "chi2_initial": 205.30689696635568,
+          "point_id": "O0124-003-0:30.4:8",
+          "reported_sigma": 0.026439,
+          "sigma": 0.026438999999999997,
+          "value": 1.259
+        },
+        {
+          "angle_deg": 129.5,
+          "chi2_final": 58.821333994519534,
+          "chi2_initial": 58.821333994519534,
+          "point_id": "O0124-003-0:30.4:9",
+          "reported_sigma": 0.018185999999999997,
+          "sigma": 0.018185999999999997,
+          "value": 0.866
+        },
+        {
+          "angle_deg": 131.1,
+          "chi2_final": 16.71786891711942,
+          "chi2_initial": 16.71786891711942,
+          "point_id": "O0124-003-0:30.4:10",
+          "reported_sigma": 0.016044,
+          "sigma": 0.016044,
+          "value": 0.764
+        },
+        {
+          "angle_deg": 132.6,
+          "chi2_final": 5.060514558057903,
+          "chi2_initial": 5.060514558057903,
+          "point_id": "O0124-003-0:30.4:11",
+          "reported_sigma": 0.015455999999999996,
+          "sigma": 0.015456,
+          "value": 0.736
+        },
+        {
+          "angle_deg": 133.5,
+          "chi2_final": 6.131449708891,
+          "chi2_initial": 6.131449708891,
+          "point_id": "O0124-003-0:30.4:12",
+          "reported_sigma": 0.014237999999999999,
+          "sigma": 0.014238,
+          "value": 0.678
+        },
+        {
+          "angle_deg": 134.2,
+          "chi2_final": 5.462031174691601,
+          "chi2_initial": 5.462031174691601,
+          "point_id": "O0124-003-0:30.4:13",
+          "reported_sigma": 0.014553000000000003,
+          "sigma": 0.014553,
+          "value": 0.6930000000000001
+        },
+        {
+          "angle_deg": 135.0,
+          "chi2_final": 295.3550362771842,
+          "chi2_initial": 295.3550362771842,
+          "point_id": "O0124-003-0:30.4:14",
+          "reported_sigma": 0.011529000000000001,
+          "sigma": 0.011529,
+          "value": 0.549
+        },
+        {
+          "angle_deg": 135.7,
+          "chi2_final": 139.98593978813537,
+          "chi2_initial": 139.98593978813537,
+          "point_id": "O0124-003-0:30.4:15",
+          "reported_sigma": 0.012935999999999998,
+          "sigma": 0.012936,
+          "value": 0.616
+        },
+        {
+          "angle_deg": 137.2,
+          "chi2_final": 395.1114485445426,
+          "chi2_initial": 395.1114485445426,
+          "point_id": "O0124-003-0:30.4:16",
+          "reported_sigma": 0.01218,
+          "sigma": 0.01218,
+          "value": 0.58
+        },
+        {
+          "angle_deg": 137.3,
+          "chi2_final": 163.85149782441974,
+          "chi2_initial": 163.85149782441974,
+          "point_id": "O0124-003-0:30.4:17",
+          "reported_sigma": 0.013671000000000003,
+          "sigma": 0.013671,
+          "value": 0.651
+        },
+        {
+          "angle_deg": 139.7,
+          "chi2_final": 196.7770045038537,
+          "chi2_initial": 196.7770045038537,
+          "point_id": "O0124-003-0:30.4:18",
+          "reported_sigma": 0.014952,
+          "sigma": 0.014952,
+          "value": 0.712
+        },
+        {
+          "angle_deg": 139.9,
+          "chi2_final": 114.82975969302322,
+          "chi2_initial": 114.82975969302322,
+          "point_id": "O0124-003-0:30.4:19",
+          "reported_sigma": 0.015939000000000002,
+          "sigma": 0.015939000000000002,
+          "value": 0.759
+        },
+        {
+          "angle_deg": 141.3,
+          "chi2_final": 282.29147965120563,
+          "chi2_initial": 282.29147965120563,
+          "point_id": "O0124-003-0:30.4:20",
+          "reported_sigma": 0.015267,
+          "sigma": 0.015267000000000001,
+          "value": 0.727
+        },
+        {
+          "angle_deg": 141.6,
+          "chi2_final": 64.33643112579054,
+          "chi2_initial": 64.33643112579054,
+          "point_id": "O0124-003-0:30.4:21",
+          "reported_sigma": 0.017870999999999998,
+          "sigma": 0.017870999999999998,
+          "value": 0.851
+        },
+        {
+          "angle_deg": 142.9,
+          "chi2_final": 11.430141189928886,
+          "chi2_initial": 11.430141189928886,
+          "point_id": "O0124-003-0:30.4:22",
+          "reported_sigma": 0.020349000000000003,
+          "sigma": 0.020349000000000003,
+          "value": 0.969
+        },
+        {
+          "angle_deg": 143.9,
+          "chi2_final": 22.555661115881872,
+          "chi2_initial": 22.555661115881872,
+          "point_id": "O0124-003-0:30.4:23",
+          "reported_sigma": 0.020349000000000003,
+          "sigma": 0.020349000000000003,
+          "value": 0.969
+        },
+        {
+          "angle_deg": 144.9,
+          "chi2_final": 1.3477521287761638,
+          "chi2_initial": 1.3477521287761638,
+          "point_id": "O0124-003-0:30.4:24",
+          "reported_sigma": 0.022302000000000002,
+          "sigma": 0.022302000000000002,
+          "value": 1.062
+        },
+        {
+          "angle_deg": 146.1,
+          "chi2_final": 11.214029410099482,
+          "chi2_initial": 11.214029410099482,
+          "point_id": "O0124-003-0:30.4:25",
+          "reported_sigma": 0.02498999999999999,
+          "sigma": 0.02499,
+          "value": 1.1900000000000002
+        },
+        {
+          "angle_deg": 147.1,
+          "chi2_final": 30.68212785605254,
+          "chi2_initial": 30.68212785605254,
+          "point_id": "O0124-003-0:30.4:26",
+          "reported_sigma": 0.026480999999999998,
+          "sigma": 0.026481,
+          "value": 1.261
+        },
+        {
+          "angle_deg": 148.7,
+          "chi2_final": 42.1412081008356,
+          "chi2_initial": 42.1412081008356,
+          "point_id": "O0124-003-0:30.4:27",
+          "reported_sigma": 0.027048000000000003,
+          "sigma": 0.027048,
+          "value": 1.288
+        },
+        {
+          "angle_deg": 150.4,
+          "chi2_final": 115.25606882383275,
+          "chi2_initial": 115.25606882383275,
+          "point_id": "O0124-003-0:30.4:28",
+          "reported_sigma": 0.029610000000000008,
+          "sigma": 0.02961,
+          "value": 1.41
+        },
+        {
+          "angle_deg": 151.3,
+          "chi2_final": 99.99047641723378,
+          "chi2_initial": 99.99047641723378,
+          "point_id": "O0124-003-0:30.4:29",
+          "reported_sigma": 0.028560000000000002,
+          "sigma": 0.028560000000000002,
+          "value": 1.36
+        },
+        {
+          "angle_deg": 152.9,
+          "chi2_final": 212.87788930311643,
+          "chi2_initial": 212.87788930311643,
+          "point_id": "O0124-003-0:30.4:30",
+          "reported_sigma": 0.031269000000000005,
+          "sigma": 0.031269000000000005,
+          "value": 1.489
+        },
+        {
+          "angle_deg": 153.6,
+          "chi2_final": 199.44693202883064,
+          "chi2_initial": 199.44693202883064,
+          "point_id": "O0124-003-0:30.4:31",
+          "reported_sigma": 0.030176999999999995,
+          "sigma": 0.030177,
+          "value": 1.4369999999999998
+        },
+        {
+          "angle_deg": 154.5,
+          "chi2_final": 204.73428322328226,
+          "chi2_initial": 204.73428322328226,
+          "point_id": "O0124-003-0:30.4:32",
+          "reported_sigma": 0.029442,
+          "sigma": 0.029442,
+          "value": 1.4020000000000001
+        },
+        {
+          "angle_deg": 154.6,
+          "chi2_final": 175.55161460919513,
+          "chi2_initial": 175.55161460919513,
+          "point_id": "O0124-003-0:30.4:33",
+          "reported_sigma": 0.028434,
+          "sigma": 0.028433999999999997,
+          "value": 1.3539999999999999
+        },
+        {
+          "angle_deg": 156.6,
+          "chi2_final": 190.2560650669063,
+          "chi2_initial": 190.2560650669063,
+          "point_id": "O0124-003-0:30.4:34",
+          "reported_sigma": 0.026753999999999997,
+          "sigma": 0.026754,
+          "value": 1.274
+        },
+        {
+          "angle_deg": 156.7,
+          "chi2_final": 250.51014146972443,
+          "chi2_initial": 250.51014146972443,
+          "point_id": "O0124-003-0:30.4:35",
+          "reported_sigma": 0.028349999999999997,
+          "sigma": 0.02835,
+          "value": 1.35
+        },
+        {
+          "angle_deg": 158.3,
+          "chi2_final": 354.1524162573377,
+          "chi2_initial": 354.1524162573377,
+          "point_id": "O0124-003-0:30.4:36",
+          "reported_sigma": 0.029295,
+          "sigma": 0.029295,
+          "value": 1.395
+        },
+        {
+          "angle_deg": 159.2,
+          "chi2_final": 329.35222955777584,
+          "chi2_initial": 329.35222955777584,
+          "point_id": "O0124-003-0:30.4:37",
+          "reported_sigma": 0.027593999999999997,
+          "sigma": 0.027594,
+          "value": 1.314
+        },
+        {
+          "angle_deg": 160.7,
+          "chi2_final": 230.74105049936628,
+          "chi2_initial": 230.74105049936628,
+          "point_id": "O0124-003-0:30.4:38",
+          "reported_sigma": 0.023688,
+          "sigma": 0.023688,
+          "value": 1.1280000000000001
+        },
+        {
+          "angle_deg": 161.3,
+          "chi2_final": 193.29769520599478,
+          "chi2_initial": 193.29769520599478,
+          "point_id": "O0124-003-0:30.4:39",
+          "reported_sigma": 0.022323,
+          "sigma": 0.022323,
+          "value": 1.063
+        },
+        {
+          "angle_deg": 162.4,
+          "chi2_final": 168.8637875564103,
+          "chi2_initial": 168.8637875564103,
+          "point_id": "O0124-003-0:30.4:40",
+          "reported_sigma": 0.021041999999999995,
+          "sigma": 0.021041999999999998,
+          "value": 1.002
+        },
+        {
+          "angle_deg": 165.4,
+          "chi2_final": 154.64896582281946,
+          "chi2_initial": 154.64896582281946,
+          "point_id": "O0124-003-0:30.4:41",
+          "reported_sigma": 0.019761000000000004,
+          "sigma": 0.019761,
+          "value": 0.941
+        },
+        {
+          "angle_deg": 167.5,
+          "chi2_final": 98.15350527583458,
+          "chi2_initial": 98.15350527583458,
+          "point_id": "O0124-003-0:30.4:42",
+          "reported_sigma": 0.018584999999999997,
+          "sigma": 0.018584999999999997,
+          "value": 0.885
+        },
+        {
+          "angle_deg": 169.0,
+          "chi2_final": 2.567624716553276,
+          "chi2_initial": 2.567624716553276,
+          "point_id": "O0124-003-0:30.4:43",
+          "reported_sigma": 0.015582,
+          "sigma": 0.015582,
+          "value": 0.742
+        },
+        {
+          "angle_deg": 170.6,
+          "chi2_final": 0.033130503243137766,
+          "chi2_initial": 0.033130503243137766,
+          "point_id": "O0124-003-0:30.4:44",
+          "reported_sigma": 0.015560999999999998,
+          "sigma": 0.015560999999999998,
+          "value": 0.741
+        },
+        {
+          "angle_deg": 173.1,
+          "chi2_final": 179.19338548068535,
+          "chi2_initial": 179.19338548068535,
+          "point_id": "O0124-003-0:30.4:45",
+          "reported_sigma": 0.01302,
+          "sigma": 0.01302,
+          "value": 0.62
+        },
+        {
+          "angle_deg": 175.2,
+          "chi2_final": 425.76612898939624,
+          "chi2_initial": 425.76612898939624,
+          "point_id": "O0124-003-0:30.4:46",
+          "reported_sigma": 0.012242999999999999,
+          "sigma": 0.012242999999999999,
+          "value": 0.583
+        },
+        {
+          "angle_deg": 176.2,
+          "chi2_final": 561.8839961601803,
+          "chi2_initial": 561.8839961601803,
+          "point_id": "O0124-003-0:30.4:47",
+          "reported_sigma": 0.011948999999999998,
+          "sigma": 0.011949,
+          "value": 0.569
+        },
+        {
+          "angle_deg": 176.8,
+          "chi2_final": 520.3568687191425,
+          "chi2_initial": 520.3568687191425,
+          "point_id": "O0124-003-0:30.4:48",
+          "reported_sigma": 0.012222,
+          "sigma": 0.012221999999999998,
+          "value": 0.5820000000000001
+        }
+      ],
+      "raw": "raw/e5ca2d1765cd5f6fe12cda897bb0a2947f4590e9.txt",
+      "raw_sha256": "9d1f4b76ef03747a7762c248d4d003aee2d7928171b35d82ae3b503a85d2360d",
+      "reaction": "p + Ni-58",
+      "reference_chi2_N": 153.7271111081842,
+      "sigma_source": "EXFOR",
+      "split": "test",
+      "start": {
+        "a": "0.6691754",
+        "coulomb_r0": "1.0008978019772086",
+        "imag_a": "0.6691754",
+        "imag_r0": "0.9529775426865066",
+        "imaginary_form": "superposition",
+        "potential_mode": "woods_saxon",
+        "projectile_spin": "0.5",
+        "r0": "0.9529775426865066",
+        "real_form": "volume",
+        "spin_orbit_mode": "j_split",
+        "spin_orbit_real_a": "0.59",
+        "spin_orbit_real_r0": "0.8092048845836042",
+        "spin_orbit_v0": "5.236219551845827",
+        "spin_orbit_w0": "-0.16559097414649296",
+        "surface_imag_a": "0.5488890000000001",
+        "surface_imag_r0": "1.0180453634242204",
+        "surface_v0": "0.0",
+        "surface_w0": "6.620956043515285",
+        "v0": "47.317028619046695",
+        "w0": "2.911811681528617"
+      },
+      "unit": "mb/sr"
+    },
+    {
+      "angle_range": [
+        20.3,
+        170.2
+      ],
+      "binary": "d64f8d839fcf0c61238a1ee075b25c10859e11112cb2b83fc57a2ed77e9f05f7",
+      "candidates": [
+        "builtin:koning-delaroche-2003-p",
+        "builtin:becchetti-greenlees-1969-p",
+        "builtin:varner-ch89-1991-p",
+        "ripl:4421"
+      ],
+      "frame": "cm",
+      "id": "DS-b44a8c12517bfc",
+      "key": [
+        "exfor_api",
+        "O1198-021-0",
+        35.2,
+        "lab",
+        "differential_cross_section"
+      ],
+      "native_start": {
+        "energy_cm_mev": "34.603",
+        "energy_lab_MeV": "35.2",
+        "energy_lab_mev": "35.2",
+        "exfor_id": "O1198-021-0",
+        "fitda": "[0, 0, 0, 0, 0, 0, 0, 0]",
+        "geometry_alpha": "3.8708766406277966",
+        "impot": "[2, 1, -3.513284528666593, 1.1991692018792286, 0.6691754, 2, -6.070878016578485, 1.2810466052460496, 0.5488890000000001, 4.642, 4.959, 1, 5.136643129077872, -0.20708598656113725, 1.018254399644452, 0.59, 3.942]",
+        "integration": "[12.0, 0.05, 0, 20, 100, 12.0, 177.0, 1.0, 19, 0]",
+        "nuc": "[1, 1, 1.25, 1, 28, 58, 1.22, 1, 35.2, 34.603, 1.25, 4.722, 0, 0]",
+        "pot": "[1.2594691528366042, 1, 1, -45.56202775293246, 1.1991692018792286, 0.6691754, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 4.875, 4.642, 1.0, 1.0]",
+        "reaction": "p + Ni-58",
+        "stage": "initial"
+      },
+      "normalization": 1,
+      "omp": "builtin:koning-delaroche-2003-p",
+      "points": [
+        {
+          "angle_deg": 20.3,
+          "chi2_final": 45.306458607361094,
+          "chi2_initial": 133.4234569714902,
+          "point_id": "O1198-021-0:35.2:1",
+          "reported_sigma": null,
+          "sigma": 34.48,
+          "value": 431.0
+        },
+        {
+          "angle_deg": 23.4,
+          "chi2_final": 5.211845594753653,
+          "chi2_initial": 126.0415252854709,
+          "point_id": "O1198-021-0:35.2:2",
+          "reported_sigma": null,
+          "sigma": 10.88,
+          "value": 136.0
+        },
+        {
+          "angle_deg": 26.4,
+          "chi2_final": 4.821707928034087,
+          "chi2_initial": 484.8319422311582,
+          "point_id": "O1198-021-0:35.2:3",
+          "reported_sigma": null,
+          "sigma": 1.176,
+          "value": 14.7
+        },
+        {
+          "angle_deg": 32.0,
+          "chi2_final": 0.8881291830670349,
+          "chi2_initial": 12.730959177963728,
+          "point_id": "O1198-021-0:35.2:4",
+          "reported_sigma": null,
+          "sigma": 6.6,
+          "value": 82.5
+        },
+        {
+          "angle_deg": 37.6,
+          "chi2_final": 1.6862810337245306,
+          "chi2_initial": 1.3020050246928168,
+          "point_id": "O1198-021-0:35.2:5",
+          "reported_sigma": null,
+          "sigma": 11.04,
+          "value": 138.0
+        },
+        {
+          "angle_deg": 43.7,
+          "chi2_final": 0.3246555560286236,
+          "chi2_initial": 22.75998642124812,
+          "point_id": "O1198-021-0:35.2:6",
+          "reported_sigma": null,
+          "sigma": 7.176,
+          "value": 89.7
+        },
+        {
+          "angle_deg": 49.7,
+          "chi2_final": 1.3436145248949083,
+          "chi2_initial": 61.35109203839403,
+          "point_id": "O1198-021-0:35.2:7",
+          "reported_sigma": null,
+          "sigma": 2.384,
+          "value": 29.8
+        },
+        {
+          "angle_deg": 55.8,
+          "chi2_final": 2.3378150491545853,
+          "chi2_initial": 0.0436397849560256,
+          "point_id": "O1198-021-0:35.2:8",
+          "reported_sigma": null,
+          "sigma": 0.872,
+          "value": 10.9
+        },
+        {
+          "angle_deg": 61.8,
+          "chi2_final": 0.4208549377777741,
+          "chi2_initial": 4.46678362054446,
+          "point_id": "O1198-021-0:35.2:9",
+          "reported_sigma": null,
+          "sigma": 1.2,
+          "value": 15.0
+        },
+        {
+          "angle_deg": 67.9,
+          "chi2_final": 0.020845912135030228,
+          "chi2_initial": 2.554089305264133,
+          "point_id": "O1198-021-0:35.2:10",
+          "reported_sigma": null,
+          "sigma": 1.3039999999999998,
+          "value": 16.299999999999997
+        },
+        {
+          "angle_deg": 70.9,
+          "chi2_final": 0.007223437584478633,
+          "chi2_initial": 12.789577210481294,
+          "point_id": "O1198-021-0:35.2:11",
+          "reported_sigma": null,
+          "sigma": 1.088,
+          "value": 13.6
+        },
+        {
+          "angle_deg": 73.9,
+          "chi2_final": 0.07964699952400418,
+          "chi2_initial": 30.66613513425149,
+          "point_id": "O1198-021-0:35.2:12",
+          "reported_sigma": null,
+          "sigma": 0.8,
+          "value": 10.0
+        },
+        {
+          "angle_deg": 76.9,
+          "chi2_final": 2.70853448629787,
+          "chi2_initial": 27.281434496043193,
+          "point_id": "O1198-021-0:35.2:13",
+          "reported_sigma": null,
+          "sigma": 0.588,
+          "value": 7.35
+        },
+        {
+          "angle_deg": 82.5,
+          "chi2_final": 7.1517986702906695,
+          "chi2_initial": 5.590151927181351,
+          "point_id": "O1198-021-0:35.2:14",
+          "reported_sigma": null,
+          "sigma": 0.28240000000000004,
+          "value": 3.5300000000000002
+        },
+        {
+          "angle_deg": 87.9,
+          "chi2_final": 3.3091646469997253,
+          "chi2_initial": 8.12122141659931,
+          "point_id": "O1198-021-0:35.2:15",
+          "reported_sigma": null,
+          "sigma": 0.20639999999999997,
+          "value": 2.5799999999999996
+        },
+        {
+          "angle_deg": 93.9,
+          "chi2_final": 0.6352157415592429,
+          "chi2_initial": 0.9410075782627908,
+          "point_id": "O1198-021-0:35.2:16",
+          "reported_sigma": null,
+          "sigma": 0.21280000000000002,
+          "value": 2.66
+        },
+        {
+          "angle_deg": 99.9,
+          "chi2_final": 3.024864382933498,
+          "chi2_initial": 4.301697636188237,
+          "point_id": "O1198-021-0:35.2:17",
+          "reported_sigma": null,
+          "sigma": 0.20400000000000001,
+          "value": 2.5500000000000003
+        },
+        {
+          "angle_deg": 105.9,
+          "chi2_final": 3.1463368767361253,
+          "chi2_initial": 22.843606274855855,
+          "point_id": "O1198-021-0:35.2:18",
+          "reported_sigma": null,
+          "sigma": 0.1368,
+          "value": 1.71
+        },
+        {
+          "angle_deg": 111.9,
+          "chi2_final": 2.7972956733532053,
+          "chi2_initial": 7.319086097505596,
+          "point_id": "O1198-021-0:35.2:19",
+          "reported_sigma": null,
+          "sigma": 0.084,
+          "value": 1.05
+        },
+        {
+          "angle_deg": 117.9,
+          "chi2_final": 0.15376091260307037,
+          "chi2_initial": 4.973960169015762,
+          "point_id": "O1198-021-0:35.2:20",
+          "reported_sigma": null,
+          "sigma": 0.05688000000000001,
+          "value": 0.7110000000000001
+        },
+        {
+          "angle_deg": 123.8,
+          "chi2_final": 4.259023859672787,
+          "chi2_initial": 2.4634583741149583,
+          "point_id": "O1198-021-0:35.2:21",
+          "reported_sigma": null,
+          "sigma": 0.043120000000000006,
+          "value": 0.539
+        },
+        {
+          "angle_deg": 129.8,
+          "chi2_final": 1.1328158791089897,
+          "chi2_initial": 5.309301350005117,
+          "point_id": "O1198-021-0:35.2:22",
+          "reported_sigma": null,
+          "sigma": 0.04216,
+          "value": 0.527
+        },
+        {
+          "angle_deg": 135.7,
+          "chi2_final": 0.12307948914914531,
+          "chi2_initial": 33.039637270295664,
+          "point_id": "O1198-021-0:35.2:23",
+          "reported_sigma": null,
+          "sigma": 0.03968,
+          "value": 0.496
+        },
+        {
+          "angle_deg": 141.6,
+          "chi2_final": 2.30865086258176,
+          "chi2_initial": 55.57679990964828,
+          "point_id": "O1198-021-0:35.2:24",
+          "reported_sigma": null,
+          "sigma": 0.03312,
+          "value": 0.414
+        },
+        {
+          "angle_deg": 147.5,
+          "chi2_final": 0.05057406678749739,
+          "chi2_initial": 4.80628101761025,
+          "point_id": "O1198-021-0:35.2:25",
+          "reported_sigma": null,
+          "sigma": 0.03224,
+          "value": 0.40299999999999997
+        },
+        {
+          "angle_deg": 153.4,
+          "chi2_final": 12.290687575443787,
+          "chi2_initial": 25.420697434264078,
+          "point_id": "O1198-021-0:35.2:26",
+          "reported_sigma": null,
+          "sigma": 0.03744,
+          "value": 0.46799999999999997
+        },
+        {
+          "angle_deg": 158.8,
+          "chi2_final": 14.280011666285139,
+          "chi2_initial": 43.97375114884994,
+          "point_id": "O1198-021-0:35.2:27",
+          "reported_sigma": null,
+          "sigma": 0.03864,
+          "value": 0.483
+        },
+        {
+          "angle_deg": 164.3,
+          "chi2_final": 2.051053472064128,
+          "chi2_initial": 5.285007376026353,
+          "point_id": "O1198-021-0:35.2:28",
+          "reported_sigma": null,
+          "sigma": 0.03808,
+          "value": 0.47600000000000003
+        },
+        {
+          "angle_deg": 167.2,
+          "chi2_final": 37.16978231629503,
+          "chi2_initial": 3.1687229773025107,
+          "point_id": "O1198-021-0:35.2:29",
+          "reported_sigma": null,
+          "sigma": 0.0388,
+          "value": 0.48500000000000004
+        },
+        {
+          "angle_deg": 170.2,
+          "chi2_final": 247.2362398938727,
+          "chi2_initial": 94.96842658706345,
+          "point_id": "O1198-021-0:35.2:30",
+          "reported_sigma": null,
+          "sigma": 0.03392,
+          "value": 0.424
+        }
+      ],
+      "raw": "raw/28d9f17a8ade43dae89b513ee1c4645e822cc78e.txt",
+      "raw_sha256": "1c11cbdc6e56e2cf888e9fbdd82a0a79f3fcee5a2f306159cb6778c0ac661464",
+      "reaction": "p + Ni-58",
+      "reference_chi2_N": 13.542598974535803,
+      "sigma_source": "assumed_8pct",
+      "split": "supplemental",
+      "start": {
+        "a": "0.6691754",
+        "coulomb_r0": "1.0008978019772086",
+        "imag_a": "0.6691754",
+        "imag_r0": "0.9529775426865066",
+        "imaginary_form": "superposition",
+        "potential_mode": "woods_saxon",
+        "projectile_spin": "0.5",
+        "r0": "0.9529775426865066",
+        "real_form": "volume",
+        "spin_orbit_mode": "j_split",
+        "spin_orbit_real_a": "0.59",
+        "spin_orbit_real_r0": "0.8092048845836042",
+        "spin_orbit_v0": "5.136643129077872",
+        "spin_orbit_w0": "-0.20708598656113725",
+        "surface_imag_a": "0.5488890000000001",
+        "surface_imag_r0": "1.0180453634242204",
+        "surface_v0": "0.0",
+        "surface_w0": "6.070878016578485",
+        "v0": "45.56202775293246",
+        "w0": "3.513284528666593"
+      },
+      "unit": "mb/sr"
+    }
+  ],
+  "splits": {
+    "supplemental": [
+      "DS-5faa7db049dc08",
+      "DS-b44a8c12517bfc"
+    ],
+    "test": [
+      "DS-9bcb3cf5f9bd0f",
+      "DS-6112f22fb16888",
+      "DS-05c2d5507fda92",
+      "DS-a45834e23dc8f7",
+      "DS-8de885ed56bdfc",
+      "DS-767299c5c3a108",
+      "DS-b438f259e76489"
+    ],
+    "train": [],
+    "validation": []
+  },
+  "version": 1
+}

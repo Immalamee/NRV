@@ -9,6 +9,7 @@ from typing import Any
 
 from app.config import KB_ROOT
 from app.services.dataset_frame import canonical_dataset_frame, normalize_dataset_observable
+from app.services.json_files import records
 
 DIRS = {
     "inbox": KB_ROOT / "inbox",
@@ -45,15 +46,20 @@ _DATASET_WRITE_LOCK = Lock()
 
 
 def _count_records(path: Path) -> int:
-    if not path.is_file(): return 0
-    stat = path.stat(); key = str(path)
+    if not path.is_file():
+        return 0
+    stat = path.stat()
+    key = str(path)
     cached = _COUNT_CACHE.get(key)
-    if cached and cached[:2] == (stat.st_size, stat.st_mtime_ns): return cached[2]
-    count = 0; last = b''
-    with path.open('rb') as stream:
-        while chunk := stream.read(1024*1024):
-            count += chunk.count(b'\n'); last = chunk[-1:]
-    count += int(bool(last and last != b'\n'))
+    if cached and cached[:2] == (stat.st_size, stat.st_mtime_ns):
+        return cached[2]
+    count = 0
+    last = b""
+    with path.open("rb") as stream:
+        while chunk := stream.read(1024 * 1024):
+            count += chunk.count(b"\n")
+            last = chunk[-1:]
+    count += int(bool(last and last != b"\n"))
     _COUNT_CACHE[key] = (stat.st_size, stat.st_mtime_ns, count)
     return count
 
@@ -72,13 +78,7 @@ def _read(path: Path, limit: int = 100) -> list[dict[str, Any]]:
     lines = path.read_text(encoding="utf-8").splitlines()
     if limit > 0:
         lines = lines[-limit:]
-    out = []
-    for line in lines:
-        try:
-            out.append(json.loads(line))
-        except Exception:
-            continue
-    return out[::-1]
+    return list(records(reversed(lines)))
 
 
 def _contains_id(path: Path, record_id: str) -> bool:
@@ -171,7 +171,9 @@ def append_dataset_frame(record: dict[str, Any], source: str = "manual") -> dict
         return {"saved": True, "record": _append(PATHS["datasets"], frame)}
 
 
-def read_dataset_frames(limit: int = 100, include_archived: bool = False, include_deleted: bool = False) -> list[dict[str, Any]]:
+def read_dataset_frames(
+    limit: int = 100, include_archived: bool = False, include_deleted: bool = False
+) -> list[dict[str, Any]]:
     states: dict[str, str] = {}
     for event in _read(PATHS["dataset_events"], 0):
         ident = str(event.get("dataset_id") or "")
@@ -190,9 +192,8 @@ def read_dataset_frames(limit: int = 100, include_archived: bool = False, includ
 
 def append_generated_frame(record: dict[str, Any], source: str = "article_agent") -> dict[str, Any]:
     item = {
-        "id": record.get("id") or _stable_id(
-            "FRAME", record.get("source_article_id"), record.get("summary"), record.get("title")
-        ),
+        "id": record.get("id")
+        or _stable_id("FRAME", record.get("source_article_id"), record.get("summary"), record.get("title")),
         "source": source,
         **record,
     }
@@ -220,8 +221,14 @@ def read_agent_runs(limit: int = 100) -> list[dict[str, Any]]:
 
 def append_publication(record: dict[str, Any]) -> dict[str, Any]:
     item = {
-        "id": record.get("id") or _stable_id(
-            "PUB", record.get("doi"), record.get("url"), record.get("title"), record.get("year"), record.get("source_article_id")
+        "id": record.get("id")
+        or _stable_id(
+            "PUB",
+            record.get("doi"),
+            record.get("url"),
+            record.get("title"),
+            record.get("year"),
+            record.get("source_article_id"),
         ),
         **record,
     }
@@ -234,7 +241,6 @@ def read_publications(limit: int = 100) -> list[dict[str, Any]]:
     return _read(PATHS["publications"], limit)
 
 
-
 def append_systematics_report(record: dict[str, Any]) -> dict[str, Any]:
     item = {"id": record.get("id") or f"SYS-{int(time.time() * 1000)}", **record}
     return {"saved": True, "record": _append(PATHS["systematics"], item)}
@@ -242,7 +248,6 @@ def append_systematics_report(record: dict[str, Any]) -> dict[str, Any]:
 
 def read_systematics_reports(limit: int = 100) -> list[dict[str, Any]]:
     return _read(PATHS["systematics"], limit)
-
 
 
 def append_article_review(record: dict[str, Any]) -> dict[str, Any]:
@@ -301,22 +306,29 @@ def review_article_extraction(article_id: str, status: str, note: str = "") -> d
             append_publication({**publication, "source_article_id": article_id})
             accepted["publications"] += 1
 
-    review = append_article_review({
+    review = append_article_review(
+        {
+            "article_id": article_id,
+            "status": normalized,
+            "note": note,
+            "accepted": accepted,
+        }
+    )
+    return {
+        "ok": True,
         "article_id": article_id,
         "status": normalized,
-        "note": note,
         "accepted": accepted,
-    })
-    return {"ok": True, "article_id": article_id, "status": normalized, "accepted": accepted, "review": review}
+        "review": review,
+    }
 
-def ingest_article_extraction(record: dict[str, Any], *, source: str = "article_agent_auto") -> dict[str, Any]:
-    """Immediately project an extraction into the visible SQL-free knowledge base.
 
-    There is no approval queue. Every extracted rule, dataset, frame and
-    publication is written immediately with provenance, confidence and source
-    limitations. Manual actions are corrections/archiving only, never a gate.
-    """
-    article_id = str(record.get("id") or _stable_id("ARTICLE", record.get("source_sha256"), record.get("source_name")))
+def ingest_article_extraction(
+    record: dict[str, Any], *, source: str = "article_agent_auto"
+) -> dict[str, Any]:
+    article_id = str(
+        record.get("id") or _stable_id("ARTICLE", record.get("source_sha256"), record.get("source_name"))
+    )
     signature = _article_ingestion_signature(record)
     if _article_ingestion_index().get(article_id) == signature:
         return {
@@ -352,19 +364,24 @@ def ingest_article_extraction(record: dict[str, Any], *, source: str = "article_
         totals["frames" if saved.get("saved") else "duplicates"] += 1
     publication = record.get("publication") or {}
     if isinstance(publication, dict) and any(value not in (None, "", []) for value in publication.values()):
-        saved = append_publication({
-            **publication,
-            "id": publication.get("id") or f"{article_id}-PUBLICATION",
-            "source_article_id": article_id,
-            "ingestion_mode": "automatic",
-        })
+        saved = append_publication(
+            {
+                **publication,
+                "id": publication.get("id") or f"{article_id}-PUBLICATION",
+                "source_article_id": article_id,
+                "ingestion_mode": "automatic",
+            }
+        )
         totals["publications" if saved.get("saved") else "duplicates"] += 1
-    _append(PATHS["article_ingestion_events"], {
-        "article_id": article_id,
-        "signature": signature,
-        "source": source,
-        "counts": totals,
-    })
+    _append(
+        PATHS["article_ingestion_events"],
+        {
+            "article_id": article_id,
+            "signature": signature,
+            "source": source,
+            "counts": totals,
+        },
+    )
     return {
         "ok": True,
         "article_id": article_id,
@@ -375,8 +392,15 @@ def ingest_article_extraction(record: dict[str, Any], *, source: str = "article_
 
 
 def sync_article_extractions_to_kb(limit: int = 0) -> dict[str, Any]:
-    """Idempotently backfill results produced by older web/article agents."""
-    totals = {"articles_checked": 0, "rules": 0, "datasets": 0, "frames": 0, "publications": 0, "duplicates": 0}
+    """Повторная синхронизация не должна создавать вторую запись для той же статьи"""
+    totals = {
+        "articles_checked": 0,
+        "rules": 0,
+        "datasets": 0,
+        "frames": 0,
+        "publications": 0,
+        "duplicates": 0,
+    }
     for extraction in read_article_extractions(limit):
         result = ingest_article_extraction(extraction, source="article_extraction_backfill")
         totals["articles_checked"] += 1
@@ -389,7 +413,7 @@ def sync_article_extractions_to_kb(limit: int = 0) -> dict[str, Any]:
 
 
 def accept_article_extractions(limit: int = 20) -> dict[str, Any]:
-    """Backward-compatible alias: saved extractions are synchronized, not reviewed."""
+    """Старое имя метода сохранилось для клиентов, вызов не означает одобрения статьи"""
     return sync_article_extractions_to_kb(limit)
 
 
@@ -403,7 +427,7 @@ def overview(*, synchronize: bool = True) -> dict[str, Any]:
             "datasets": len(read_dataset_frames(0)),
             "generated_frames": len(read_generated_frames(0)),
             "validations": len(read_validation_reports(0)),
-            "agent_runs": _count_records(PATHS['runs']),
+            "agent_runs": _count_records(PATHS["runs"]),
             "publications": len(read_publications(0)),
             "systematics_reports": len(read_systematics_reports(0)),
             "article_reviews": len(read_article_reviews(0)),

@@ -27,7 +27,6 @@ ARTICLE_LLM_MAX_RETRIES = int(os.getenv("ARTICLE_LLM_MAX_RETRIES", "0"))
 ARTICLE_LLM_TIMEOUT = float(os.getenv("ARTICLE_LLM_TIMEOUT", "120"))
 WEB_HTTP_WORKERS = int(os.getenv("WEB_HTTP_WORKERS", "6"))
 
-# Autonomous scholarly web agent
 OPENALEX_API_KEY = os.getenv("OPENALEX_API_KEY", "").strip()
 SCHOLAR_CONTACT_EMAIL = os.getenv("SCHOLAR_CONTACT_EMAIL", "").strip()
 SCHOLAR_TIMEOUT = float(os.getenv("SCHOLAR_TIMEOUT", "45"))
@@ -37,8 +36,7 @@ SCHOLAR_USER_AGENT = os.getenv(
     f"NRV-Scholarly-Agent/1.0 ({'mailto:' + SCHOLAR_CONTACT_EMAIL if SCHOLAR_CONTACT_EMAIL else 'local research tool'})",
 )
 
-# Almost-final research workspace and external solver settings
-JOBS_ROOT = Path(os.getenv('NRV_JOBS_ROOT', str(STORAGE_ROOT / 'jobs'))).resolve()
+JOBS_ROOT = Path(os.getenv("NRV_JOBS_ROOT", str(STORAGE_ROOT / "jobs"))).resolve()
 RESEARCH_RUNS_ROOT = STORAGE_ROOT / "research_runs"
 NRV_JOB_WORKERS = int(os.getenv("NRV_JOB_WORKERS", "2"))
 OPTMAN_EXECUTABLE = os.getenv("OPTMAN_EXECUTABLE", "").strip()

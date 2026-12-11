@@ -1,6 +1,8 @@
-"""Run uploaded calculators with the operator's preinstalled Linux image."""
+"""Загруженные калькуляторы запускаются в заранее установленном образе Linux"""
+
 from __future__ import annotations
 
+import logging
 import os
 import shutil
 import subprocess
@@ -25,9 +27,16 @@ class CalculatorRunnerUnavailable(CalculatorError):
 
 
 def _docker(*args: str, timeout: int = 6) -> subprocess.CompletedProcess:
-    return subprocess.run(["docker", *args], capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", timeout=timeout, check=False,
-                          creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+    return subprocess.run(
+        ["docker", *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=timeout,
+        check=False,
+        creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+    )
 
 
 @dataclass(frozen=True)
@@ -39,14 +48,23 @@ class ContainerRunner:
     def configured(cls) -> ContainerRunner:
         image = os.environ.get("NRV_CALCULATOR_IMAGE", "").strip()
         if not image or image.startswith("-"):
-            raise CalculatorRunnerUnavailable("Isolated calculator runner is not configured (NRV_CALCULATOR_IMAGE)")
+            raise CalculatorRunnerUnavailable(
+                "Isolated calculator runner is not configured (NRV_CALCULATOR_IMAGE)"
+            )
         try:
             result = _docker("image", "inspect", "--format", "{{.Id}} {{.Os}} {{.Architecture}}", image)
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise CalculatorRunnerUnavailable("Isolated calculator runner is unavailable (Docker)") from exc
         fields = result.stdout.split()
-        if result.returncode or len(fields) != 3 or fields[1] != "linux" or fields[2] not in {"amd64", "arm64"}:
-            raise CalculatorRunnerUnavailable("Isolated calculator runner needs a local Linux amd64 or arm64 image")
+        if (
+            result.returncode
+            or len(fields) != 3
+            or fields[1] != "linux"
+            or fields[2] not in {"amd64", "arm64"}
+        ):
+            raise CalculatorRunnerUnavailable(
+                "Isolated calculator runner needs a local Linux amd64 or arm64 image"
+            )
         return cls(fields[0], fields[2])
 
     @classmethod
@@ -54,11 +72,14 @@ class ContainerRunner:
         try:
             return cls.configured()
         except CalculatorRunnerUnavailable:
-            if (os.name != "nt" or os.getenv("NRV_CALCULATOR_DESKTOP_SETUP") != "1"
-                    or os.getenv("NRV_CALCULATOR_IMAGE") != DESKTOP_IMAGE):
+            if (
+                os.name != "nt"
+                or os.getenv("NRV_CALCULATOR_DESKTOP_SETUP") != "1"
+                or os.getenv("NRV_CALCULATOR_IMAGE") != DESKTOP_IMAGE
+            ):
                 raise
         with _DESKTOP_SETUP_LOCK:
-            # Another upload may have prepared the shared image while we waited.
+            # Пока ждали блокировку, образ мог собрать соседний процесс
             try:
                 return cls.configured()
             except CalculatorRunnerUnavailable:
@@ -66,12 +87,27 @@ class ContainerRunner:
         return cls.configured()
 
     def command(self) -> list[str]:
-        return ["docker", "run", "--rm", "--pull=never", "--network=none", "--read-only",
-                "--cap-drop=ALL", "--security-opt=no-new-privileges", "--user=65532:65532",
-                "--cpus=1", "--memory=512m", "--memory-swap=512m", "--pids-limit=64", "--log-driver=none",
-                "--tmpfs=/work:rw,nosuid,nodev,noexec,size=64m,mode=1777",
-                "--tmpfs=/tmp:rw,nosuid,nodev,noexec,size=48m,mode=1777",
-                "--env=HOME=/tmp", "--env=OPENBLAS_NUM_THREADS=1", "--env=OMP_NUM_THREADS=1"]
+        return [
+            "docker",
+            "run",
+            "--rm",
+            "--pull=never",
+            "--network=none",
+            "--read-only",
+            "--cap-drop=ALL",
+            "--security-opt=no-new-privileges",
+            "--user=65532:65532",
+            "--cpus=1",
+            "--memory=512m",
+            "--memory-swap=512m",
+            "--pids-limit=64",
+            "--log-driver=none",
+            "--tmpfs=/work:rw,nosuid,nodev,noexec,size=64m,mode=1777",
+            "--tmpfs=/tmp:rw,nosuid,nodev,noexec,size=48m,mode=1777",
+            "--env=HOME=/tmp",
+            "--env=OPENBLAS_NUM_THREADS=1",
+            "--env=OMP_NUM_THREADS=1",
+        ]
 
     def _python(self, script: str, *arguments: str) -> subprocess.CompletedProcess:
         args = self.command()[1:] + ["--entrypoint=python3", self.image, "-I", "-c", script, *arguments]
@@ -102,8 +138,15 @@ def _prepare_desktop_image() -> None:
         if engine.returncode or engine.stdout.strip() != "linux":
             raise CalculatorRunnerUnavailable("Docker Desktop must be running with Linux containers")
         scripts = PROJECT_ROOT / "scripts"
-        result = _docker("build", "--file", str(scripts / "calculator-runner.Dockerfile"),
-                         "--tag", DESKTOP_IMAGE, str(scripts), timeout=180)
+        result = _docker(
+            "build",
+            "--file",
+            str(scripts / "calculator-runner.Dockerfile"),
+            "--tag",
+            DESKTOP_IMAGE,
+            str(scripts),
+            timeout=180,
+        )
         if result.returncode:
             raise CalculatorRunnerUnavailable("Docker Desktop could not prepare the calculator runner image")
     except FileNotFoundError as exc:
@@ -139,17 +182,35 @@ def run_imported(profile, work: Path, native_input: Path, native_arguments, canc
     filename = "/work/" + input_name
     args = [filename if isinstance(arg, dict) else arg for arg in native_arguments]
     name = "nrv-" + run_dir.name
-    command = runner.command() + ["--name", name,
-        *_bind(root, "/package"), *_bind(native_input, "/nrv-input"),
+    command = runner.command() + [
+        "--name",
+        name,
+        *_bind(root, "/package"),
+        *_bind(native_input, "/nrv-input"),
         *_bind(Path(__file__).with_name("calculator_worker.py"), "/nrv-runner.py"),
-        "--entrypoint=python3", runner.image, "-I", "/nrv-runner.py",
-        str(profile.timeout), launch["delivery"], input_name, output_name,
-        "/package/" + profile.executable.relative_to(root).as_posix(), *args]
+        "--entrypoint=python3",
+        runner.image,
+        "-I",
+        "/nrv-runner.py",
+        str(profile.timeout),
+        launch["delivery"],
+        input_name,
+        output_name,
+        "/package/" + profile.executable.relative_to(root).as_posix(),
+        *args,
+    ]
     with TemporaryDirectory(prefix="worker-", dir=run_dir) as temporary:
         capture = Path(temporary)
         try:
-            _execute(command, work, None, profile.timeout + 12, cancel, capture_dir=capture,
-                     capture_limits=(MAX_RESULT_BYTES, MAX_RUNNER_ERROR_BYTES))
+            _execute(
+                command,
+                work,
+                None,
+                profile.timeout + 12,
+                cancel,
+                capture_dir=capture,
+                capture_limits=(MAX_RESULT_BYTES, MAX_RUNNER_ERROR_BYTES),
+            )
         except CalculatorError as exc:
             for filename in ("stderr.txt", "exit-code.txt"):
                 artifact = capture / filename
@@ -158,11 +219,11 @@ def run_imported(profile, work: Path, native_input: Path, native_arguments, canc
                         (run_dir / filename).write_bytes(source.read(MAX_RUNNER_ERROR_BYTES))
             raise CalculatorRunnerUnavailable(f"Isolated runner failed: {exc}") from exc
         finally:
-            # The trusted worker also enforces its own deadline if the Docker client stops.
+            # Если клиент Docker завершится, за временем всё ещё следит сам обработчик
             try:
                 _docker("rm", "-f", name)
             except (OSError, subprocess.TimeoutExpired):
-                pass
+                logging.getLogger(__name__).debug("Удаление контейнера", exc_info=True)
         return _collect_result(capture, work, output_name, profile.timeout)
 
 

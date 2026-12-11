@@ -6,7 +6,6 @@ import math
 import threading
 import time
 from dataclasses import asdict, dataclass
-from pathlib import Path
 from typing import Any
 
 import requests
@@ -77,7 +76,10 @@ def _parse_line(line: str) -> MassRecord | None:
     atomic_mass = None if mass_int is None or mass_micro is None else mass_int + mass_micro / 1_000_000.0
     atomic_unc = None if mass_unc_micro is None else mass_unc_micro / 1_000_000.0
     return MassRecord(
-        z=z, n=n, a=a, symbol=symbol,
+        z=z,
+        n=n,
+        a=a,
+        symbol=symbol,
         mass_excess_kev=mass_excess,
         mass_excess_unc_kev=mass_excess_unc,
         binding_per_a_kev=binding,
@@ -123,7 +125,7 @@ def table_summary() -> dict[str, Any]:
     if AME_SOURCE_PATH.exists():
         try:
             source = json.loads(AME_SOURCE_PATH.read_text(encoding="utf-8"))
-        except Exception:
+        except (OSError, ValueError, RecursionError):
             source = {}
     return {
         "available": bool(records),
@@ -132,7 +134,8 @@ def table_summary() -> dict[str, Any]:
         "estimated_records": len(records) - measured,
         "path": str(AME_PATH),
         "sha256": sha,
-        "source": source or {
+        "source": source
+        or {
             "evaluation": "AME2020",
             "official_url": AME_OFFICIAL_URL,
             "citation": "M. Wang et al., Chinese Physics C 45, 030003 (2021)",
@@ -146,8 +149,12 @@ def sync_mass_table(timeout: float = 45.0) -> dict[str, Any]:
     response = requests.get(AME_OFFICIAL_URL, timeout=timeout, headers={"User-Agent": "NRV/1.0"})
     response.raise_for_status()
     content = response.content
-    if len(content) < 100_000 or b"ATOMIC   M A S S" not in content[:4000]:
-        raise ValueError("The downloaded file does not look like an AME2020 table. / Полученный файл не похож на таблицу AME2020.")
+    header = b"".join(content[:4000].split())
+    rows = content.decode("utf-8", errors="replace").splitlines()
+    if b"ATOMICMASS" not in header or sum(_parse_line(line) is not None for line in rows) < 3000:
+        raise ValueError(
+            "The downloaded file does not look like an AME2020 table. / Полученный файл не похож на таблицу AME2020."
+        )
     temp = AME_PATH.with_suffix(".tmp")
     temp.write_bytes(content)
     temp.replace(AME_PATH)
@@ -183,9 +190,7 @@ def q_from_atomic_masses(reactants: list[str], products: list[str]) -> dict[str,
         return None
     left_mass = sum(float(item.atomic_mass_u) for item in left if item.atomic_mass_u is not None)
     right_mass = sum(float(item.atomic_mass_u) for item in right if item.atomic_mass_u is not None)
-    uncertainty_u = math.sqrt(
-        sum(float(item.atomic_mass_unc_u or 0.0) ** 2 for item in left + right)
-    )
+    uncertainty_u = math.sqrt(sum(float(item.atomic_mass_unc_u or 0.0) ** 2 for item in left + right))
     return {
         "q_value_mev": (left_mass - right_mass) * AMU_MEV,
         "uncertainty_mev": uncertainty_u * AMU_MEV,
@@ -197,33 +202,46 @@ def q_from_atomic_masses(reactants: list[str], products: list[str]) -> dict[str,
     }
 
 
-def nuclide_chart(*, z_min: int = 0, z_max: int = 118, include_estimated: bool = True,
-                  nrv1_display: bool = False) -> dict[str, Any]:
-    """Return compact AME-backed chart-of-nuclides data for the UI picker."""
-    from app.services.chart_decay import enrich, metadata, nrv1_map
+def nuclide_chart(
+    *, z_min: int = 0, z_max: int = 118, include_estimated: bool = True, nrv1_display: bool = False
+) -> dict[str, Any]:
+    from app.services.chart_decay import enrich, index, metadata, nrv1_map
+
     palette, palette_source = nrv1_map() if nrv1_display else (None, None)
     records = []
     masses = _load()
     if not masses:
-        raise ValueError("AME2020 mass table unavailable. Install the reference data or synchronize the mass table.")
+        raise ValueError(
+            "AME2020 mass table unavailable. Install the reference data or synchronize the mass table."
+        )
+    decay_index = index()
     for item in masses.values():
         if item.z < z_min or item.z > z_max:
             continue
         if palette is not None:
-            bands = palette.get(f'{item.z}:{item.a}')
+            bands = palette.get(f"{item.z}:{item.a}")
             if bands is None:
                 continue
         elif not include_estimated and item.estimated:
             continue
-        records.append({
-            "z": item.z, "n": item.n, "a": item.a, "symbol": item.symbol,
-            "compact": item.compact, "estimated": item.estimated,
-            **enrich(item.z, item.a),
-            "mass_excess_kev": item.mass_excess_kev,
-            "binding_per_a_kev": item.binding_per_a_kev,
-        })
+        records.append(
+            {
+                "z": item.z,
+                "n": item.n,
+                "a": item.a,
+                "symbol": item.symbol,
+                "compact": item.compact,
+                "estimated": item.estimated,
+                **enrich(item.z, item.a, local_index=decay_index),
+                "mass_excess_kev": item.mass_excess_kev,
+                "binding_per_a_kev": item.binding_per_a_kev,
+            }
+        )
         if palette is not None:
-            records[-1].update(decay_segments=[dict(category=color, weight=weight) for color, weight in bands],
-                               decay_schematic=len(bands) > 1, decay_display_source=palette_source['name'])
+            records[-1].update(
+                decay_segments=[dict(category=color, weight=weight) for color, weight in bands],
+                decay_schematic=len(bands) > 1,
+                decay_display_source=palette_source["name"],
+            )
     records.sort(key=lambda x: (x["z"], x["n"]))
     return {"items": records, "count": len(records), "source": table_summary().get("source"), **metadata()}

@@ -14,15 +14,24 @@ def test_legacy_agent_records_remain_readable_without_reexecution(tmp_path, monk
     monkeypatch.setattr(job_queue, "JOBS_ROOT", jobs)
     monkeypatch.setattr(job_queue, "start", lambda: pytest.fail("Retired job started the queue"))
     first = run_manager.create_run(
-        name="Old comparison", kind="agent", inputs={"solver_strategy": "agent_compare"},
+        name="Old comparison",
+        kind="agent",
+        inputs={"solver_strategy": "agent_compare"},
         result={"solver_comparison": {"compared": True}, "chi2": 3.0},
     )
     second = run_manager.create_run(
-        name="Older run", kind="agent", inputs={"dataset_id": "missing-dataset"},
+        name="Older run",
+        kind="agent",
+        inputs={"dataset_id": "missing-dataset"},
         result={"chi2": 5.0},
     )
-    job = {"id": "JOB-archived", "kind": "agent_request", "status": "cancelled",
-           "payload": {"query": "legacy"}, "result": None}
+    job = {
+        "id": "JOB-archived",
+        "kind": "agent_request",
+        "status": "cancelled",
+        "payload": {"query": "legacy"},
+        "result": None,
+    }
     job_queue._write(job)
     original = {path: path.read_bytes() for root in (history, jobs) for path in root.iterdir()}
 
@@ -35,7 +44,10 @@ def test_legacy_agent_records_remain_readable_without_reexecution(tmp_path, monk
     assert client.get("/api/jobs/JOB-archived").json() == job
     assert client.get("/api/jobs/JOB-archived?summary=true").json()["status"] == "cancelled"
     assert client.post("/api/jobs/JOB-archived/retry").status_code == 409
-    assert {row["id"] for row in client.get("/api/research-runs").json()["items"]} == {first["id"], second["id"]}
+    assert {row["id"] for row in client.get("/api/research-runs").json()["items"]} == {
+        first["id"],
+        second["id"],
+    }
     for record in (first, second):
         url = f"/api/research-runs/{record['id']}"
         assert client.get(url).json() == record
@@ -43,7 +55,9 @@ def test_legacy_agent_records_remain_readable_without_reexecution(tmp_path, monk
         retired = client.post(url + "/repeat")
         assert retired.status_code == 409
         assert retired.json()["detail"]["code"] == "legacy_agent_repeat_retired"
-    comparison = client.post("/api/research-runs/compare", json={"first_id": first["id"], "second_id": second["id"]})
+    comparison = client.post(
+        "/api/research-runs/compare", json={"first_id": first["id"], "second_id": second["id"]}
+    )
     assert comparison.json()["metrics"] == [{"metric": "chi2", "first": 3.0, "second": 5.0, "delta": 2.0}]
     assert {path: path.read_bytes() for root in (history, jobs) for path in root.iterdir()} == original
     clone = client.post(f"/api/research-runs/{first['id']}/clone", json={}).json()

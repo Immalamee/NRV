@@ -1,13 +1,15 @@
 .venv/
 .venv-nrv/
-.test-deps/
+node_modules/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .coverage
-node_modules/
+htmlcov/
+test-results/
+playwright-report/
 .idea/
 .vscode/
 .env
@@ -17,16 +19,19 @@ node_modules/
 *.key
 *.pfx
 *.log
+*.sqlite*
 Thumbs.db
 Desktop.ini
 .DS_Store
 
+/.local/
 /_backup*/
 /_logs/
 /data/cache/
 /tools/ollama-runtime/
+/fit_pilot/
 
-# Runtime storage is local. Track only the shipped schemas and example modules.
+# В хранилище отслеживаем только схемы
 /app/storage/*
 !/app/storage/kb/
 /app/storage/kb/*
@@ -38,19 +43,18 @@ Desktop.ini
 /app/storage/modules/*
 !/app/storage/modules/.gitkeep
 
-# Local copies of third-party resources and generated deliverables.
-/nrv_opticmod/bin/*.exe
+*.exe
 !/nrv_opticmod/bin/OpticMod.exe
 !/nrv_opticmod/bin/opticmod2.exe
 !/nrv_opticmod/bin/3dwf.exe
-/app/reference_data/**/*.pdf
-/legacy_samples/*
-!/legacy_samples/README.txt
-/example_modules/*.zip
-/docs/fit-explanation-work/
-/docs/hub-home-qa/
-/docs/hub-plans-qa/
-/docs/nuclide-map-qa/
-/docs/package-review-20261030/
-/docs/system-overview/qa/
-/docs/**/*.docx
+*.zip
+!/data/reference.zip
+!/data/calculators.zip
+!/data/fit_benchmark/v1/NRV1_baseline.zip
+!/examples/exfor-angular-calculator.zip
+!/frontend/calculator-profile-template.zip
+*.pdf
+!/app/reference_data/omp_articles/Becchetti_Greenlees_1969.pdf
+!/app/reference_data/omp_articles/Koning_Delaroche_2003_proton.pdf
+!/app/reference_data/omp_articles/Varner_CH89_1991.pdf
+!/app/reference_data/sources/tunl_c12_2017.pdf

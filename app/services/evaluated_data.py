@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import time
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +16,8 @@ from app.services.exfor import (
     target_code_variants,
     validate_angular_points,
 )
+from app.services.reference_cache import read_cache as _read_cache
+from app.services.reference_cache import write_cache as _write_cache
 
 CACHE_DIR = KB_ROOT / "cache" / "endf"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -28,24 +29,7 @@ def _cache_path(prefix: str, params: dict[str, Any]) -> Path:
     return CACHE_DIR / f"{prefix}_{digest}.json"
 
 
-def _read_cache(path: Path, max_age_seconds: int = 7 * 86400) -> Any | None:
-    if not path.exists() or time.time() - path.stat().st_mtime > max_age_seconds:
-        return None
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        return None
-
-
-def _write_cache(path: Path, payload: Any) -> None:
-    try:
-        path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
-    except Exception:
-        pass
-
-
 def _dataset_records(payload: Any) -> list[dict[str, Any]]:
-    """Find ENDF dataset records without depending on one response wrapper name."""
     found: list[dict[str, Any]] = []
     seen: set[str] = set()
 
@@ -53,13 +37,8 @@ def _dataset_records(payload: Any) -> list[dict[str, Any]]:
         if isinstance(node, dict):
             lower = {str(k).lower(): v for k, v in node.items()}
             identifier = (
-                lower.get("pensectid")
-                or lower.get("sectid")
-                or lower.get("datasetid")
-                or lower.get("id")
+                lower.get("pensectid") or lower.get("sectid") or lower.get("datasetid") or lower.get("id")
             )
-            # Require an ENDF section identifier plus at least one descriptive
-            # field. This prevents arbitrary metadata dictionaries becoming rows.
             if identifier is not None and any(
                 key in lower
                 for key in ("pensectid", "sectid", "library", "lib", "target", "reaction", "quantity")
@@ -94,13 +73,6 @@ def _record_library(record: dict[str, Any]) -> str | None:
 
 
 class EvaluatedDataClient:
-    """Official IAEA ENDF API connector for evaluated angular distributions.
-
-    It complements EXFOR experimental points with MF4/MF34 evaluated curves,
-    which covers the most useful JANIS comparison workflow without requiring
-    JANIS itself as a runtime dependency.
-    """
-
     def __init__(self, transport: ExforClient | None = None):
         self.transport = transport or ExforClient()
 
@@ -171,8 +143,10 @@ class EvaluatedDataClient:
     ) -> dict[str, Any]:
         record_id = _record_id(record)
         if not record_id:
-            raise ExforError("The ENDF record has no PenSectID/SectID. / В записи ENDF отсутствует PenSectID/SectID")
-        # e4get angular calculations use preprocessed section identifiers.
+            raise ExforError(
+                "The ENDF record has no PenSectID/SectID. / В записи ENDF отсутствует PenSectID/SectID"
+            )
+        # Для e4get нужен идентификатор уже обработанной секции
         lower = {str(k).lower(): v for k, v in record.items()}
         parameter = "PenSectID" if lower.get("pensectid") is not None else "SectID"
         params = {parameter: record_id, "json": "", "ei": f"{float(energy_mev) * 1e6:.12g}", "dy": ""}
@@ -217,7 +191,13 @@ class EvaluatedDataClient:
             source_id=record_id,
         )
         frame["quality"]["experimental"] = False
-        return {"record_id": record_id, "library": _record_library(record), "points": validation["points"], "validation": validation, "frame": frame}
+        return {
+            "record_id": record_id,
+            "library": _record_library(record),
+            "points": validation["points"],
+            "validation": validation,
+            "frame": frame,
+        }
 
     def search_angular_distribution(
         self,
@@ -230,7 +210,9 @@ class EvaluatedDataClient:
         use_cache: bool = True,
     ) -> dict[str, Any]:
         if energy_mev is None or energy_mev <= 0:
-            raise ExforError("Specify a positive energy in MeV for the evaluated angular curve. / Для оценённой угловой кривой укажите положительную энергию в МэВ")
+            raise ExforError(
+                "Specify a positive energy in MeV for the evaluated angular curve. / Для оценённой угловой кривой укажите положительную энергию в МэВ"
+            )
         listed = self.list_angular_datasets(
             projectile=projectile,
             target=target,
@@ -250,19 +232,32 @@ class EvaluatedDataClient:
                     energy_mev=energy_mev,
                     use_cache=use_cache,
                 )
-                downloads.append({key: value for key, value in item.items() if key not in {"raw", "points", "frame"}})
+                downloads.append(
+                    {key: value for key, value in item.items() if key not in {"raw", "points", "frame"}}
+                )
                 if item.get("frame"):
                     frames.append(item["frame"])
             except Exception as exc:
                 downloads.append({"record_id": _record_id(record), "error": str(exc)})
         return {
             "connector": "IAEA ENDF official Web API",
-            "query": {"projectile": projectile, "target": target, "channel": channel, "energy_mev": energy_mev},
+            "query": {
+                "projectile": projectile,
+                "target": target,
+                "channel": channel,
+                "energy_mev": energy_mev,
+            },
             "list_result": listed,
             "downloads": downloads,
             "dataset_frames": frames,
             "status": "ok" if frames else "no_numeric_dataset_retrieved",
-            "diagnostics": [] if frames else [
-                "IAEA ENDF returned no usable MF4/MF34 curve for the selected system and energy; calculated points are not substituted. / IAEA ENDF не вернул пригодную MF4/MF34 кривую; расчётные точки не подставляются."
+            "diagnostics": []
+            if frames
+            else [
+                (
+                    "IAEA ENDF returned no usable MF4/MF34 curve for the selected system and "
+                    "energy; calculated points are not substituted. / IAEA ENDF не вернул пригодную "
+                    "MF4/MF34 кривую; расчётные точки не подставляются."
+                )
             ],
         }

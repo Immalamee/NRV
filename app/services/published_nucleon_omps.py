@@ -1,13 +1,7 @@
 from __future__ import annotations
 
-"""Auditable implementations of article-backed global nucleon OMPs.
+# В статьях радиус задан через A мишени, в NRV учитываются оба ядра
 
-The source PDFs are shipped with the NRV patch under
-``app/reference_data/omp_articles``.  The formulas below preserve the published
-convention R_i = r_i A_t^(1/3) (+ optional constant offset) and convert the
-resulting physical radius to NRV's collision-radius convention
-R_i = r_i,NRV (A_p^(1/3) + A_t^(1/3)).
-"""
 
 from pathlib import Path
 from typing import Any, Callable
@@ -55,9 +49,22 @@ def _target_radius(coefficient: float, target_a: int, offset_fm: float = 0.0) ->
     return float(coefficient) * float(target_a) ** (1.0 / 3.0) + float(offset_fm)
 
 
-def _base_payload(*, p: Any, t: Any, vv: float, rv: float, av: float, wv: float,
-                  wd: float, rw: float, aw: float, vso: float, rso: float,
-                  aso: float, rc: float | None) -> dict[str, Any]:
+def _base_payload(
+    *,
+    p: Any,
+    t: Any,
+    vv: float,
+    rv: float,
+    av: float,
+    wv: float,
+    wd: float,
+    rw: float,
+    aw: float,
+    vso: float,
+    rso: float,
+    aso: float,
+    rc: float | None,
+) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "potential_mode": "woods_saxon",
         "real_form": "volume",
@@ -84,7 +91,9 @@ def _base_payload(*, p: Any, t: Any, vv: float, rv: float, av: float, wv: float,
     return payload
 
 
-def evaluate_becchetti_greenlees(projectile: str, target: str, energy_mev: float, *, kind: str) -> dict[str, Any]:
+def evaluate_becchetti_greenlees(
+    projectile: str, target: str, energy_mev: float, *, kind: str
+) -> dict[str, Any]:
     p, t, delta = _system(projectile, target, projectile_kind=kind)
     e = float(energy_mev)
     at13 = float(t.a) ** (1.0 / 3.0)
@@ -102,13 +111,16 @@ def evaluate_becchetti_greenlees(projectile: str, target: str, energy_mev: float
         rc = None
     rv, av = 1.17 * at13, 0.75
     vso, rso, aso = 6.2, 1.01 * at13, 0.75
-    payload = _base_payload(p=p, t=t, vv=vv, rv=rv, av=av, wv=wv, wd=wd,
-                            rw=rw, aw=aw, vso=vso, rso=rso, aso=aso, rc=rc)
+    payload = _base_payload(
+        p=p, t=t, vv=vv, rv=rv, av=av, wv=wv, wd=wd, rw=rw, aw=aw, vso=vso, rso=rso, aso=aso, rc=rc
+    )
     warnings: list[str] = []
     if t.a <= 40 or e > 50.0:
-        warnings.append("Becchetti–Greenlees is evaluated outside its published A > 40, E <= 50 MeV domain.")
+        warnings.append("Becchetti-Greenlees is evaluated outside its published A > 40, E <= 50 MeV domain.")
     if kind == "p" and (wv < 0.0 or wd < 0.0):
-        warnings.append("A published proton absorptive depth is negative at this energy; NRV disables that component at zero rather than using gain.")
+        warnings.append(
+            "A published proton absorptive depth is negative at this energy; NRV disables that component at zero rather than using gain."
+        )
     return {
         "payload": payload,
         "formula": {
@@ -146,20 +158,39 @@ def evaluate_varner_ch89(projectile: str, target: str, energy_mev: float, *, kin
     rw = 1.33 * at13 - 0.42
     rso = 1.34 * at13 - 1.2
     payload = _base_payload(
-        p=p, t=t, vv=vv, rv=rv, av=0.69, wv=wv, wd=wd,
-        rw=rw, aw=0.69, vso=5.9, rso=rso, aso=0.63,
+        p=p,
+        t=t,
+        vv=vv,
+        rv=rv,
+        av=0.69,
+        wv=wv,
+        wd=wd,
+        rw=rw,
+        aw=0.69,
+        vso=5.9,
+        rso=rso,
+        aso=0.63,
         rc=rc if kind == "p" else None,
     )
     in_energy = (16.0 <= e <= 65.0) if kind == "p" else (10.0 <= e <= 26.0)
     warnings: list[str] = []
     if not (40 <= t.a <= 209 and in_energy):
-        warnings.append("CH89/Varner is evaluated outside its published projectile-energy or target-mass domain.")
+        warnings.append(
+            "CH89/Varner is evaluated outside its published projectile-energy or target-mass domain."
+        )
     return {
         "payload": payload,
         "formula": {
             "kind": "published_varner_ch89_1991",
             "projectile": "proton" if kind == "p" else "neutron",
-            "variables": {"A": t.a, "Z": t.z, "N": t.n, "delta": delta, "energy_lab_mev": e, "coulomb_energy_mev": ec},
+            "variables": {
+                "A": t.a,
+                "Z": t.z,
+                "N": t.n,
+                "delta": delta,
+                "energy_lab_mev": e,
+                "coulomb_energy_mev": ec,
+            },
             "evaluated": {"Vv": vv, "Wv": wv, "Wd": wd},
             "radius_conversion": "Published target-only radii, including offsets, converted to NRV collision-radius coefficients.",
             "article_id": "varner-ch89-1991",
@@ -179,25 +210,31 @@ def evaluate_ch89_neutron(projectile: str, target: str, energy_mev: float) -> di
 def evaluate_koning_delaroche_proton(projectile: str, target: str, energy_mev: float) -> dict[str, Any]:
     p, _, _ = _system(projectile, target, projectile_kind="p")
     if (p.z, p.a) != (1, 1):
-        raise ValueError("Koning–Delaroche proton parameterization requires H-1/p")
+        raise ValueError("Koning-Delaroche proton parameterization requires H-1/p")
     result = evaluate_kd(projectile, target, energy_mev)
     formula = dict(result.get("formula") or {})
-    formula.update({
-        "kind": "published_koning_delaroche_2003_proton",
-        "article_id": "koning-delaroche-2003",
-        "implementation_note": "Direct offline evaluation of the coefficients reproduced in the attached proton parameterization PDF.",
-    })
+    formula.update(
+        {
+            "kind": "published_koning_delaroche_2003_proton",
+            "article_id": "koning-delaroche-2003",
+            "implementation_note": "Direct offline evaluation of the coefficients reproduced in the attached proton parameterization PDF.",
+        }
+    )
     warnings = list(result.get("warnings") or [])
     return {**result, "formula": formula, "warnings": warnings}
 
 
 PUBLISHED_NUCLEON_SYSTEMATICS: dict[str, dict[str, Any]] = {
     "becchetti-greenlees-1969-p": {
-        "name": "Becchetti–Greenlees 1969 proton OMP",
+        "name": "Becchetti-Greenlees 1969 proton OMP",
         "family": "published_global_nucleon",
-        "projectile_z": 1, "projectile_a_min": 1, "projectile_a_max": 1,
-        "target_a_min": 41, "target_a_max": 300,
-        "energy_min_mev": 0.001, "energy_max_mev": 50.0,
+        "projectile_z": 1,
+        "projectile_a_min": 1,
+        "projectile_a_max": 1,
+        "target_a_min": 41,
+        "target_a_max": 300,
+        "energy_min_mev": 0.001,
+        "energy_max_mev": 50.0,
         "evaluator": evaluate_bg_proton,
         "reference": "F.D. Becchetti and G.W. Greenlees, Phys. Rev. 182 (1969) 1190",
         "source": "Bundled publication formula",
@@ -206,11 +243,15 @@ PUBLISHED_NUCLEON_SYSTEMATICS: dict[str, dict[str, Any]] = {
         "reference_article_id": "becchetti-greenlees-1969",
     },
     "becchetti-greenlees-1969-n": {
-        "name": "Becchetti–Greenlees 1969 neutron OMP",
+        "name": "Becchetti-Greenlees 1969 neutron OMP",
         "family": "published_global_nucleon",
-        "projectile_z": 0, "projectile_a_min": 1, "projectile_a_max": 1,
-        "target_a_min": 41, "target_a_max": 300,
-        "energy_min_mev": 0.001, "energy_max_mev": 50.0,
+        "projectile_z": 0,
+        "projectile_a_min": 1,
+        "projectile_a_max": 1,
+        "target_a_min": 41,
+        "target_a_max": 300,
+        "energy_min_mev": 0.001,
+        "energy_max_mev": 50.0,
         "evaluator": evaluate_bg_neutron,
         "reference": "F.D. Becchetti and G.W. Greenlees, Phys. Rev. 182 (1969) 1190",
         "source": "Bundled publication formula",
@@ -219,13 +260,17 @@ PUBLISHED_NUCLEON_SYSTEMATICS: dict[str, dict[str, Any]] = {
         "reference_article_id": "becchetti-greenlees-1969",
     },
     "koning-delaroche-2003-p": {
-        "name": "Koning–Delaroche 2003 proton OMP",
+        "name": "Koning-Delaroche 2003 proton OMP",
         "family": "published_global_nucleon",
-        "projectile_z": 1, "projectile_a_min": 1, "projectile_a_max": 1,
-        "target_a_min": 24, "target_a_max": 209,
-        "energy_min_mev": 0.001, "energy_max_mev": 200.0,
+        "projectile_z": 1,
+        "projectile_a_min": 1,
+        "projectile_a_max": 1,
+        "target_a_min": 24,
+        "target_a_max": 209,
+        "energy_min_mev": 0.001,
+        "energy_max_mev": 200.0,
         "evaluator": evaluate_koning_delaroche_proton,
-        "reference": "A.J. Koning and J.P. Delaroche, Nucl. Phys. A713 (2003) 231–310",
+        "reference": "A.J. Koning and J.P. Delaroche, Nucl. Phys. A713 (2003) 231-310",
         "source": "Bundled publication formula",
         "calculation_kind": "published_formula",
         "automatic_use_disabled": False,
@@ -234,11 +279,15 @@ PUBLISHED_NUCLEON_SYSTEMATICS: dict[str, dict[str, Any]] = {
     "varner-ch89-1991-p": {
         "name": "CH89 / Varner 1991 proton OMP",
         "family": "published_global_nucleon",
-        "projectile_z": 1, "projectile_a_min": 1, "projectile_a_max": 1,
-        "target_a_min": 40, "target_a_max": 209,
-        "energy_min_mev": 16.0, "energy_max_mev": 65.0,
+        "projectile_z": 1,
+        "projectile_a_min": 1,
+        "projectile_a_max": 1,
+        "target_a_min": 40,
+        "target_a_max": 209,
+        "energy_min_mev": 16.0,
+        "energy_max_mev": 65.0,
         "evaluator": evaluate_ch89_proton,
-        "reference": "R.L. Varner et al., Phys. Rep. 201 (1991) 57–119",
+        "reference": "R.L. Varner et al., Phys. Rep. 201 (1991) 57-119",
         "source": "Bundled publication formula",
         "calculation_kind": "published_formula",
         "automatic_use_disabled": False,
@@ -247,11 +296,15 @@ PUBLISHED_NUCLEON_SYSTEMATICS: dict[str, dict[str, Any]] = {
     "varner-ch89-1991-n": {
         "name": "CH89 / Varner 1991 neutron OMP",
         "family": "published_global_nucleon",
-        "projectile_z": 0, "projectile_a_min": 1, "projectile_a_max": 1,
-        "target_a_min": 40, "target_a_max": 209,
-        "energy_min_mev": 10.0, "energy_max_mev": 26.0,
+        "projectile_z": 0,
+        "projectile_a_min": 1,
+        "projectile_a_max": 1,
+        "target_a_min": 40,
+        "target_a_max": 209,
+        "energy_min_mev": 10.0,
+        "energy_max_mev": 26.0,
         "evaluator": evaluate_ch89_neutron,
-        "reference": "R.L. Varner et al., Phys. Rep. 201 (1991) 57–119",
+        "reference": "R.L. Varner et al., Phys. Rep. 201 (1991) 57-119",
         "source": "Bundled publication formula",
         "calculation_kind": "published_formula",
         "automatic_use_disabled": False,

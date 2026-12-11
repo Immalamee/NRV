@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import re
 from typing import Any
 
@@ -10,12 +11,12 @@ NUMBER_RE = re.compile(r"[-+]?(?:\d+(?:[.,]\d*)?|\.\d+)(?:[EeDd][-+]?\d+)?")
 
 
 def decode_bytes(content: bytes) -> str:
-    for encoding in ("utf-8", "cp1251", "latin-1"):
+    for encoding in ("utf-8", "cp1251"):
         try:
             return content.decode(encoding)
-        except Exception:
+        except UnicodeDecodeError:
             continue
-    return content.decode("utf-8", errors="ignore")
+    return content.decode("latin-1")
 
 
 def _numbers(line: str) -> list[float]:
@@ -23,18 +24,24 @@ def _numbers(line: str) -> list[float]:
     for value in NUMBER_RE.findall(line):
         try:
             out.append(float(value.replace(",", ".").replace("D", "E").replace("d", "e")))
-        except Exception:
-            pass
+        except ValueError:
+            logging.getLogger(__name__).debug("Число в файле NRV", exc_info=True)
     return out
 
 
-def parse_legacy_experimental(filename: str, content: bytes, projectile: str | None = None, target: str | None = None, energy_mev: float | None = None) -> dict[str, Any]:
+def parse_legacy_experimental(
+    filename: str,
+    content: bytes,
+    projectile: str | None = None,
+    target: str | None = None,
+    energy_mev: float | None = None,
+) -> dict[str, Any]:
     text = decode_bytes(content)
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     metadata: dict[str, Any] = {"filename": filename}
     start = 0
 
-    # Format 1: Z1 A1 Z2 A2 / energy / frames / units / count.
+    # Первая строка содержит Z₁ A₁ Z₂ A₂, дальше идут энергия, система отсчёта, единицы и число точек
     if lines and len(_numbers(lines[0])) >= 4:
         z1, a1, z2, a2 = [int(x) for x in _numbers(lines[0])[:4]]
         p_symbol, t_symbol = SYMBOL_BY_Z.get(z1), SYMBOL_BY_Z.get(z2)
@@ -47,10 +54,12 @@ def parse_legacy_experimental(filename: str, content: bytes, projectile: str | N
         metadata["angle_frame"] = "cm" if len(lines) > 2 and "cm" in lines[2].lower() else "lab"
         metadata["value_unit"] = lines[3].split()[0] if len(lines) > 3 else "unknown"
         start = 5
-    # Format 2: p+Ca40, E=20 MeV header.
+    # Во втором формате реакция и энергия стоят в одной строке, например p+Ca40, E=20 MeV
     elif lines:
         header = lines[0]
-        match = re.search(r"(?P<p>[A-Za-z0-9-]+)\s*\+\s*(?P<t>[A-Za-z0-9-]+).*?E\s*=\s*(?P<e>\d+(?:\.\d+)?)", header, re.I)
+        match = re.search(
+            r"(?P<p>[A-Za-z0-9-]+)\s*\+\s*(?P<t>[A-Za-z0-9-]+).*?E\s*=\s*(?P<e>\d+(?:\.\d+)?)", header, re.I
+        )
         if match:
             projectile = projectile or match.group("p")
             target = target or match.group("t")
@@ -74,7 +83,7 @@ def parse_legacy_experimental(filename: str, content: bytes, projectile: str | N
         point = {"angle_deg": angle, "value": value}
         if len(values) >= 3:
             err = abs(values[2])
-            # PCA.ELS stores percent errors, expdata.els stores absolute errors.
+            # В PCA.ELS ошибки указаны в процентах, в expdata.els - в единицах сечения
             if metadata.get("value_unit", "").lower().startswith("ratio") and err > 1:
                 err = abs(value) * err / 100.0
             point["uncertainty"] = err
@@ -104,13 +113,14 @@ def parse_legacy_experimental(filename: str, content: bytes, projectile: str | N
         "metadata": metadata,
         "points_detected": len(points),
         "dataset_frame": frame,
-        "warnings": [] if len(points) >= 4 else ["Too few points for stable fitting. / Недостаточно точек для устойчивого fitting."],
+        "warnings": []
+        if len(points) >= 4
+        else ["Too few points for stable fitting. / Недостаточно точек для устойчивого fitting."],
     }
 
 
 def parse_legacy_input(filename: str, content: bytes) -> dict[str, Any]:
     text = decode_bytes(content)
-    # Commented legacy interaction format. Only Woods-Saxon terms are supported.
     if "Reaction" in text and "Interaction" in text:
         useful = []
         for line in text.splitlines():
@@ -118,10 +128,16 @@ def parse_legacy_input(filename: str, content: bytes) -> dict[str, Any]:
             if clean and not clean.startswith("//"):
                 useful.append(clean)
         if len(useful) < 12:
-            return {"ok": False, "error": "The commented legacy input contains too few lines. / В legacy-файле с комментариями слишком мало строк."}
+            return {
+                "ok": False,
+                "error": "The commented legacy input contains too few lines. / В legacy-файле с комментариями слишком мало строк.",
+            }
         reaction = _numbers(useful[0])
         if len(reaction) < 4:
-            return {"ok": False, "error": "The Z1 A1 Z2 A2 line was not found. / Не найдена строка Z1 A1 Z2 A2."}
+            return {
+                "ok": False,
+                "error": "The Z1 A1 Z2 A2 line was not found. / Не найдена строка Z1 A1 Z2 A2.",
+            }
         z1, a1, z2, a2 = map(int, reaction[:4])
         energy = _numbers(useful[1])[0]
         real = _numbers(useful[6])
@@ -144,7 +160,7 @@ def parse_legacy_input(filename: str, content: bytes) -> dict[str, Any]:
                 "error": (
                     "This legacy interaction type is not supported. Convert the real part to a Woods-Saxon form "
                     "or enter the potential parameters in the calculator. / Этот тип legacy-взаимодействия не поддерживается. "
-                    "Переведите действительную часть в форму Вудса—Саксона или задайте параметры в калькуляторе."
+                    "Переведите действительную часть в форму Вудса-Саксона или задайте параметры в калькуляторе."
                 ),
             }
         so_real_depth = abs(so_real[1]) if len(so_real) > 1 else 0.0
@@ -204,7 +220,6 @@ def parse_legacy_input(filename: str, content: bytes) -> dict[str, Any]:
             "warnings": legacy_warnings,
         }
 
-    # Main old GUI format. It is label-heavy; extract known blocks.
     lines = text.splitlines()
     sections: dict[str, list[float]] = {}
     current = "header"
@@ -225,7 +240,10 @@ def parse_legacy_input(filename: str, content: bytes) -> dict[str, Any]:
     pot = sections.get("pot", [])
     impot = sections.get("impot", [])
     if len(nuc) < 10:
-        return {"ok": False, "error": "Could not recognize the legacy input. / Не удалось распознать legacy input."}
+        return {
+            "ok": False,
+            "error": "Could not recognize the legacy input. / Не удалось распознать legacy input.",
+        }
     z1, a1 = int(nuc[0]), int(nuc[1])
     z2, a2 = int(nuc[5]), int(nuc[6])
     energy = nuc[10] if len(nuc) > 10 else 5.0
@@ -264,10 +282,12 @@ def parse_legacy_potential(filename: str, content: bytes) -> dict[str, Any]:
     for line in text.splitlines():
         values = _numbers(line)
         if len(values) >= 3 and 0 <= values[0] <= 100:
-            rows.append({
-                "r_fm": values[0],
-                "real": values[1],
-                "imag": values[2],
-                "columns": values,
-            })
+            rows.append(
+                {
+                    "r_fm": values[0],
+                    "real": values[1],
+                    "imag": values[2],
+                    "columns": values,
+                }
+            )
     return {"filename": filename, "rows": rows, "points_count": len(rows)}

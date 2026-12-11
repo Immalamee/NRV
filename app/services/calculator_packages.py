@@ -1,4 +1,3 @@
-"""Validate ZIP uploads and publish immutable calculator packages."""
 from __future__ import annotations
 
 import hashlib
@@ -15,8 +14,15 @@ from zipfile import BadZipFile, ZipFile, ZipInfo
 
 from app.config import STORAGE_ROOT
 from app.services.calculator_adapter import (
-    CalculatorError, CalculatorRegistry, PROFILE_ID, Profile, _check_agent, _check_pair, _descriptor,
-    _read_json, _safe_native_path,
+    CalculatorError,
+    CalculatorRegistry,
+    PROFILE_ID,
+    Profile,
+    _check_agent,
+    _check_pair,
+    _descriptor,
+    _read_json,
+    _safe_native_path,
 )
 from app.services.calculator_profile_sources import read_examples, validate_scope
 from app.services.calculator_container import ContainerRunner
@@ -34,7 +40,6 @@ TIMEOUT = 120
 DIGEST = re.compile(r"[a-f0-9]{64}")
 
 
-
 @dataclass
 class ArchiveBudget:
     entries: int = 0
@@ -50,8 +55,12 @@ class ArchiveBudget:
 def _parts(name: str) -> list[str]:
     parts = name.split("/")
     if len(parts) > MAX_DEPTH or any(
-        not part or part in {".", ".."} or part.endswith(" ") or
-        len(part) > 180 or re.search(r'[<>:"\\|?*\x00-\x1f]', part) for part in parts
+        not part
+        or part in {".", ".."}
+        or part.endswith(" ")
+        or len(part) > 180
+        or re.search(r'[<>:"\\|?*\x00-\x1f]', part)
+        for part in parts
     ):
         raise CalculatorError("The archive contains an unsafe path")
     _safe_native_path(name)
@@ -133,8 +142,12 @@ def _check_program(path: Path, architecture: str) -> None:
         path.chmod(0o755)
         return
     machine = {"amd64": 62, "arm64": 183}[architecture]
-    if (header[:4] != b"\x7fELF" or len(header) < 20 or header[4:6] != b"\x02\x01"
-            or int.from_bytes(header[18:20], "little") != machine):
+    if (
+        header[:4] != b"\x7fELF"
+        or len(header) < 20
+        or header[4:6] != b"\x02\x01"
+        or int.from_bytes(header[18:20], "little") != machine
+    ):
         raise CalculatorError(f"Program {path.name} requires a Linux {architecture} build or a Linux script")
     path.chmod(0o755)
 
@@ -146,7 +159,9 @@ def _string_list(package: dict, key: str) -> list[str]:
     return values
 
 
-def _validate(root: Path, manifest_file: Path, runner: ContainerRunner, digest: str) -> tuple[dict, str, str, str]:
+def _validate(
+    root: Path, manifest_file: Path, runner: ContainerRunner, digest: str
+) -> tuple[dict, str, str, str]:
     if manifest_file.stat().st_size > MAX_DESCRIPTION_BYTES:
         raise CalculatorError("package.json exceeds the metadata size limit")
     manifest = _read_json(manifest_file)
@@ -179,7 +194,9 @@ def _validate(root: Path, manifest_file: Path, runner: ContainerRunner, digest: 
                 values.append(spec["default"])
             if key in agent.get("fixed", {}):
                 values.append(agent["fixed"][key])
-            values.extend(start["options"][key] for start in agent.get("starts", []) if key in start["options"])
+            values.extend(
+                start["options"][key] for start in agent.get("starts", []) if key in start["options"]
+            )
             values.extend(rule["value"] for rule in agent.get("sources", {}).get(key, []) if "value" in rule)
             allowed_files.append((key, values))
     examples = read_examples(agent, inp["options"], manifest_root, allowed_files)
@@ -189,23 +206,34 @@ def _validate(root: Path, manifest_file: Path, runner: ContainerRunner, digest: 
     executable = _relative(programs, "linux", manifest_root, "Linux executable")
     _check_program(executable, runner.architecture)
     for helper in _string_list(manifest, "linux_helpers"):
-        _check_program(_relative({"helper": helper}, "helper", manifest_root, "Linux helper"), runner.architecture)
+        _check_program(
+            _relative({"helper": helper}, "helper", manifest_root, "Linux helper"), runner.architecture
+        )
     for resource in _string_list(manifest, "required_paths"):
         if not manifest_root.joinpath(*_parts(resource)).exists():
             raise CalculatorError(f"Missing package resource: {resource}")
     if manifest.get("status") == "dependency_missing":
         reason = manifest.get("blocker")
-        raise CalculatorError(str(reason)[:300] if isinstance(reason, str) and reason else "Missing package dependency")
+        raise CalculatorError(
+            str(reason)[:300] if isinstance(reason, str) and reason else "Missing package dependency"
+        )
     requirements = _string_list(manifest, "requires_python_packages")
-    if len(requirements) > 100 or any(not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]{0,80}", name) for name in requirements):
+    if len(requirements) > 100 or any(
+        not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]{0,80}", name) for name in requirements
+    ):
         raise CalculatorError("Invalid Python dependency names")
     if missing := runner.missing_python(requirements):
         raise CalculatorError("Missing worker Python packages: " + ", ".join(missing))
     info = {
-        "input": inp_path.relative_to(root).as_posix(), "output": out_path.relative_to(root).as_posix(),
-        "program": executable.relative_to(root).as_posix(), "architecture": runner.architecture,
-        "python_packages": requirements, "resource_root": manifest_root.relative_to(root).as_posix(),
-        "examples": examples, "compatibility": compatibility, "content_digest": content_digest,
+        "input": inp_path.relative_to(root).as_posix(),
+        "output": out_path.relative_to(root).as_posix(),
+        "program": executable.relative_to(root).as_posix(),
+        "architecture": runner.architecture,
+        "python_packages": requirements,
+        "resource_root": manifest_root.relative_to(root).as_posix(),
+        "examples": examples,
+        "compatibility": compatibility,
+        "content_digest": content_digest,
     }
     return info, inp["id"], inp["label"], digest
 
@@ -226,7 +254,9 @@ def installed_profiles(identifier: str | None = None, revision: str | None = Non
         return []
     with closing(_connect(root)) as connection:
         if revision is None:
-            rows = connection.execute("SELECT revision, metadata FROM packages WHERE active=1 ORDER BY id").fetchall()
+            rows = connection.execute(
+                "SELECT revision, metadata FROM packages WHERE active=1 ORDER BY id"
+            ).fetchall()
         else:
             rows = connection.execute(
                 "SELECT revision, metadata FROM packages WHERE id=? AND revision=?", (identifier, revision)
@@ -242,12 +272,21 @@ def installed_profiles(identifier: str | None = None, revision: str | None = Non
             if revision is not None:
                 raise
             continue
-        profiles.append(Profile(inp, out,
-                                directory / info["program"], TIMEOUT, package_root=directory,
-                                revision=digest, architecture=info["architecture"],
-                                python_packages=tuple(info["python_packages"]),
-                                resource_root=directory / info.get("resource_root", str(Path(info["input"]).parent)),
-                                examples=info.get("examples"), compatibility=info.get("compatibility")))
+        profiles.append(
+            Profile(
+                inp,
+                out,
+                directory / info["program"],
+                TIMEOUT,
+                package_root=directory,
+                revision=digest,
+                architecture=info["architecture"],
+                python_packages=tuple(info["python_packages"]),
+                resource_root=directory / info.get("resource_root", str(Path(info["input"]).parent)),
+                examples=info.get("examples"),
+                compatibility=info.get("compatibility"),
+            )
+        )
     return profiles
 
 
@@ -258,39 +297,63 @@ def _publish(source: Path, info: dict, identifier: str, digest: str, approval: s
     destination = root / "content" / digest
     with closing(_connect(root)) as connection, connection:
         connection.execute("BEGIN IMMEDIATE")
-        row = connection.execute("SELECT revision, metadata FROM packages WHERE id=? AND active=1", (identifier,)).fetchone()
+        row = connection.execute(
+            "SELECT revision, metadata FROM packages WHERE id=? AND active=1", (identifier,)
+        ).fetchone()
         current = row[0] if row else None
         if current == digest:
             return {"status": "already_added"}
-        same_content = row and info.get("compatibility") and json.loads(row[1]).get("content_digest", current) == info["content_digest"]
+        same_content = (
+            row
+            and info.get("compatibility")
+            and json.loads(row[1]).get("content_digest", current) == info["content_digest"]
+        )
         if current and not same_content and (identifier, current, digest) not in approval:
-            return {"status": "conflict", "reason": "A different package with this ID is already installed",
-                    "approval": f"{identifier}:{current}:{digest}"}
+            return {
+                "status": "conflict",
+                "reason": "A different package with this ID is already installed",
+                "approval": f"{identifier}:{current}:{digest}",
+            }
         if not destination.exists():
-            # Count the on-disk contents, including older revisions and orphan directories.
+            # Старые версии и каталоги без записи в реестре тоже занимают место
             directories = [path for path in destination.parent.iterdir() if path.is_dir()]
             if len(directories) >= MAX_STORED_REVISIONS:
                 raise CalculatorError("Calculator package storage has reached its revision limit")
-            stored_bytes = sum(file.stat().st_size for folder in directories for file in folder.rglob("*") if file.is_file())
+            stored_bytes = sum(
+                file.stat().st_size for folder in directories for file in folder.rglob("*") if file.is_file()
+            )
             staged_bytes = sum(file.stat().st_size for file in source.rglob("*") if file.is_file())
             if stored_bytes + staged_bytes > MAX_STORED_BYTES:
                 raise CalculatorError("Calculator package storage is full")
             source.rename(destination)
         connection.execute("UPDATE packages SET active=0 WHERE id=?", (identifier,))
-        connection.execute("""INSERT INTO packages VALUES (?, ?, ?, 1)
+        connection.execute(
+            """INSERT INTO packages VALUES (?, ?, ?, 1)
                               ON CONFLICT(id, revision) DO UPDATE SET active=1, metadata=excluded.metadata""",
-                           (identifier, digest, json.dumps(info)))
+            (identifier, digest, json.dumps(info)),
+        )
     return {"status": "updated" if current else "added"}
 
 
-def _one(archive: ZipFile, entries: dict[str, ZipInfo], name: str, runner: ContainerRunner,
-         approvals: set, server_ids: set) -> dict:
+def _one(
+    archive: ZipFile,
+    entries: dict[str, ZipInfo],
+    name: str,
+    runner: ContainerRunner,
+    approvals: set,
+    server_ids: set,
+) -> dict:
     result = {"file": name}
     try:
-        manifests = [path for path, entry in entries.items()
-                     if not entry.is_dir() and path.split("/")[-1] == "package.json" and path.count("/") <= 1]
+        manifests = [
+            path
+            for path, entry in entries.items()
+            if not entry.is_dir() and path.split("/")[-1] == "package.json" and path.count("/") <= 1
+        ]
         if len(manifests) != 1:
-            raise CalculatorError("Expected one package.json in the archive root or its single top-level folder")
+            raise CalculatorError(
+                "Expected one package.json in the archive root or its single top-level folder"
+            )
         if "/" in manifests[0]:
             top = manifests[0].split("/")[0]
             if any(path != top and not path.startswith(top + "/") for path in entries):
@@ -302,8 +365,9 @@ def _one(archive: ZipFile, entries: dict[str, ZipInfo], name: str, runner: Conta
             info, identifier, label, revision = _validate(source, source / manifests[0], runner, digest)
             descriptor = _descriptor(source / info["input"], "input")
             output = _descriptor(source / info["output"], "output")
-            readiness = Profile(descriptor, output, source / info["program"], TIMEOUT,
-                                compatibility=info["compatibility"]).public()["readiness"]
+            readiness = Profile(
+                descriptor, output, source / info["program"], TIMEOUT, compatibility=info["compatibility"]
+            ).public()["readiness"]
             result.update(id=identifier, label=label, readiness=readiness)
             return result | _publish(source, info, identifier, revision, approvals, server_ids)
     except (ValueError, OSError, BadZipFile, NotImplementedError, RuntimeError, sqlite3.Error) as exc:
@@ -316,7 +380,11 @@ def import_archive(stream: BinaryIO, name: str, replace: list[str]) -> dict:
     approvals = set()
     for token in replace:
         parts = token.split(":")
-        if len(parts) != 3 or not PROFILE_ID.fullmatch(parts[0]) or not all(DIGEST.fullmatch(x) for x in parts[1:]):
+        if (
+            len(parts) != 3
+            or not PROFILE_ID.fullmatch(parts[0])
+            or not all(DIGEST.fullmatch(x) for x in parts[1:])
+        ):
             raise CalculatorError("Invalid package update confirmation")
         approvals.add(tuple(parts))
     server_ids = set(CalculatorRegistry(include_imported=False).profiles)
@@ -325,16 +393,24 @@ def import_archive(stream: BinaryIO, name: str, replace: list[str]) -> dict:
     try:
         with ZipFile(stream) as archive:
             entries = _entries(archive, budget)
-            children = [(path, entry) for path, entry in entries.items() if not entry.is_dir() and
-                        path.count("/") == 1 and path.split("/")[0] in {"calculators", "diagnostics"}
-                        and path.lower().endswith(".zip")]
+            children = [
+                (path, entry)
+                for path, entry in entries.items()
+                if not entry.is_dir()
+                and path.count("/") == 1
+                and path.split("/")[0] in {"calculators", "diagnostics"}
+                and path.lower().endswith(".zip")
+            ]
             if len(children) > MAX_PACKAGES:
                 raise CalculatorError("Too many calculator packages in one upload")
             runner = ContainerRunner.for_import()
             runner.verify()
             if not children:
-                return {"bundle": False, "items": [_one(archive, entries, name, runner, approvals, server_ids)]}
-            # Preflight the shared limits before installing any part of a bundle.
+                return {
+                    "bundle": False,
+                    "items": [_one(archive, entries, name, runner, approvals, server_ids)],
+                }
+            # Проверяем весь архив до установки первого модуля
             with TemporaryDirectory(prefix="bundle-", dir=PACKAGES_ROOT) as staging:
                 batches, results = [], []
                 for index, (path, entry) in enumerate(children):

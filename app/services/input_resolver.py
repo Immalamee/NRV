@@ -6,29 +6,50 @@ from typing import Any
 from app.services.local_llm import LocalLLMError, generate_json, status as llm_status
 from app.services.mass_table import nuclide_chart
 from app.services.nuclear_utils import (
-    Nucleus,
     parse_element_reference,
     parse_energy,
     parse_nucleus,
 )
 
 COMMON_ISOTOPES: dict[str, list[int]] = {
-    "H": [1, 2, 3], "He": [4, 3], "Li": [7, 6], "Be": [9, 10],
-    "B": [11, 10], "C": [12, 13, 14], "N": [14, 15], "O": [16, 18, 17],
-    "Ne": [20, 22, 21], "Mg": [24, 26, 25], "Al": [27], "Si": [28, 29, 30],
-    "S": [32, 34, 33, 36], "Ar": [40, 36, 38], "Ca": [40, 48, 44],
-    "Ti": [48, 46, 47, 49, 50], "Cr": [52, 53, 50, 54],
-    "Fe": [56, 54, 57, 58], "Ni": [58, 60, 61, 62, 64],
-    "Cu": [63, 65], "Zn": [64, 66, 68, 67, 70], "Zr": [90, 91, 92, 94, 96],
-    "Sn": [120, 118, 116, 119, 117, 124], "Xe": [132, 129, 131, 134, 136],
-    "Ba": [138, 137, 136, 135, 134], "W": [184, 186, 182, 183],
-    "Pt": [195, 194, 196, 198], "Au": [197], "Pb": [208, 206, 207, 204],
-    "Bi": [209], "Th": [232], "U": [238, 235, 234], "Pu": [239, 240, 238, 242],
+    "H": [1, 2, 3],
+    "He": [4, 3],
+    "Li": [7, 6],
+    "Be": [9, 10],
+    "B": [11, 10],
+    "C": [12, 13, 14],
+    "N": [14, 15],
+    "O": [16, 18, 17],
+    "Ne": [20, 22, 21],
+    "Mg": [24, 26, 25],
+    "Al": [27],
+    "Si": [28, 29, 30],
+    "S": [32, 34, 33, 36],
+    "Ar": [40, 36, 38],
+    "Ca": [40, 48, 44],
+    "Ti": [48, 46, 47, 49, 50],
+    "Cr": [52, 53, 50, 54],
+    "Fe": [56, 54, 57, 58],
+    "Ni": [58, 60, 61, 62, 64],
+    "Cu": [63, 65],
+    "Zn": [64, 66, 68, 67, 70],
+    "Zr": [90, 91, 92, 94, 96],
+    "Sn": [120, 118, 116, 119, 117, 124],
+    "Xe": [132, 129, 131, 134, 136],
+    "Ba": [138, 137, 136, 135, 134],
+    "W": [184, 186, 182, 183],
+    "Pt": [195, 194, 196, 198],
+    "Au": [197],
+    "Pb": [208, 206, 207, 204],
+    "Bi": [209],
+    "Th": [232],
+    "U": [238, 235, 234],
+    "Pu": [239, 240, 238, 242],
     "Cm": [248, 244, 245, 246],
 }
 
 SEPARATORS = re.compile(r"\s*(?:,|;|\+|\bи\b|\band\b)\s*", re.I)
-ARROWS = re.compile(r"\s*(?:→|->|=>|⟶|=|\bдает\b|\bобразует\b|\bпревращается\s+в\b)\s*", re.I)
+ARROWS = re.compile(r"\s*(?:\u2192|->|=>|\u27f6|=|\bдает\b|\bобразует\b|\bпревращается\s+в\b)\s*", re.I)
 
 
 def isotope_candidates(symbol: str, *, limit: int = 12) -> list[dict[str, Any]]:
@@ -39,7 +60,16 @@ def isotope_candidates(symbol: str, *, limit: int = 12) -> list[dict[str, Any]]:
     order = {a: i for i, a in enumerate(preferred)}
     rows.sort(key=lambda x: (order.get(int(x["a"]), 10_000), bool(x.get("estimated")), int(x["a"])))
     if not rows:
-        return [{"symbol": symbol, "a": a, "compact": f"{a}{symbol}", "normalized": f"{symbol}-{a}", "estimated": False} for a in preferred[:limit]]
+        return [
+            {
+                "symbol": symbol,
+                "a": a,
+                "compact": f"{a}{symbol}",
+                "normalized": f"{symbol}-{a}",
+                "estimated": False,
+            }
+            for a in preferred[:limit]
+        ]
     return [
         {
             "symbol": symbol,
@@ -55,7 +85,7 @@ def isotope_candidates(symbol: str, *, limit: int = 12) -> list[dict[str, Any]]:
 
 
 def _llm_resolve_token(raw: str, role: str) -> dict[str, Any] | None:
-    """Use the local model only as a language parser, never as an isotope guesser."""
+    """Модель помогает разобрать запись изотопа, массовое число должно быть в исходном тексте"""
     if not raw.strip() or not llm_status().get("configured_model_installed"):
         return None
     try:
@@ -91,25 +121,31 @@ def _llm_resolve_token(raw: str, role: str) -> dict[str, Any] | None:
         nucleus = parse_nucleus(particle)
         if nucleus:
             return {
-                "ok": True, "status": "resolved", "raw": raw, "role": role,
-                "normalized": nucleus.normalized, "nucleus": nucleus.as_dict(),
+                "ok": True,
+                "status": "resolved",
+                "raw": raw,
+                "role": role,
+                "normalized": nucleus.normalized,
+                "nucleus": nucleus.as_dict(),
                 "language_model_used": True,
             }
     symbol = str(parsed.get("element_symbol") or "").strip()
     element = parse_element_reference(symbol)
     if not element:
         return None
-    # A mass number is accepted only when the original user text contains that
-    # same integer. This hard guard prevents the model from selecting Li-7,
-    # Fe-56, etc. on behalf of the researcher.
+    # Без массового числа в исходном тексте модель может подставить самый распространённый изотоп
     explicit_numbers = {int(x) for x in re.findall(r"(?<!\d)\d{1,3}(?!\d)", raw)}
     mass = parsed.get("mass_number")
     if isinstance(mass, int) and mass in explicit_numbers:
         nucleus = parse_nucleus(f"{element['symbol']}-{mass}")
         if nucleus:
             return {
-                "ok": True, "status": "resolved", "raw": raw, "role": role,
-                "normalized": nucleus.normalized, "nucleus": nucleus.as_dict(),
+                "ok": True,
+                "status": "resolved",
+                "raw": raw,
+                "role": role,
+                "normalized": nucleus.normalized,
+                "nucleus": nucleus.as_dict(),
                 "language_model_used": True,
             }
     candidates = isotope_candidates(str(element["symbol"]))
@@ -126,7 +162,9 @@ def _llm_resolve_token(raw: str, role: str) -> dict[str, Any] | None:
     }
 
 
-def resolve_nuclear_token(value: str | None, *, role: str = "participant", use_llm: bool = False) -> dict[str, Any]:
+def resolve_nuclear_token(
+    value: str | None, *, role: str = "participant", use_llm: bool = False
+) -> dict[str, Any]:
     raw = str(value or "").strip()
     if not raw:
         return {"ok": False, "status": "empty", "raw": raw, "role": role}
@@ -182,15 +220,8 @@ def split_reaction_expression(expression: str) -> tuple[list[str], list[str]]:
     return _split_side(text), []
 
 
-
 def _extract_natural_participants(text: str) -> list[str]:
-    """Extract ordered reaction participants from free-form language.
-
-    Repeated isotopes are intentionally preserved.  ``Li-6 on Li-6`` is a
-    two-body collision, not a one-item set.  Earlier versions deduplicated the
-    mentions and could therefore keep a stale target or dataset from a previous
-    workspace state.
-    """
+    """В записи Li-6 + Li-6 первое ядро - снаряд, второе - мишень, поэтому повторы сохраняем"""
     mentions: list[str] = []
     for token in re.findall(r"[A-Za-zА-Яа-яЁё]+(?:[- ]?\d{1,3})?|\d{1,3}[A-Za-zА-Яа-яЁё]+", str(text or "")):
         nucleus = parse_nucleus(token)
@@ -200,9 +231,9 @@ def _extract_natural_participants(text: str) -> list[str]:
         element = parse_element_reference(token)
         if element:
             mentions.append(str(element["symbol"]))
-    # A natural-language collision request only needs the first ordered pair.
-    # Product channels are parsed separately when an arrow/expression is used.
+    # Ядра после стрелки относятся к продуктам реакции
     return mentions[:2]
+
 
 def _llm_normalize(expression: str) -> dict[str, Any] | None:
     if not expression.strip() or not llm_status().get("configured_model_installed"):
@@ -259,13 +290,15 @@ def resolve_reaction_input(
             left = parsed_left
         if parsed_right:
             right = parsed_right
-        # A sentence without reaction punctuation is initially one unrecognized
-        # token.  Recover participant mentions before asking the LLM.
-        if not right and (not left or any(resolve_nuclear_token(token)["status"] == "unrecognized" for token in left)):
+        if not right and (
+            not left or any(resolve_nuclear_token(token)["status"] == "unrecognized" for token in left)
+        ):
             natural_mentions = _extract_natural_participants(expression)
             if natural_mentions:
                 left = natural_mentions
-        if use_llm and (not left or any(resolve_nuclear_token(x)["status"] == "unrecognized" for x in left + right)):
+        if use_llm and (
+            not left or any(resolve_nuclear_token(x)["status"] == "unrecognized" for x in left + right)
+        ):
             llm = _llm_normalize(expression)
             if llm:
                 left = [str(x).strip() for x in llm.get("reactants") or left if str(x).strip()]

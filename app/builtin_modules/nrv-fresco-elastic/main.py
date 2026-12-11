@@ -11,9 +11,26 @@ from pathlib import Path
 from typing import Any
 
 
-ELEMENTS = "H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og".split()
+ELEMENTS = (
+    "H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu "
+    "Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba "
+    "La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb "
+    "Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs "
+    "Mt Ds Rg Cn Nh Fl Mc Lv Ts Og"
+).split()
 Z_BY_SYMBOL = {symbol.lower(): index + 1 for index, symbol in enumerate(ELEMENTS)}
-COMMON_SPINS = {"li6": 1.0, "li7": 1.5, "p": 0.5, "proton": 0.5, "n": 0.5, "neutron": 0.5, "d": 1.0, "deuteron": 1.0, "alpha": 0.0, "he4": 0.0}
+COMMON_SPINS = {
+    "li6": 1.0,
+    "li7": 1.5,
+    "p": 0.5,
+    "proton": 0.5,
+    "n": 0.5,
+    "neutron": 0.5,
+    "d": 1.0,
+    "deuteron": 1.0,
+    "alpha": 0.0,
+    "he4": 0.0,
+}
 
 
 def finite(value: Any, name: str, *, minimum: float | None = None) -> float:
@@ -41,11 +58,16 @@ def parse_nuclide(value: Any, role: str) -> dict[str, Any]:
         parity = 1
     token = re.sub(r"[^A-Za-z0-9]", "", name).lower()
     aliases = {
-        "p": ("p", 1, 1), "proton": ("p", 1, 1),
-        "n": ("n", 1, 0), "neutron": ("n", 1, 0),
-        "d": ("d", 2, 1), "deuteron": ("d", 2, 1),
-        "t": ("t", 3, 1), "triton": ("t", 3, 1),
-        "alpha": ("alpha", 4, 2), "he4": ("He4", 4, 2),
+        "p": ("p", 1, 1),
+        "proton": ("p", 1, 1),
+        "n": ("n", 1, 0),
+        "neutron": ("n", 1, 0),
+        "d": ("d", 2, 1),
+        "deuteron": ("d", 2, 1),
+        "t": ("t", 3, 1),
+        "triton": ("t", 3, 1),
+        "alpha": ("alpha", 4, 2),
+        "he4": ("He4", 4, 2),
     }
     if token in aliases:
         alias_name, alias_a, alias_z = aliases[token]
@@ -54,9 +76,11 @@ def parse_nuclide(value: Any, role: str) -> dict[str, Any]:
     symbol = ""
     if match:
         if match.group(1):
-            a = a or int(match.group(1)); symbol = match.group(2)
+            a = a or int(match.group(1))
+            symbol = match.group(2)
         else:
-            symbol = match.group(3); a = a or int(match.group(4))
+            symbol = match.group(3)
+            a = a or int(match.group(4))
         symbol = symbol[:1].upper() + symbol[1:].lower()
         if z is None:
             z = Z_BY_SYMBOL.get(symbol.lower())
@@ -98,12 +122,24 @@ def build_input(payload: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     rw = finite(get(potential, "rw_fm", "imag_r0", "rw", default=1.2), "potential.rw_fm", minimum=0.01)
     aw = finite(get(potential, "aw_fm", "imag_a", "aw", default=0.65), "potential.aw_fm", minimum=0.01)
     wd = finite(get(potential, "wd_mev", "surface_w0", "wd", default=0.0), "potential.wd_mev", minimum=0)
-    wdr = finite(get(potential, "wdr_fm", "surface_imag_r0", "wdr", default=rw), "potential.wdr_fm", minimum=0.01)
-    wda = finite(get(potential, "wda_fm", "surface_imag_a", "wda", default=aw), "potential.wda_fm", minimum=0.01)
-    vso = finite(get(potential, "vso_mev", "spin_orbit_v0", "vso", default=0.0), "potential.vso_mev", minimum=0)
-    rso = finite(get(potential, "rso_fm", "spin_orbit_real_r0", "rso", default=1.1), "potential.rso_fm", minimum=0.01)
-    aso = finite(get(potential, "aso_fm", "spin_orbit_real_a", "aso", default=0.65), "potential.aso_fm", minimum=0.01)
-    vsoi = finite(get(potential, "vsoi_mev", "spin_orbit_w0", "vsoi", default=0.0), "potential.vsoi_mev", minimum=0)
+    wdr = finite(
+        get(potential, "wdr_fm", "surface_imag_r0", "wdr", default=rw), "potential.wdr_fm", minimum=0.01
+    )
+    wda = finite(
+        get(potential, "wda_fm", "surface_imag_a", "wda", default=aw), "potential.wda_fm", minimum=0.01
+    )
+    vso = finite(
+        get(potential, "vso_mev", "spin_orbit_v0", "vso", default=0.0), "potential.vso_mev", minimum=0
+    )
+    rso = finite(
+        get(potential, "rso_fm", "spin_orbit_real_r0", "rso", default=1.1), "potential.rso_fm", minimum=0.01
+    )
+    aso = finite(
+        get(potential, "aso_fm", "spin_orbit_real_a", "aso", default=0.65), "potential.aso_fm", minimum=0.01
+    )
+    vsoi = finite(
+        get(potential, "vsoi_mev", "spin_orbit_w0", "vsoi", default=0.0), "potential.vsoi_mev", minimum=0
+    )
     rc = finite(get(potential, "rc_fm", "coulomb_r0", "rc", default=1.25), "potential.rc_fm", minimum=0.01)
 
     thmin = finite(get(angles, "min_deg", "min", default=0.0), "angles.min_deg", minimum=0)
@@ -115,11 +151,15 @@ def build_input(payload: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     fresco_thmax = -abs(thmax) if absolute else abs(thmax)
 
     hcm = finite(get(numerics, "hcm_fm", "radial_step", "hcm", default=0.05), "numerics.hcm_fm", minimum=1e-5)
-    rmatch = finite(get(numerics, "rmatch_fm", "rmax", "rmatch", default=40.0), "numerics.rmatch_fm", minimum=1.0)
+    rmatch = finite(
+        get(numerics, "rmatch_fm", "rmax", "rmatch", default=40.0), "numerics.rmatch_fm", minimum=1.0
+    )
     jtmax = finite(get(numerics, "jtmax", "lmax", default=80.0), "numerics.jtmax", minimum=0)
     absend = finite(get(numerics, "absend_mb", "absend", default=0.001), "numerics.absend_mb")
 
-    title = str(payload.get("title") or f"{projectile['name']}+{target['name']} elastic scattering generated by NRV")[:78]
+    title = str(
+        payload.get("title") or f"{projectile['name']}+{target['name']} elastic scattering generated by NRV"
+    )[:78]
     title = " ".join(title.splitlines())
     lines = [
         f"{title};",
@@ -141,7 +181,9 @@ def build_input(payload: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     if wd > 0:
         lines.append(f"  wd={wd:.10g} wdr={wdr:.10g} wda={wda:.10g}")
     if vso > 0 or vsoi > 0:
-        lines.append(f"  vso={vso:.10g} rso={rso:.10g} aso={aso:.10g} vsoi={vsoi:.10g} rsoi={rso:.10g} asoi={aso:.10g}")
+        lines.append(
+            f"  vso={vso:.10g} rso={rso:.10g} aso={aso:.10g} vsoi={vsoi:.10g} rsoi={rso:.10g} asoi={aso:.10g}"
+        )
     lines.extend([" /", " &POT /", " &OVERLAP /", " &COUPLING /", ""])
     summary = {
         "projectile": projectile,
@@ -150,7 +192,19 @@ def build_input(payload: dict[str, Any]) -> tuple[str, dict[str, Any]]:
         "observable": "absolute differential cross section" if absolute else "ratio to Rutherford",
         "angles": {"min_deg": thmin, "max_deg": thmax, "step_deg": thinc},
         "numerics": {"hcm_fm": hcm, "rmatch_fm": rmatch, "jtmax": jtmax, "absend_mb": absend},
-        "potential": {"v_mev": v, "rv_fm": rv, "av_fm": av, "w_mev": w, "rw_fm": rw, "aw_fm": aw, "wd_mev": wd, "wdr_fm": wdr, "wda_fm": wda, "vso_mev": vso, "rc_fm": rc},
+        "potential": {
+            "v_mev": v,
+            "rv_fm": rv,
+            "av_fm": av,
+            "w_mev": w,
+            "rw_fm": rw,
+            "aw_fm": aw,
+            "wd_mev": wd,
+            "wdr_fm": wdr,
+            "wda_fm": wda,
+            "vso_mev": vso,
+            "rc_fm": rc,
+        },
     }
     return "\n".join(lines), summary
 
@@ -194,7 +248,8 @@ def parse_angular_distribution(output_dir: Path) -> tuple[list[dict[str, float]]
         blocks: list[list[dict[str, float]]] = [[]]
         for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
             if line.strip() == "&":
-                blocks.append([]); continue
+                blocks.append([])
+                continue
             row = numeric_row(line)
             if not row:
                 continue
@@ -204,7 +259,9 @@ def parse_angular_distribution(output_dir: Path) -> tuple[list[dict[str, float]]
         for block in blocks:
             if len(block) < 4:
                 continue
-            monotonic = sum(block[i]["angle_deg"] >= block[i-1]["angle_deg"] for i in range(1, len(block))) / max(1, len(block)-1)
+            monotonic = sum(
+                block[i]["angle_deg"] >= block[i - 1]["angle_deg"] for i in range(1, len(block))
+            ) / max(1, len(block) - 1)
             if monotonic >= 0.9 and len(block) > len(best):
                 best, best_source = block, path.name
     return best, best_source
@@ -249,7 +306,11 @@ def main() -> int:
             raise RuntimeError("run_fresco=true requires an operator-configured FRESCO_EXECUTABLE")
         stdout_path = output_dir / "fresco.out"
         stderr_path = output_dir / "fresco.err"
-        with input_file.open("r", encoding="utf-8") as stdin_handle, stdout_path.open("w", encoding="utf-8") as stdout_handle, stderr_path.open("w", encoding="utf-8") as stderr_handle:
+        with (
+            input_file.open("r", encoding="utf-8") as stdin_handle,
+            stdout_path.open("w", encoding="utf-8") as stdout_handle,
+            stderr_path.open("w", encoding="utf-8") as stderr_handle,
+        ):
             completed = subprocess.run(
                 [str(executable)],
                 cwd=str(output_dir),
@@ -261,7 +322,9 @@ def main() -> int:
                 check=False,
                 shell=False,
             )
-        result.update({"mode": "fresco_run", "executable": str(executable), "exit_code": completed.returncode})
+        result.update(
+            {"mode": "fresco_run", "executable": str(executable), "exit_code": completed.returncode}
+        )
         if completed.returncode != 0:
             tail = stderr_path.read_text(encoding="utf-8", errors="replace")[-4000:]
             raise RuntimeError(f"FRESCO exited with code {completed.returncode}: {tail or 'empty stderr'}")
@@ -270,12 +333,18 @@ def main() -> int:
             csv_path = output_dir / "angular_distribution.csv"
             with csv_path.open("w", newline="", encoding="utf-8") as handle:
                 writer = csv.DictWriter(handle, fieldnames=["angle_deg", "value"])
-                writer.writeheader(); writer.writerows(rows)
+                writer.writeheader()
+                writer.writerows(rows)
             result["angular_distribution"] = {"source": source, "rows": len(rows), "file": csv_path.name}
         else:
-            result["angular_distribution"] = {"rows": 0, "warning": "No monotonic two-column angular distribution could be identified automatically; inspect fort.* files."}
+            result["angular_distribution"] = {
+                "rows": 0,
+                "warning": "No monotonic two-column angular distribution could be identified automatically; inspect fort.* files.",
+            }
 
-    output_json.write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
+    output_json.write_text(
+        json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8"
+    )
     print(f"NRV FRESCO adapter completed in {result['mode']} mode")
     return 0
 

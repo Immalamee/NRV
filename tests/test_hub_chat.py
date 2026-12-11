@@ -36,4 +36,4 @@ def test_index_assets_follow_release_file():
     assert FRONTEND_BUILD == version
     response = index()
     assert response.headers["x-nrv-frontend-build"] == version
-    assert f'hub-chat-renderer.js?v={version}"' in response.body.decode()
+    assert f'app.js?v={version}"' in response.body.decode()

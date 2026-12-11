@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -19,35 +20,263 @@ class HubSection:
 
 
 SECTIONS: tuple[HubSection, ...] = (
-    HubSection("nuclide_map", "nuclear_properties", "Карта ядер", "Nuclide map", "Интерактивная карта изотопов и карточки ядерных свойств.", "Interactive nuclide map and isotope-property cards.", "working", aliases=("карта ядер", "карта нуклидов", "изотоп", "нуклид", "nuclide", "isotope", "nuclear map")),
-    HubSection("systematics", "nuclear_properties", "Систематики", "Systematics", "Систематики ядерных свойств и параметров.", "Systematics of nuclear properties and parameters.", aliases=("систематик", "systematic")),
-
-    HubSection("shell_model", "nuclear_models", "Оболочечная модель", "Shell model", "Раздел оболочечной модели.", "Shell-model section.", aliases=("оболочеч", "shell model")),
-    HubSection("liquid_drop", "nuclear_models", "Капельная модель", "Liquid-drop model", "Раздел капельной модели ядра.", "Liquid-drop nuclear-model section.", aliases=("капельн", "liquid drop")),
-    HubSection("two_center_shell", "nuclear_models", "Двухцентровая оболочечная модель", "Two-center shell model", "Раздел двухцентровой оболочечной модели.", "Two-center shell-model section.", aliases=("двухцентр", "two-center", "two center")),
-
-    HubSection("alpha_decay", "nuclear_decays", "Альфа-распад", "Alpha decay", "Расчёт Qα, T1/2, линий, барьера, волновой функции и α-цепочки.", "Qα, half-life, lines, barrier, wave-function and alpha-chain calculations.", "working", aliases=("альфа распад", "альфа-распад", "alpha decay", "alpha", "q alpha", "qα")),
-    HubSection("beta_decay", "nuclear_decays", "Бета-распад", "Beta decay", "Свойства и расчёты бета-распада.", "Beta-decay properties and calculations.", "working", aliases=("бета распад", "бета-распад", "beta decay", "beta+", "beta-", "электронный захват", "electron capture")),
-    HubSection("fission", "nuclear_decays", "Деление", "Fission", "Раздел ядерного деления.", "Nuclear-fission section.", aliases=("деление", "fission")),
-    HubSection("excited_decay", "nuclear_decays", "Распад возбуждённых ядер", "Decay of excited nuclei", "Переходы и распады возбуждённых состояний.", "Transitions and decays of excited states.", aliases=("возбужденн", "возбуждённ", "excited")),
-
-    HubSection("available_beams", "nuclear_reactions", "Доступные пучки", "Available beams", "Информационный раздел по доступным пучкам и установкам.", "Information on available beams and facilities.", aliases=("доступные пучки", "пучок", "beam", "available beams")),
-    HubSection("elastic", "nuclear_reactions", "Упругое рассеяние", "Elastic scattering", "Оптическая модель, фазовый анализ и расчёт упругого рассеяния.", "Optical model, phase analysis, and elastic-scattering calculations.", "existing", "optical", aliases=("упругое", "упруг", "elastic", "full pipeline", "no-fit", "без подгонки")),
-    HubSection("experimental_data", "nuclear_reactions", "Экспериментальные данные", "Experimental data", "Поиск и просмотр экспериментальных наборов.", "Search and inspect experimental datasets.", "existing", "experiments", aliases=("эксперимент", "exfor", "данные", "experimental data", "cross section data")),
-    HubSection("inelastic", "nuclear_reactions", "Неупругое рассеяние", "Inelastic scattering", "DWBA, кулоновское возбуждение и другие неупругие процессы.", "DWBA, Coulomb excitation, and other inelastic processes.", aliases=("неупруг", "inelastic", "dwba", "кулоновское возбуждение", "coulomb excitation", "глубоко неупруг", "частицы налетают, но не полностью", "не полностью упруго")),
-    HubSection("transfer", "nuclear_reactions", "Реакции передачи", "Transfer reactions", "Одно- и двухнуклонные передачи, DWBA и связанные модели.", "One- and two-nucleon transfer, DWBA, and related models.", aliases=("передач", "transfer", "нуклон")),
-    HubSection("fragmentation", "nuclear_reactions", "Фрагментация", "Fragmentation", "Фрагментация, breakup и полуклассические модели.", "Fragmentation, breakup, and semiclassical models.", aliases=("фрагментац", "fragmentation", "breakup", "развал")),
-    HubSection("fusion", "nuclear_reactions", "Слияние", "Fusion", "Слияние ядер, эмпирические оценки и связанные модели.", "Nuclear fusion, empirical estimates, and related models.", aliases=("слияни", "fusion", "барьер")),
-    HubSection("driving_potentials", "nuclear_reactions", "Движущие потенциалы", "Driving potentials", "Раздел движущих потенциалов и синтеза сверхтяжёлых элементов.", "Driving potentials and superheavy-element synthesis.", aliases=("движущ", "driving potential", "сверхтяж")),
-    HubSection("evaporation_residues", "nuclear_reactions", "Испарительные остатки", "Evaporation residues", "Монте-Карло и оценки испарительных остатков.", "Monte-Carlo and evaporation-residue estimates.", aliases=("испарительн", "evaporation residue")),
-    HubSection("radiative_capture", "nuclear_reactions", "Радиационный захват", "Radiative capture", "Потенциальная модель радиационного захвата.", "Potential-model radiative capture.", aliases=("радиационн", "захват", "radiative capture")),
-    HubSection("pre_equilibrium", "nuclear_reactions", "Предравновесные процессы", "Pre-equilibrium", "Предравновесное образование лёгких частиц.", "Pre-equilibrium light-particle formation.", aliases=("предравновес", "pre-equilibrium", "pre equilibrium")),
-    HubSection("kinematics", "nuclear_reactions", "Кинематика и Q-value", "Kinematics and Q-value", "Кинематика каналов, Q-value и энергетический баланс.", "Channel kinematics, Q-values, and energy balance.", aliases=("кинематик", "q-value", "q value", "qvalue", "энергетический баланс")),
-
-    HubSection("optical_model", "research_tools", "Оптическая модель", "Optical model", "Ручная настройка потенциала и расчёт угловых распределений.", "Manual potential setup and angular-distribution calculation.", "existing", "optical", aliases=("оптическая модель", "потенциал", "woods saxon", "woods-saxon", "omp")),
-    HubSection("agent_trace", "research_tools", "Решения агента", "Agent trace", "Прозрачная трассировка решений и этапов расчёта.", "Transparent trace of decisions and calculation stages.", "existing", "trace", aliases=("решения агента", "agent trace", "трассировка", "почему агент")),
-    HubSection("modules", "research_tools", "Модули", "Modules", "Подключаемые научные исполняемые модули.", "Pluggable scientific executable modules.", "existing", "modules", aliases=("модул", "module", "fresco", "ecis", "optman")),
-    HubSection("knowledge", "research_tools", "База знаний", "Knowledge base", "Правила, статьи и извлечённые знания NRV.", "NRV rules, articles, and extracted knowledge.", "existing", "knowledge", aliases=("база знаний", "knowledge", "статьи", "правила")),
+    HubSection(
+        "nuclide_map",
+        "nuclear_properties",
+        "Карта ядер",
+        "Nuclide map",
+        "Интерактивная карта изотопов и карточки ядерных свойств.",
+        "Interactive nuclide map and isotope-property cards.",
+        "working",
+        aliases=("карта ядер", "карта нуклидов", "изотоп", "нуклид", "nuclide", "isotope", "nuclear map"),
+    ),
+    HubSection(
+        "systematics",
+        "nuclear_properties",
+        "Систематики",
+        "Systematics",
+        "Систематики ядерных свойств и параметров.",
+        "Systematics of nuclear properties and parameters.",
+        aliases=("систематик", "systematic"),
+    ),
+    HubSection(
+        "shell_model",
+        "nuclear_models",
+        "Оболочечная модель",
+        "Shell model",
+        "Раздел оболочечной модели.",
+        "Shell-model section.",
+        aliases=("оболочеч", "shell model"),
+    ),
+    HubSection(
+        "liquid_drop",
+        "nuclear_models",
+        "Капельная модель",
+        "Liquid-drop model",
+        "Раздел капельной модели ядра.",
+        "Liquid-drop nuclear-model section.",
+        aliases=("капельн", "liquid drop"),
+    ),
+    HubSection(
+        "two_center_shell",
+        "nuclear_models",
+        "Двухцентровая оболочечная модель",
+        "Two-center shell model",
+        "Раздел двухцентровой оболочечной модели.",
+        "Two-center shell-model section.",
+        aliases=("двухцентр", "two-center", "two center"),
+    ),
+    HubSection(
+        "alpha_decay",
+        "nuclear_decays",
+        "Альфа-распад",
+        "Alpha decay",
+        "Расчёт Qα, T1/2, линий, барьера, волновой функции и α-цепочки.",
+        "Qα, half-life, lines, barrier, wave-function and alpha-chain calculations.",
+        "working",
+        aliases=("альфа распад", "альфа-распад", "alpha decay", "alpha", "q alpha", "qα"),
+    ),
+    HubSection(
+        "beta_decay",
+        "nuclear_decays",
+        "Бета-распад",
+        "Beta decay",
+        "Свойства и расчёты бета-распада.",
+        "Beta-decay properties and calculations.",
+        "working",
+        aliases=(
+            "бета распад",
+            "бета-распад",
+            "beta decay",
+            "beta+",
+            "beta-",
+            "электронный захват",
+            "electron capture",
+        ),
+    ),
+    HubSection(
+        "fission",
+        "nuclear_decays",
+        "Деление",
+        "Fission",
+        "Раздел ядерного деления.",
+        "Nuclear-fission section.",
+        aliases=("деление", "fission"),
+    ),
+    HubSection(
+        "excited_decay",
+        "nuclear_decays",
+        "Распад возбуждённых ядер",
+        "Decay of excited nuclei",
+        "Переходы и распады возбуждённых состояний.",
+        "Transitions and decays of excited states.",
+        aliases=("возбужденн", "возбуждённ", "excited"),
+    ),
+    HubSection(
+        "available_beams",
+        "nuclear_reactions",
+        "Доступные пучки",
+        "Available beams",
+        "Информационный раздел по доступным пучкам и установкам.",
+        "Information on available beams and facilities.",
+        aliases=("доступные пучки", "пучок", "beam", "available beams"),
+    ),
+    HubSection(
+        "elastic",
+        "nuclear_reactions",
+        "Упругое рассеяние",
+        "Elastic scattering",
+        "Оптическая модель, фазовый анализ и расчёт упругого рассеяния.",
+        "Optical model, phase analysis, and elastic-scattering calculations.",
+        "existing",
+        "optical",
+        aliases=("упругое", "упруг", "elastic", "full pipeline", "no-fit", "без подгонки"),
+    ),
+    HubSection(
+        "experimental_data",
+        "nuclear_reactions",
+        "Экспериментальные данные",
+        "Experimental data",
+        "Поиск и просмотр экспериментальных наборов.",
+        "Search and inspect experimental datasets.",
+        "existing",
+        "experiments",
+        aliases=("эксперимент", "exfor", "данные", "experimental data", "cross section data"),
+    ),
+    HubSection(
+        "inelastic",
+        "nuclear_reactions",
+        "Неупругое рассеяние",
+        "Inelastic scattering",
+        "DWBA, кулоновское возбуждение и другие неупругие процессы.",
+        "DWBA, Coulomb excitation, and other inelastic processes.",
+        aliases=(
+            "неупруг",
+            "inelastic",
+            "dwba",
+            "кулоновское возбуждение",
+            "coulomb excitation",
+            "глубоко неупруг",
+            "частицы налетают, но не полностью",
+            "не полностью упруго",
+        ),
+    ),
+    HubSection(
+        "transfer",
+        "nuclear_reactions",
+        "Реакции передачи",
+        "Transfer reactions",
+        "Одно- и двухнуклонные передачи, DWBA и связанные модели.",
+        "One- and two-nucleon transfer, DWBA, and related models.",
+        aliases=("передач", "transfer", "нуклон"),
+    ),
+    HubSection(
+        "fragmentation",
+        "nuclear_reactions",
+        "Фрагментация",
+        "Fragmentation",
+        "Фрагментация, breakup и полуклассические модели.",
+        "Fragmentation, breakup, and semiclassical models.",
+        aliases=("фрагментац", "fragmentation", "breakup", "развал"),
+    ),
+    HubSection(
+        "fusion",
+        "nuclear_reactions",
+        "Слияние",
+        "Fusion",
+        "Слияние ядер, эмпирические оценки и связанные модели.",
+        "Nuclear fusion, empirical estimates, and related models.",
+        aliases=("слияни", "fusion", "барьер"),
+    ),
+    HubSection(
+        "driving_potentials",
+        "nuclear_reactions",
+        "Движущие потенциалы",
+        "Driving potentials",
+        "Раздел движущих потенциалов и синтеза сверхтяжёлых элементов.",
+        "Driving potentials and superheavy-element synthesis.",
+        aliases=("движущ", "driving potential", "сверхтяж"),
+    ),
+    HubSection(
+        "evaporation_residues",
+        "nuclear_reactions",
+        "Испарительные остатки",
+        "Evaporation residues",
+        "Монте-Карло и оценки испарительных остатков.",
+        "Monte-Carlo and evaporation-residue estimates.",
+        aliases=("испарительн", "evaporation residue"),
+    ),
+    HubSection(
+        "radiative_capture",
+        "nuclear_reactions",
+        "Радиационный захват",
+        "Radiative capture",
+        "Потенциальная модель радиационного захвата.",
+        "Potential-model radiative capture.",
+        aliases=("радиационн", "захват", "radiative capture"),
+    ),
+    HubSection(
+        "pre_equilibrium",
+        "nuclear_reactions",
+        "Предравновесные процессы",
+        "Pre-equilibrium",
+        "Предравновесное образование лёгких частиц.",
+        "Pre-equilibrium light-particle formation.",
+        aliases=("предравновес", "pre-equilibrium", "pre equilibrium"),
+    ),
+    HubSection(
+        "kinematics",
+        "nuclear_reactions",
+        "Кинематика и Q-value",
+        "Kinematics and Q-value",
+        "Кинематика каналов, Q-value и энергетический баланс.",
+        "Channel kinematics, Q-values, and energy balance.",
+        aliases=("кинематик", "q-value", "q value", "qvalue", "энергетический баланс"),
+    ),
+    HubSection(
+        "optical_model",
+        "research_tools",
+        "Оптическая модель",
+        "Optical model",
+        "Ручная настройка потенциала и расчёт угловых распределений.",
+        "Manual potential setup and angular-distribution calculation.",
+        "existing",
+        "optical",
+        aliases=("оптическая модель", "потенциал", "woods saxon", "woods-saxon", "omp"),
+    ),
+    HubSection(
+        "agent_trace",
+        "research_tools",
+        "Решения агента",
+        "Agent trace",
+        "Прозрачная трассировка решений и этапов расчёта.",
+        "Transparent trace of decisions and calculation stages.",
+        "existing",
+        "trace",
+        aliases=("решения агента", "agent trace", "трассировка", "почему агент"),
+    ),
+    HubSection(
+        "modules",
+        "research_tools",
+        "Модули",
+        "Modules",
+        "Подключаемые научные исполняемые модули.",
+        "Pluggable scientific executable modules.",
+        "existing",
+        "modules",
+        aliases=("модул", "module", "fresco", "ecis", "optman"),
+    ),
+    HubSection(
+        "knowledge",
+        "research_tools",
+        "База знаний",
+        "Knowledge base",
+        "Правила, статьи и извлечённые знания NRV.",
+        "NRV rules, articles, and extracted knowledge.",
+        "existing",
+        "knowledge",
+        aliases=("база знаний", "knowledge", "статьи", "правила"),
+    ),
 )
 
 GROUPS = (
@@ -116,8 +345,10 @@ def _score_sections(query: str) -> list[tuple[HubSection, float, list[str]]]:
                 weight = 3.0 if " " in a else 2.0
                 score += weight
                 reasons.append(alias)
-        # broad intent terms are intentionally weak; they only break ties.
-        if section.id == "experimental_data" and any(x in q for x in ("найди данные", "найти данные", "точки", "dataset", "эксфор")):
+        # Общие слова нужны только для выбора между равными оценками
+        if section.id == "experimental_data" and any(
+            x in q for x in ("найди данные", "найти данные", "точки", "dataset", "эксфор")
+        ):
             score += 3.1
         if section.id == "kinematics" and any(x in q for x in ("энергия реакции", "порог", "канал реакции")):
             score += 1.5
@@ -133,10 +364,14 @@ def _score_sections(query: str) -> list[tuple[HubSection, float, list[str]]]:
     return scored
 
 
-def _llm_route(query: str, history: list[dict[str, Any]] | None, context: dict[str, Any] | None) -> dict[str, Any] | None:
+def _llm_route(
+    query: str, history: list[dict[str, Any]] | None, context: dict[str, Any] | None
+) -> dict[str, Any] | None:
     try:
-        from app.services.local_llm import LocalLLMError, generate_json, status as llm_status
-    except Exception:
+        from app.services.local_llm import LocalLLMError, generate_json
+        from app.services.local_llm import status as llm_status
+    except ImportError:
+        logging.getLogger(__name__).debug("Загрузка клиента локальной модели", exc_info=True)
         return None
     try:
         if not llm_status().get("configured_model_installed"):
@@ -192,9 +427,10 @@ def route_hub_query(
 ) -> dict[str, Any]:
     scored = _score_sections(query)
     top = scored[0] if scored else None
-    # Use the local model only when deterministic routing is weak or ambiguous.
     ambiguous = bool(len(scored) > 1 and top and abs(top[1] - scored[1][1]) < 1.25)
-    llm_result = _llm_route(query, history, context) if use_llm and (not top or top[1] < 3.0 or ambiguous) else None
+    llm_result = (
+        _llm_route(query, history, context) if use_llm and (not top or top[1] < 3.0 or ambiguous) else None
+    )
 
     if llm_result:
         section = llm_result["section"]
@@ -205,7 +441,11 @@ def route_hub_query(
         section, raw_score, reasons = top
         confidence = min(0.98, 0.45 + raw_score * 0.12)
         matched = ", ".join(reasons[:3])
-        reason = (f"Распознаны признаки раздела: {matched}." if locale == "ru" else f"Matched section cues: {matched}.")
+        reason = (
+            f"Распознаны признаки раздела: {matched}."
+            if locale == "ru"
+            else f"Matched section cues: {matched}."
+        )
         mode = "deterministic"
     else:
         section = SECTION_BY_ID["knowledge"]
@@ -258,9 +498,6 @@ def _first(mapping: dict[str, Any], *paths: str) -> Any:
 
 
 def normalize_nuclide_card(notation: str, card: dict[str, Any]) -> dict[str, Any]:
-    """Build a stable UI payload while preserving the full existing NRV card."""
-    nucleus = card.get("nucleus") if isinstance(card.get("nucleus"), dict) else {}
-    derived = card.get("derived") if isinstance(card.get("derived"), dict) else {}
     a = _first(card, "nucleus.a", "nucleus.A", "a", "A", "mass_number")
     z = _first(card, "nucleus.z", "nucleus.Z", "z", "Z", "proton_number")
     try:
@@ -309,36 +546,65 @@ def normalize_nuclide_card(notation: str, card: dict[str, Any]) -> dict[str, Any
     ]
 
     reference_half_s = None
-    if _first(card,"nucleus.half_life", "half_life", "t12", "T12", "half_life_text") is None:
+    if _first(card, "nucleus.half_life", "half_life", "t12", "T12", "half_life_text") is None:
         try:
             from app.services.alpha_decay import REFERENCE
+
             reference_half_s = (REFERENCE.get(notation) or {}).get("exp_half_life_s")
             if reference_half_s is None:
                 from app.services.beta_decay import _snapshot
+
                 reference_half_s = (_snapshot()["nuclides"].get(notation) or {}).get("half_life_s")
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("Справочный период полураспада", exc_info=True)
     reference_half = None
     if reference_half_s:
-        # Explicit embedded reference only; never call it live ENSDF data.
         reference_half = f"{reference_half_s / 3.1557e7:.5g} years (NRV reference)"
 
     return {
         "ok": True,
         "notation": notation,
         "summary": {
-            "label": _first(card, "nucleus.normalized", "nucleus.notation", "normalized", "notation", "name") or notation,
+            "label": _first(card, "nucleus.normalized", "nucleus.notation", "normalized", "notation", "name")
+            or notation,
             "symbol": _first(card, "nucleus.symbol", "symbol", "element"),
             "a": a,
             "z": z,
             "n": n,
             "jpi": _first(card, "nucleus.jpi", "nucleus.spin_parity", "spin_parity", "jpi"),
-            "half_life": _first(card, "nucleus.half_life", "nucleus.half_life_text", "half_life", "t12", "T12", "half_life_text", "half_life_seconds", "half_life_s") or reference_half,
+            "half_life": _first(
+                card,
+                "nucleus.half_life",
+                "nucleus.half_life_text",
+                "half_life",
+                "t12",
+                "T12",
+                "half_life_text",
+                "half_life_seconds",
+                "half_life_s",
+            )
+            or reference_half,
             "half_life_source": "NRV_REFERENCE" if reference_half else "NRV_LOCAL",
-            "mass_excess_kev": _first(card, "mass_excess_kev", "nucleus.mass_excess_kev", "mass.mass_excess_kev", "derived.mass_excess_kev"),
-            "binding_energy_mev": _first(card, "binding_energy_mev", "nucleus.binding_energy_mev", "derived.binding_energy_mev"),
-            "binding_energy_per_a_mev": _first(card, "binding_energy_per_a_mev", "derived.binding_energy_per_a_mev", "be_per_a"),
-            "charge_radius_fm": _first(card, "charge_radius_fm", "derived.charge_radius_fm", "derived.radius_fm_estimate", "radius_fm"),
+            "mass_excess_kev": _first(
+                card,
+                "mass_excess_kev",
+                "nucleus.mass_excess_kev",
+                "mass.mass_excess_kev",
+                "derived.mass_excess_kev",
+            ),
+            "binding_energy_mev": _first(
+                card, "binding_energy_mev", "nucleus.binding_energy_mev", "derived.binding_energy_mev"
+            ),
+            "binding_energy_per_a_mev": _first(
+                card, "binding_energy_per_a_mev", "derived.binding_energy_per_a_mev", "be_per_a"
+            ),
+            "charge_radius_fm": _first(
+                card,
+                "charge_radius_fm",
+                "derived.charge_radius_fm",
+                "derived.radius_fm_estimate",
+                "radius_fm",
+            ),
             "stability": _first(card, "nucleus.stability", "stability", "decay_mode"),
         },
         "excited_states": excited,

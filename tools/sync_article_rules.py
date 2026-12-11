@@ -14,7 +14,9 @@ from app.services.kb_store import overview, sync_article_extractions_to_kb  # no
 def main() -> int:
     result = sync_article_extractions_to_kb(0)
     counts = overview(synchronize=False).get("counts") or {}
-    print(json.dumps({"synchronization": result, "knowledge_base_counts": counts}, ensure_ascii=False, indent=2))
+    print(
+        json.dumps({"synchronization": result, "knowledge_base_counts": counts}, ensure_ascii=False, indent=2)
+    )
     return 0
 
 

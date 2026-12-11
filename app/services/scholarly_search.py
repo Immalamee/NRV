@@ -2,15 +2,16 @@ from __future__ import annotations
 
 import hashlib
 import html
+import json
+import logging
 import math
 import re
 import threading
 import time
 import xml.etree.ElementTree as ET
-import json
-from html.parser import HTMLParser
 from dataclasses import asdict, dataclass
 from datetime import date
+from html.parser import HTMLParser
 from typing import Any, Iterable
 from urllib.parse import quote, urlparse
 
@@ -23,7 +24,6 @@ from app.config import (
     SCHOLAR_TIMEOUT,
     SCHOLAR_USER_AGENT,
 )
-
 
 OPENALEX_URL = "https://api.openalex.org/works"
 CROSSREF_URL = "https://api.crossref.org/works"
@@ -98,8 +98,8 @@ def _safe_year(value: Any) -> int | None:
         year = int(value)
         if 1800 <= year <= date.today().year + 2:
             return year
-    except Exception:
-        pass
+    except (TypeError, ValueError, OverflowError):
+        logging.getLogger(__name__).debug("Год публикации", exc_info=True)
     return None
 
 
@@ -116,7 +116,9 @@ def _authors_openalex(items: Iterable[dict[str, Any]]) -> list[str]:
 def _authors_crossref(items: Iterable[dict[str, Any]]) -> list[str]:
     authors: list[str] = []
     for item in items or []:
-        name = " ".join(filter(None, [_clean_text(item.get("given")), _clean_text(item.get("family"))])).strip()
+        name = " ".join(
+            filter(None, [_clean_text(item.get("given")), _clean_text(item.get("family"))])
+        ).strip()
         if name and name not in authors:
             authors.append(name)
     return authors
@@ -132,7 +134,7 @@ def _abstract_from_inverted_index(index: Any) -> str:
         for position in positions:
             try:
                 words.append((int(position), str(word)))
-            except Exception:
+            except (TypeError, ValueError, OverflowError):
                 continue
     words.sort(key=lambda item: item[0])
     return _clean_text(" ".join(word for _, word in words))
@@ -176,11 +178,24 @@ def search_openalex(
         "api_key": OPENALEX_API_KEY,
         "search": query,
         "per-page": max(1, min(int(limit), 100)),
-        "select": ",".join([
-            "id", "doi", "display_name", "publication_year", "publication_date",
-            "authorships", "primary_location", "best_oa_location", "open_access",
-            "abstract_inverted_index", "type", "cited_by_count", "keywords", "topics",
-        ]),
+        "select": ",".join(
+            [
+                "id",
+                "doi",
+                "display_name",
+                "publication_year",
+                "publication_date",
+                "authorships",
+                "primary_location",
+                "best_oa_location",
+                "open_access",
+                "abstract_inverted_index",
+                "type",
+                "cited_by_count",
+                "keywords",
+                "topics",
+            ]
+        ),
     }
     if filters:
         params["filter"] = ",".join(filters)
@@ -205,32 +220,34 @@ def search_openalex(
         oa = item.get("open_access") or {}
         venue = _clean_text(((item.get("primary_location") or {}).get("source") or {}).get("display_name"))
         source_id = str(item.get("id") or "") or None
-        records.append(ScholarlyRecord(
-            id=_stable_id("openalex", doi, source_id, title),
-            source="openalex",
-            title=title,
-            abstract=_abstract_from_inverted_index(item.get("abstract_inverted_index")),
-            authors=_authors_openalex(item.get("authorships") or []),
-            year=_safe_year(item.get("publication_year")),
-            doi=doi,
-            landing_url=landing,
-            fulltext_url=fulltext,
-            fulltext_type=fulltext_type,
-            is_open_access=bool(oa.get("is_oa") or fulltext),
-            cited_by_count=int(item.get("cited_by_count") or 0),
-            publication_type=_clean_text(item.get("type")) or None,
-            venue=venue or None,
-            source_record_id=source_id,
-            search_query=query,
-            discovery_sources=["openalex"],
-            raw=item,
-        ))
+        records.append(
+            ScholarlyRecord(
+                id=_stable_id("openalex", doi, source_id, title),
+                source="openalex",
+                title=title,
+                abstract=_abstract_from_inverted_index(item.get("abstract_inverted_index")),
+                authors=_authors_openalex(item.get("authorships") or []),
+                year=_safe_year(item.get("publication_year")),
+                doi=doi,
+                landing_url=landing,
+                fulltext_url=fulltext,
+                fulltext_type=fulltext_type,
+                is_open_access=bool(oa.get("is_oa") or fulltext),
+                cited_by_count=int(item.get("cited_by_count") or 0),
+                publication_type=_clean_text(item.get("type")) or None,
+                venue=venue or None,
+                source_record_id=source_id,
+                search_query=query,
+                discovery_sources=["openalex"],
+                raw=item,
+            )
+        )
     return records
 
 
 def _crossref_year(item: dict[str, Any]) -> int | None:
     for key in ("published-print", "published-online", "published", "issued", "created"):
-        parts = ((item.get(key) or {}).get("date-parts") or [])
+        parts = (item.get(key) or {}).get("date-parts") or []
         if parts and parts[0]:
             year = _safe_year(parts[0][0])
             if year:
@@ -256,11 +273,25 @@ def search_crossref(
         "query.bibliographic": query,
         "rows": max(1, min(int(limit), 100)),
         "filter": ",".join(filters),
-        "select": ",".join([
-            "DOI", "title", "author", "published", "published-print", "published-online",
-            "issued", "created", "container-title", "abstract", "URL", "type", "link",
-            "license", "is-referenced-by-count",
-        ]),
+        "select": ",".join(
+            [
+                "DOI",
+                "title",
+                "author",
+                "published",
+                "published-print",
+                "published-online",
+                "issued",
+                "created",
+                "container-title",
+                "abstract",
+                "URL",
+                "type",
+                "link",
+                "license",
+                "is-referenced-by-count",
+            ]
+        ),
     }
     if SCHOLAR_CONTACT_EMAIL:
         params["mailto"] = SCHOLAR_CONTACT_EMAIL
@@ -274,7 +305,7 @@ def search_crossref(
     response.raise_for_status()
 
     records: list[ScholarlyRecord] = []
-    items = ((response.json().get("message") or {}).get("items") or [])
+    items = (response.json().get("message") or {}).get("items") or []
     for item in items:
         title_values = item.get("title") or []
         title = _clean_text(title_values[0] if title_values else "")
@@ -290,26 +321,28 @@ def search_crossref(
         containers = item.get("container-title") or []
         venue = _clean_text(containers[0] if containers else "")
         source_id = doi
-        records.append(ScholarlyRecord(
-            id=_stable_id("crossref", doi, source_id, title),
-            source="crossref",
-            title=title,
-            abstract=abstract,
-            authors=_authors_crossref(item.get("author") or []),
-            year=_crossref_year(item),
-            doi=doi,
-            landing_url=landing,
-            fulltext_url=None,
-            fulltext_type=None,
-            is_open_access=is_oa,
-            cited_by_count=int(item.get("is-referenced-by-count") or 0),
-            publication_type=_clean_text(item.get("type")) or None,
-            venue=venue or None,
-            source_record_id=source_id,
-            search_query=query,
-            discovery_sources=["crossref"],
-            raw=item,
-        ))
+        records.append(
+            ScholarlyRecord(
+                id=_stable_id("crossref", doi, source_id, title),
+                source="crossref",
+                title=title,
+                abstract=abstract,
+                authors=_authors_crossref(item.get("author") or []),
+                year=_crossref_year(item),
+                doi=doi,
+                landing_url=landing,
+                fulltext_url=None,
+                fulltext_type=None,
+                is_open_access=is_oa,
+                cited_by_count=int(item.get("is-referenced-by-count") or 0),
+                publication_type=_clean_text(item.get("type")) or None,
+                venue=venue or None,
+                source_record_id=source_id,
+                search_query=query,
+                discovery_sources=["crossref"],
+                raw=item,
+            )
+        )
     return records
 
 
@@ -330,7 +363,7 @@ def search_arxiv(
     to_year: int | None = None,
     open_access_only: bool = False,
 ) -> list[ScholarlyRecord]:
-    del open_access_only  # arXiv records are open by design.
+    del open_access_only
     safe_query = query.replace('"', " ").strip()
     params = {
         "search_query": f'all:"{safe_query}"',
@@ -382,26 +415,28 @@ def search_arxiv(
         if not pdf_url and arxiv_id:
             pdf_url = f"https://arxiv.org/pdf/{quote(arxiv_id)}"
         venue = _clean_text(entry.findtext("arxiv:journal_ref", default="", namespaces=ns))
-        records.append(ScholarlyRecord(
-            id=_stable_id("arxiv", doi, arxiv_id, title),
-            source="arxiv",
-            title=title,
-            abstract=abstract,
-            authors=authors,
-            year=year,
-            doi=doi,
-            landing_url=landing,
-            fulltext_url=pdf_url,
-            fulltext_type="pdf",
-            is_open_access=True,
-            cited_by_count=0,
-            publication_type="preprint",
-            venue=venue or "arXiv",
-            source_record_id=arxiv_id,
-            search_query=query,
-            discovery_sources=["arxiv"],
-            raw={"entry_id": entry_id},
-        ))
+        records.append(
+            ScholarlyRecord(
+                id=_stable_id("arxiv", doi, arxiv_id, title),
+                source="arxiv",
+                title=title,
+                abstract=abstract,
+                authors=authors,
+                year=year,
+                doi=doi,
+                landing_url=landing,
+                fulltext_url=pdf_url,
+                fulltext_type="pdf",
+                is_open_access=True,
+                cited_by_count=0,
+                publication_type="preprint",
+                venue=venue or "arXiv",
+                source_record_id=arxiv_id,
+                search_query=query,
+                discovery_sources=["arxiv"],
+                raw={"entry_id": entry_id},
+            )
+        )
     return records
 
 
@@ -414,18 +449,14 @@ def _record_key(record: ScholarlyRecord) -> str:
 
 
 def _merge_record(current: ScholarlyRecord, candidate: ScholarlyRecord) -> ScholarlyRecord:
-    """Merge bibliographic cards field-by-field instead of choosing one source wholesale.
+    """У одной статьи DOI и аннотация могут прийти из разных источников"""
 
-    Search APIs often return complementary records: Crossref may have the DOI and
-    journal while OpenAlex has the abstract and an open-access link.  Keeping the
-    longest abstract and union of sources prevents a metadata-only Crossref card
-    from overwriting a richer OpenAlex card.
-    """
-
-    sources = list(dict.fromkeys(
-        (current.discovery_sources or [current.source])
-        + (candidate.discovery_sources or [candidate.source])
-    ))
+    sources = list(
+        dict.fromkeys(
+            (current.discovery_sources or [current.source])
+            + (candidate.discovery_sources or [candidate.source])
+        )
+    )
     if len(candidate.abstract or "") > len(current.abstract or ""):
         current.abstract = candidate.abstract
         current.source = candidate.source
@@ -452,7 +483,6 @@ def _merge_record(current: ScholarlyRecord, candidate: ScholarlyRecord) -> Schol
     return current
 
 
-
 class _MetadataHTMLParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
@@ -464,7 +494,9 @@ class _MetadataHTMLParser(HTMLParser):
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attributes = {str(k).lower(): str(v or "") for k, v in attrs}
         if tag.lower() == "meta":
-            key = (attributes.get("name") or attributes.get("property") or attributes.get("http-equiv") or "").lower()
+            key = (
+                attributes.get("name") or attributes.get("property") or attributes.get("http-equiv") or ""
+            ).lower()
             content = attributes.get("content") or ""
             if key and content and key not in self.meta:
                 self.meta[key] = content
@@ -500,7 +532,7 @@ def _description_from_json_ld(raw_values: list[str]) -> str:
     for raw in raw_values:
         try:
             walk(json.loads(raw))
-        except Exception:
+        except (ValueError, RecursionError, TypeError):
             continue
     return max(candidates, key=len, default="")
 
@@ -529,8 +561,14 @@ def fetch_landing_metadata(url: str | None) -> dict[str, Any]:
         parser = _MetadataHTMLParser()
         parser.feed(text)
         keys = (
-            "citation_abstract", "dc.description", "dcterms.abstract", "dcterms.description",
-            "description", "og:description", "twitter:description", "eprints.abstract",
+            "citation_abstract",
+            "dc.description",
+            "dcterms.abstract",
+            "dcterms.description",
+            "description",
+            "og:description",
+            "twitter:description",
+            "eprints.abstract",
         )
         descriptions = [_clean_text(parser.meta.get(key)) for key in keys if parser.meta.get(key)]
         json_ld_description = _description_from_json_ld(parser.json_ld)
@@ -560,7 +598,7 @@ def lookup_crossref_doi(doi: str | None) -> ScholarlyRecord | None:
             headers={"User-Agent": SCHOLAR_USER_AGENT},
         )
         response.raise_for_status()
-        item = (response.json().get("message") or {})
+        item = response.json().get("message") or {}
         title_values = item.get("title") or []
         title = _clean_text(title_values[0] if title_values else "")
         if not title:
@@ -586,7 +624,8 @@ def lookup_crossref_doi(doi: str | None) -> ScholarlyRecord | None:
             discovery_sources=["crossref_direct"],
             raw=item,
         )
-    except Exception:
+    except Exception as exc:
+        logging.getLogger(__name__).debug("Поиск DOI в Crossref: %s", type(exc).__name__)
         return None
 
 
@@ -630,17 +669,15 @@ def lookup_openalex_doi(doi: str | None) -> ScholarlyRecord | None:
             discovery_sources=["openalex_direct"],
             raw=item,
         )
-    except Exception:
+    except Exception as exc:
+        logging.getLogger(__name__).debug("Поиск DOI в OpenAlex: %s", type(exc).__name__)
         return None
 
 
-def enrich_scholarly_record(record: ScholarlyRecord, *, use_landing_html: bool = True) -> tuple[ScholarlyRecord, dict[str, Any]]:
-    """Enrich a selected record without downloading or persisting a PDF.
-
-    Network calls are only made when the current abstract is missing or very
-    short.  Sources are queried sequentially and stop once a useful abstract is
-    obtained, which keeps large jobs reasonably fast.
-    """
+def enrich_scholarly_record(
+    record: ScholarlyRecord, *, use_landing_html: bool = True
+) -> tuple[ScholarlyRecord, dict[str, Any]]:
+    """Дополняем библиографическую запись без загрузки PDF"""
 
     before = len(record.abstract or "")
     diagnostics: list[dict[str, Any]] = []
@@ -660,14 +697,18 @@ def enrich_scholarly_record(record: ScholarlyRecord, *, use_landing_html: bool =
         candidate = loader(record.doi)
         if candidate:
             record = _merge_record(record, candidate)
-            diagnostics.append({"source": source_name, "status": "ok", "abstract_chars": len(candidate.abstract or "")})
+            diagnostics.append(
+                {"source": source_name, "status": "ok", "abstract_chars": len(candidate.abstract or "")}
+            )
         else:
             diagnostics.append({"source": source_name, "status": "not_found_or_unavailable"})
         if len(record.abstract or "") >= 120:
             break
 
     if use_landing_html and len(record.abstract or "") < 120:
-        html_result = fetch_landing_metadata(record.landing_url or (f"https://doi.org/{record.doi}" if record.doi else None))
+        html_result = fetch_landing_metadata(
+            record.landing_url or (f"https://doi.org/{record.doi}" if record.doi else None)
+        )
         diagnostics.append({"source": "landing_html", **html_result})
         abstract = _clean_text(html_result.get("abstract"))
         if len(abstract) > len(record.abstract or ""):
@@ -685,9 +726,23 @@ def enrich_scholarly_record(record: ScholarlyRecord, *, use_landing_html: bool =
         "diagnostics": diagnostics,
     }
 
+
 def _query_tokens(query: str) -> set[str]:
     tokens = re.findall(r"[A-Za-zА-Яа-яЁё0-9+\-]{3,}", query.lower())
-    stop = {"the", "and", "for", "with", "from", "using", "model", "data", "nuclear", "reaction", "study", "analysis"}
+    stop = {
+        "the",
+        "and",
+        "for",
+        "with",
+        "from",
+        "using",
+        "model",
+        "data",
+        "nuclear",
+        "reaction",
+        "study",
+        "analysis",
+    }
     return {token for token in tokens if token not in stop}
 
 
@@ -755,7 +810,9 @@ def search_scholarly_sources(
     records = list(merged.values())
     for record in records:
         record.relevance_score = score_record(record, objective)
-    records.sort(key=lambda item: (item.relevance_score, bool(item.fulltext_url), item.cited_by_count), reverse=True)
+    records.sort(
+        key=lambda item: (item.relevance_score, bool(item.fulltext_url), item.cited_by_count), reverse=True
+    )
     return {
         "records": records,
         "diagnostics": diagnostics,
@@ -772,7 +829,10 @@ def download_open_fulltext(url: str) -> tuple[bytes, str, dict[str, Any]]:
     response = requests.get(
         url,
         timeout=SCHOLAR_TIMEOUT,
-        headers={"User-Agent": SCHOLAR_USER_AGENT, "Accept": "application/pdf,text/html,text/plain;q=0.9,*/*;q=0.1"},
+        headers={
+            "User-Agent": SCHOLAR_USER_AGENT,
+            "Accept": "application/pdf,text/html,text/plain;q=0.9,*/*;q=0.1",
+        },
         stream=True,
         allow_redirects=True,
     )
@@ -801,9 +861,13 @@ def download_open_fulltext(url: str) -> tuple[bytes, str, dict[str, Any]]:
         path = parsed.path.lower()
         suffix = ".pdf" if path.endswith(".pdf") else ".html" if path.endswith((".html", ".htm")) else ".txt"
 
-    return content, suffix, {
-        "requested_url": url,
-        "final_url": response.url,
-        "content_type": content_type,
-        "size_bytes": len(content),
-    }
+    return (
+        content,
+        suffix,
+        {
+            "requested_url": url,
+            "final_url": response.url,
+            "content_type": content_type,
+            "size_bytes": len(content),
+        },
+    )

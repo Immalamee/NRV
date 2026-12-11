@@ -1,0 +1,10 @@
+[tool.ruff]
+target-version = "py313"
+line-length = 110
+extend-exclude = ["app/storage", "frontend/vendor", "node_modules", ".venv-nrv", ".local"]
+
+[tool.ruff.lint]
+select = ["F"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

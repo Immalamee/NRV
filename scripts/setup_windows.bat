@@ -1,43 +1,24 @@
 @echo off
 setlocal
-cd /d %~dp0\..
-
-where python >nul 2>nul
+cd /d "%~dp0.."
+set "PY=.venv-nrv\Scripts\python.exe"
+if exist "%PY%" goto check
+py -3.13 -V >nul 2>&1
 if errorlevel 1 (
-  echo [ERROR] Python not found in PATH.
-  echo Install Python 3.11 or 3.12 and enable "Add Python to PATH".
-  pause
-  exit /b 1
+    python -c "import sys; sys.exit(sys.version_info[:2] != (3, 13))" || goto missing
+    python -m venv .venv-nrv || exit /b 1
+) else (
+    py -3.13 -m venv .venv-nrv || exit /b 1
 )
-
-if not exist .venv (
-  echo [1/3] Creating virtual environment...
-  python -m venv .venv
-)
-
-call .venv\Scripts\activate.bat
-if errorlevel 1 (
-  echo [ERROR] Failed to activate .venv
-  pause
-  exit /b 1
-)
-
-echo [2/3] Updating pip...
-python -m pip install --upgrade pip
-if errorlevel 1 goto :failed
-
-echo [3/3] Installing dependencies...
-python -m pip install -r requirements.txt
-if errorlevel 1 goto :failed
-
-echo.
-echo Setup complete.
-echo Start with: scripts\run_dev.bat
-pause
+:check
+"%PY%" -c "import sys,struct; sys.exit(sys.version_info[:2] != (3, 13) or struct.calcsize('P') != 8)" || goto missing
+"%PY%" -m pip install -r requirements.lock.txt || exit /b 1
+"%PY%" -m pip check || exit /b 1
+set "NRV_STORAGE_ROOT=%CD%\app\storage"
+"%PY%" -m scripts.setup_reference_data --example || exit /b 1
+echo Ready. Run START_NRV.bat
 exit /b 0
 
-:failed
-echo.
-echo [ERROR] Installation failed. See messages above.
-pause
+:missing
+echo Python 3.13 x64 is required. Check Python and .venv-nrv.
 exit /b 1

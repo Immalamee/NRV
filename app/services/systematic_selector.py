@@ -5,25 +5,23 @@ from typing import Any
 from app.services.nuclear_utils import parse_nucleus
 from app.services.ripl4 import RIPL4Library, RIPL4Error
 
-# These historical heavy-ion entries remain visible only as manually selected
-# exploratory starts.  They are not silently treated as published formulas.
 _HEAVY_ION = [
     {
         "id": "GLOBAL-AKYUZ-WINTER",
-        "name": "Akyüz–Winther exploratory start",
-        "name_ru": "Akyüz–Winther — исследовательское стартовое приближение",
+        "name": "Akyüz-Winther exploratory start",
+        "name_ru": "Akyüz-Winther - исследовательское стартовое приближение",
         "family": "heavy_ion_exploratory",
         "projectiles": "A >= 4",
         "energy_scope": "near and above the Coulomb barrier",
         "parameters": {"v0": 50.0, "w0": 25.0, "r0": 1.17, "a": 0.63, "imag_r0": 1.20, "imag_a": 0.70},
         "source": "unverified_legacy_start",
         "automatic_use_disabled": True,
-        "warning": "Exploratory Woods–Saxon start only. It is not the published Akyüz–Winther interaction and must not be used automatically.",
+        "warning": "Exploratory Woods-Saxon start only. It is not the published Akyüz-Winther interaction and must not be used automatically.",
     },
     {
         "id": "GLOBAL-BROGLIA-WINTER",
-        "name": "Broglia–Winther exploratory start",
-        "name_ru": "Broglia–Winther — исследовательское стартовое приближение",
+        "name": "Broglia-Winther exploratory start",
+        "name_ru": "Broglia-Winther - исследовательское стартовое приближение",
         "family": "heavy_ion_exploratory",
         "projectiles": "heavy ions",
         "energy_scope": "barrier region",
@@ -63,19 +61,33 @@ def _reason(item: dict[str, Any], locale: str = "en") -> str:
     if adapter == "native":
         parts.append("поддерживается текущим решателем" if ru else "natively supported by the current solver")
     elif adapter == "adapted":
-        parts.append("доступна через адаптер с предупреждениями" if ru else "available through an adapter with warnings")
+        parts.append(
+            "доступна через адаптер с предупреждениями"
+            if ru
+            else "available through an adapter with warnings"
+        )
     elif adapter == "external_solver_only":
         parts.append("требуется OPTMAN" if ru else "requires OPTMAN")
-    return ", ".join(parts) or ("совпадение по частице, мишени и энергии" if ru else "projectile, target and energy match")
+    return ", ".join(parts) or (
+        "совпадение по частице, мишени и энергии" if ru else "projectile, target and energy match"
+    )
 
 
-def recommend_systematics(projectile: str, target: str, energy_mev: float, *, limit: int = 20, include_external: bool = True) -> dict[str, Any]:
+def recommend_systematics(
+    projectile: str, target: str, energy_mev: float, *, limit: int = 20, include_external: bool = True
+) -> dict[str, Any]:
     p, t = parse_nucleus(projectile), parse_nucleus(target)
     if not p or not t:
         raise ValueError("Could not parse the projectile or target.")
     library = RIPL4Library()
     try:
-        ripl = library.candidates(projectile=projectile, target=target, energy_mev=energy_mev, include_external=include_external, limit=max(limit * 3, 30))
+        ripl = library.candidates(
+            projectile=projectile,
+            target=target,
+            energy_mev=energy_mev,
+            include_external=include_external,
+            limit=max(limit * 3, 30),
+        )
     except RIPL4Error:
         ripl = []
     ranked = []
@@ -121,10 +133,7 @@ def recommend_systematics(projectile: str, target: str, energy_mev: float, *, li
             nearby_ranked.append(row)
 
     analogue_ranked = []
-    # Unsupported projectiles (for example Li-6) have no projectile-specific
-    # RIPL records. Also add a few analogue references when the exact/same-
-    # projectile catalogue is too small, so the browser never collapses to the
-    # four built-in starts.
+    # Для некоторых пучков, например ⁶Li, в RIPL нет своей параметризации
     catalogue_count = len(ranked) + len(nearby_ranked)
     analogue_limit = max(0, min(12, limit - catalogue_count)) if catalogue_count == 0 else 0
     if analogue_limit:
@@ -160,12 +169,14 @@ def recommend_systematics(projectile: str, target: str, energy_mev: float, *, li
     heavy = []
     if p.a >= 4 and t.a >= 12:
         for index, item in enumerate(_HEAVY_ION):
-            heavy.append({
-                **item,
-                "recommendation_score": 25 - index * 2,
-                "recommendation_reason": "Manual exploratory heavy-ion start; excluded from automatic scientific selection.",
-                "recommendation_reason_ru": "Ручное исследовательское стартовое приближение; исключено из автоматического научного выбора.",
-            })
+            heavy.append(
+                {
+                    **item,
+                    "recommendation_score": 25 - index * 2,
+                    "recommendation_reason": "Manual exploratory heavy-ion start; excluded from automatic scientific selection.",
+                    "recommendation_reason_ru": "Ручное исследовательское стартовое приближение; исключено из автоматического научного выбора.",
+                }
+            )
     return {
         "query": {"projectile": p.as_dict(), "target": t.as_dict(), "energy_mev": energy_mev},
         "recommended": ranked[:limit],

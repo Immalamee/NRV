@@ -8,13 +8,15 @@ shared/generic demonstration point template with the best compatible local or
 EXFOR angular distribution and records the requested-versus-actual energy.
 """
 
-from copy import deepcopy
+import logging
 import hashlib
 import json
 import math
 import re
+from copy import deepcopy
 from typing import Any, Callable, Iterable
 
+from app.services.numeric_input import finite_float as _finite
 
 _REAL_SOURCE_TOKENS = (
     "exfor",
@@ -36,14 +38,6 @@ _DEMO_SOURCE_TOKENS = (
 )
 
 
-def _finite(value: Any) -> float | None:
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return None
-    return number if math.isfinite(number) else None
-
-
 def _particle_text(value: Any) -> str:
     if isinstance(value, dict):
         for key in ("normalized", "compact", "solver_normalized", "raw"):
@@ -60,7 +54,6 @@ def _particle_text(value: Any) -> str:
 
 
 def _particle_key(value: Any) -> str:
-    """Return a comparison key while preserving isotope identity."""
     if isinstance(value, dict):
         z = value.get("z")
         a = value.get("a")
@@ -68,20 +61,35 @@ def _particle_key(value: Any) -> str:
             try:
                 return f"z{int(z)}a{int(a)}"
             except (TypeError, ValueError):
-                pass
+                logging.getLogger(__name__).debug("Идентификатор изотопа", exc_info=True)
     text = _particle_text(value).lower().strip()
     compact = re.sub(r"[^a-z0-9]+", "", text)
     aliases = {
-        "p": "h1", "proton": "h1", "1h": "h1", "h1": "h1",
-        "d": "h2", "deuteron": "h2", "2h": "h2", "h2": "h2",
-        "t": "h3", "triton": "h3", "3h": "h3", "h3": "h3",
-        "a": "he4", "alpha": "he4", "4he": "he4", "he4": "he4",
-        "3he": "he3", "he3": "he3",
-        "n": "n1", "neutron": "n1", "1n": "n1", "n1": "n1",
+        "p": "h1",
+        "proton": "h1",
+        "1h": "h1",
+        "h1": "h1",
+        "d": "h2",
+        "deuteron": "h2",
+        "2h": "h2",
+        "h2": "h2",
+        "t": "h3",
+        "triton": "h3",
+        "3h": "h3",
+        "h3": "h3",
+        "a": "he4",
+        "alpha": "he4",
+        "4he": "he4",
+        "he4": "he4",
+        "3he": "he3",
+        "he3": "he3",
+        "n": "n1",
+        "neutron": "n1",
+        "1n": "n1",
+        "n1": "n1",
     }
     if compact in aliases:
         return aliases[compact]
-    # Accept Li-6, 6Li and EXFOR-like 3-LI-6 spellings.
     match = re.search(r"([a-z]{1,3})\s*[-_]?\s*(\d{1,3})$", text)
     if match:
         return f"{match.group(1)}{int(match.group(2))}"
@@ -103,7 +111,7 @@ def _points(frame: dict[str, Any] | None) -> list[dict[str, Any]]:
 
 
 def point_fingerprint(frame: dict[str, Any] | None) -> str:
-    """Stable fingerprint used to detect shared point templates and ID clashes."""
+    """По отпечатку точек можно отличить повторную загрузку от совпадения идентификаторов"""
     normalized: list[tuple[float, float, float | None]] = []
     for point in _points(frame):
         angle = _finite(point.get("angle_deg", point.get("angle")))
@@ -111,7 +119,9 @@ def point_fingerprint(frame: dict[str, Any] | None) -> str:
         error = _finite(point.get("uncertainty", point.get("error")))
         if angle is None or value is None:
             continue
-        normalized.append((round(angle, 8), round(value, 12), None if error is None else round(abs(error), 12)))
+        normalized.append(
+            (round(angle, 8), round(value, 12), None if error is None else round(abs(error), 12))
+        )
     payload = json.dumps(normalized, ensure_ascii=True, separators=(",", ":"))
     return hashlib.sha1(payload.encode("utf-8")).hexdigest()[:16]
 
@@ -180,8 +190,7 @@ def energy_tolerance(requested_energy_mev: float | None) -> float:
     energy = _finite(requested_energy_mev)
     if energy is None or energy <= 0:
         return math.inf
-    # Wide enough for presentation aliases such as 35 MeV -> 30.5/32 MeV,
-    # but narrow enough to reject the 240/318 MeV records visible in search.
+    # В примере на 35 МэВ встречаются измерения при 30,5 и 32 МэВ
     return max(5.0, 0.20 * energy)
 
 
@@ -209,8 +218,7 @@ def _candidate_rank(
     source = _source_text(frame)
     source_priority = 3.0 if "legacy" in source or "nrv" in source else 2.0 if "exfor" in source else 1.0
     exact_energy = 1.0 if delta <= max(0.15, 0.005 * max(requested or 1.0, 1.0)) else 0.0
-    # Energy is the primary sort key. This prevents a huge but remote-energy
-    # table from winning merely because it contains more points.
+    # Иначе большая таблица при другой энергии может вытеснить нужную серию
     closeness = 1.0 if requested is None else max(0.0, 1.0 - delta / max(tolerance, 1e-9))
     return (
         exact_energy,
@@ -268,10 +276,19 @@ def _decorate_reference(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     requested_energy = _frame_energy(base_frame)
     actual_energy = _frame_energy(resolved)
-    delta = abs(actual_energy - requested_energy) if actual_energy is not None and requested_energy is not None else None
+    delta = (
+        abs(actual_energy - requested_energy)
+        if actual_energy is not None and requested_energy is not None
+        else None
+    )
     metadata = dict(resolved.get("metadata") or {})
     provenance = dict(resolved.get("provenance") or {})
-    source_id = resolved.get("source_id") or provenance.get("source_id") or metadata.get("entry") or resolved.get("id")
+    source_id = (
+        resolved.get("source_id")
+        or provenance.get("source_id")
+        or metadata.get("entry")
+        or resolved.get("id")
+    )
     base_label = base_frame.get("title") or base_frame.get("label") or case_id
     metadata.update(
         {
@@ -301,7 +318,9 @@ def _decorate_reference(
     quality.update({"has_points": bool(_points(resolved)), "demo_only": False, "experimental": True})
     resolved["quality"] = quality
 
-    system = f"{_particle_text(resolved.get('projectile'))} + {_particle_text(resolved.get('target'))}".strip()
+    system = (
+        f"{_particle_text(resolved.get('projectile'))} + {_particle_text(resolved.get('target'))}".strip()
+    )
     source_label = str(source_id or resolution_source).strip()
     energy_label = f"{actual_energy:g} MeV" if actual_energy is not None else "energy not reported"
     resolved["title"] = f"Reference {source_label} · {system} · {energy_label}"
@@ -330,7 +349,9 @@ def _decorate_reference(
     return resolved, audit
 
 
-def _decorate_fallback(case_id: str, base_frame: dict[str, Any], errors: list[str]) -> tuple[dict[str, Any], dict[str, Any]]:
+def _decorate_fallback(
+    case_id: str, base_frame: dict[str, Any], errors: list[str]
+) -> tuple[dict[str, Any], dict[str, Any]]:
     frame = deepcopy(base_frame)
     frame["id"] = _fallback_id(case_id, frame)
     frame["source"] = "presentation_demo"
@@ -374,13 +395,6 @@ def resolve_presentation_dataset(
     refresh_remote: bool = False,
     client_factory: Callable[[], Any] | None = None,
 ) -> dict[str, Any]:
-    """Resolve one presentation case and return ``frame`` plus an audit card.
-
-    Resolution order:
-      1. existing real local/legacy/EXFOR DatasetFrames;
-      2. official EXFOR numerical search for the exact collision system;
-      3. uniquely identified built-in fallback, clearly marked as demo-only.
-    """
     if not isinstance(base_frame, dict):
         raise TypeError("base_frame must be a dictionary")
 
@@ -394,7 +408,9 @@ def resolve_presentation_dataset(
     if allow_remote:
         try:
             if client_factory is None:
-                from app.services.exfor import ExforClient  # lazy import for patch-test isolation
+                from app.services.exfor import (
+                    ExforClient,
+                )
 
                 client_factory = ExforClient
             client = client_factory()
@@ -410,8 +426,10 @@ def resolve_presentation_dataset(
             if remote is not None:
                 frame, audit = _decorate_reference(case_id, base_frame, remote, resolution_source="exfor")
                 return {"frame": frame, "audit": audit, "remote_search": remote_search}
-            errors.append("EXFOR returned no compatible numerical angular distribution inside the presentation energy window")
-        except Exception as exc:  # the fallback remains usable offline
+            errors.append(
+                "EXFOR returned no compatible numerical angular distribution inside the presentation energy window"
+            )
+        except Exception as exc:
             errors.append(f"EXFOR resolution failed: {exc}")
 
     frame, audit = _decorate_fallback(case_id, base_frame, errors)

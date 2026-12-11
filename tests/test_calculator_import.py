@@ -57,38 +57,85 @@ def _zip(entries):
 
 def archive_entries(scale=1, *, identifier=IDENTIFIER):
     manifest = {
-        "input": "request.profile.json", "output": "result.profile.json",
-        "executable_id": "declared_in_index", "programs": {"linux": "programs/angle-law"},
+        "input": "request.profile.json",
+        "output": "result.profile.json",
+        "executable_id": "declared_in_index",
+        "programs": {"linux": "programs/angle-law"},
         "required_paths": ["programs/coeff.json"],
     }
     inp = {
-        "schema_version": "1.0", "id": identifier, "label": "Independent angular law",
-        "tested_version": str(scale), "reaction": "elastic_scattering",
+        "schema_version": "1.0",
+        "id": identifier,
+        "label": "Independent angular law",
+        "tested_version": str(scale),
+        "reaction": "elastic_scattering",
         "capabilities": {"projectiles": ["n"], "angle_grid": "calculator"},
         "options": {
-            "depth": {"type": "number", "required": True, "label": "Depth", "description": "Depth", "unit": "MeV"},
-            "mix": {"type": "number", "required": False, "default": 0.25, "label": "Mix", "description": "Mix"},
-            "surface": {"type": "boolean", "required": False, "default": True, "label": "Surface", "description": "Surface"},
+            "depth": {
+                "type": "number",
+                "required": True,
+                "label": "Depth",
+                "description": "Depth",
+                "unit": "MeV",
+            },
+            "mix": {
+                "type": "number",
+                "required": False,
+                "default": 0.25,
+                "label": "Mix",
+                "description": "Mix",
+            },
+            "surface": {
+                "type": "boolean",
+                "required": False,
+                "default": True,
+                "label": "Surface",
+                "description": "Surface",
+            },
         },
-        "launch": {"kind": "cli", "executable_id": "executable_in_profile", "delivery": "file",
-                   "filename": "mesh-run.json", "argv": [{"ref": "input_path"}]},
-        "input": {"format": "json", "bindings": {name: {"source": source} for name, source in
-                  (("depth", "options.depth"), ("mix", "options.mix"), ("surface", "options.surface"),
-                   ("z", "target.z"), ("a", "target.a"), ("energy", "energy_lab_mev"))},
-                  "body": {"potential": [{"$field": field} for field in ("depth", "mix", "surface")],
-                           "target": [{"$field": "z"}, {"$field": "a"}], "energy": {"$field": "energy"}}},
+        "launch": {
+            "kind": "cli",
+            "executable_id": "executable_in_profile",
+            "delivery": "file",
+            "filename": "mesh-run.json",
+            "argv": [{"ref": "input_path"}],
+        },
+        "input": {
+            "format": "json",
+            "bindings": {
+                name: {"source": source}
+                for name, source in (
+                    ("depth", "options.depth"),
+                    ("mix", "options.mix"),
+                    ("surface", "options.surface"),
+                    ("z", "target.z"),
+                    ("a", "target.a"),
+                    ("energy", "energy_lab_mev"),
+                )
+            },
+            "body": {
+                "potential": [{"$field": field} for field in ("depth", "mix", "surface")],
+                "target": [{"$field": "z"}, {"$field": "a"}],
+                "energy": {"$field": "energy"},
+            },
+        },
     }
     out = {
-        "schema_version": "1.1", "calculator_id": identifier, "tested_version": str(scale),
-        "source": {"kind": "file", "path": "reports/spectrum.tbl"}, "selection": {"mode": "whole"},
+        "schema_version": "1.1",
+        "calculator_id": identifier,
+        "tested_version": str(scale),
+        "source": {"kind": "file", "path": "reports/spectrum.tbl"},
+        "selection": {"mode": "whole"},
         "table": {"format": "csv", "header": True, "delimiter": ";"},
         "angle": {"column": {"name": "bearing"}, "unit": "deg", "frame": "LAB"},
         "value": {"column": {"name": "intensity"}, "quantity": "differential_cross_section", "unit": "b/sr"},
         "checks": {"exact_rows": 3, "strictly_increasing_angles": True},
     }
     return {
-        "package.json": json.dumps(manifest), "request.profile.json": json.dumps(inp),
-        "result.profile.json": json.dumps(out), "programs/angle-law": PROGRAM,
+        "package.json": json.dumps(manifest),
+        "request.profile.json": json.dumps(inp),
+        "result.profile.json": json.dumps(out),
+        "programs/angle-law": PROGRAM,
         "programs/coeff.json": json.dumps({"scale": scale}),
     }
 
@@ -108,21 +155,31 @@ def store(tmp_path, monkeypatch):
 
 
 def upload(client, payload, *replace):
-    return client.post("/api/optical/calculators/import", content=payload,
-                       params=[("filename", "test.zip"), *(("replace", value) for value in replace)],
-                       headers={"Content-Type": "application/zip"})
+    return client.post(
+        "/api/optical/calculators/import",
+        content=payload,
+        params=[("filename", "test.zip"), *(("replace", value) for value in replace)],
+        headers={"Content-Type": "application/zip"},
+    )
 
 
 def test_import_publishes_only_valid_profiles(store):
     invalid = archive_entries(identifier="missing_output")
     del invalid["result.profile.json"]
     wrapped = _zip([("folder/" + k, v) for k, v in archive_entries().items()])
-    bundle = _zip([("calculators/good.zip", wrapped), ("calculators/missing.zip", _zip(invalid.items())),
-                   ("calculators/damaged.zip", b"broken")])
+    bundle = _zip(
+        [
+            ("calculators/good.zip", wrapped),
+            ("calculators/missing.zip", _zip(invalid.items())),
+            ("calculators/damaged.zip", b"broken"),
+        ]
+    )
     result = upload(store, bundle).json()
     assert result["bundle"]
     assert {item["file"]: item["status"] for item in result["items"]} == {
-        "good.zip": "added", "missing.zip": "rejected", "damaged.zip": "rejected",
+        "good.zip": "added",
+        "missing.zip": "rejected",
+        "damaged.zip": "rejected",
     }
     assert store.get("/api/optical/calculators").json()["items"][0]["id"] == IDENTIFIER
     assert {profile.input["id"] for profile in CalculatorRegistry().profiles.values()} == {IDENTIFIER}
@@ -132,7 +189,9 @@ def test_import_publishes_only_valid_profiles(store):
 def test_conflict_confirmation_retains_prior_revision(store):
     first = example_zip()
     with ThreadPoolExecutor(2) as pool:
-        outcomes = list(pool.map(lambda data: upload(store, data).json()["items"][0]["status"], [first, first]))
+        outcomes = list(
+            pool.map(lambda data: upload(store, data).json()["items"][0]["status"], [first, first])
+        )
     assert sorted(outcomes) == ["added", "already_added"]
     old = CalculatorRegistry().get(IDENTIFIER)
     next_zip = example_zip(2)
@@ -165,8 +224,11 @@ def test_reject_wrong_platform_and_missing_runtime(store, monkeypatch):
 def test_only_local_operator_can_install_before_reading_upload(store, monkeypatch):
     remote = TestClient(app, base_url="http://127.0.0.1", client=("198.51.100.10", 1234))
     assert upload(remote, example_zip()).status_code == 403
-    response = store.post("/api/optical/calculators/import?filename=test.zip", content=example_zip(),
-                          headers={"Content-Type": "application/zip", "Origin": "https://example.test"})
+    response = store.post(
+        "/api/optical/calculators/import?filename=test.zip",
+        content=example_zip(),
+        headers={"Content-Type": "application/zip", "Origin": "https://example.test"},
+    )
     assert response.status_code == 403
     monkeypatch.delenv("NRV_CALCULATOR_IMPORT")
     assert upload(store, example_zip()).status_code == 403
@@ -202,12 +264,17 @@ def test_unknown_package_runs_in_the_queued_container(tmp_path, monkeypatch):
     monkeypatch.setattr(job_queue, "_STOP", Event())
     monkeypatch.setattr(job_queue, "_QUEUE", Queue())
     monkeypatch.setattr(job_queue, "_WORKERS", [])
-    payload = {"projectile": "n", "target": "V-51", "energy_mev": 2.5,
-               "external_calculator": {"calculator_id": IDENTIFIER, "options": {"depth": 7}}}
+    payload = {
+        "projectile": "n",
+        "target": "V-51",
+        "energy_mev": 2.5,
+        "external_calculator": {"calculator_id": IDENTIFIER, "options": {"depth": 7}},
+    }
     with TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 9000)) as client:
         assert upload(client, example_zip()).json()["items"][0]["status"] == "added"
         direct = client.post("/api/optical/calculate?save_run=false", json=payload)
         assert direct.status_code == 422 and "queue" in direct.json()["detail"]
+
         def run():
             submitted = client.post("/api/jobs", json={"kind": "optical_calculation", "payload": payload})
             assert submitted.status_code == 200
@@ -219,6 +286,7 @@ def test_unknown_package_runs_in_the_queued_container(tmp_path, monkeypatch):
                     return job
                 time.sleep(0.1)
             pytest.fail("The queued calculator did not finish")
+
         job = run()
         assert job["status"] == "completed", job.get("error")
         curve = job["result"]["external_result"]
@@ -230,6 +298,7 @@ def test_unknown_package_runs_in_the_queued_container(tmp_path, monkeypatch):
         blocked = run()
         assert blocked["status"] == "failed"
         assert blocked["result"] is None and "Isolated" in blocked["error"]
+
 
 def test_queued_jobs_pin_the_revision_before_an_update(store, monkeypatch):
     assert upload(store, example_zip()).json()["items"][0]["status"] == "added"
@@ -249,14 +318,18 @@ def test_queued_jobs_pin_the_revision_before_an_update(store, monkeypatch):
 
 def prepare_browser_fixtures(pack_path, folder):
     import csv
+
     folder.mkdir(parents=True, exist_ok=True)
     with ZipFile(pack_path) as bundle:
         for name in ("01_CoH3.zip", "03_JSON_CSV.zip"):
             (folder / name).write_bytes(bundle.read("calculators/" + name))
     with ZipFile(folder / "01_CoH3.zip") as coh:
         file = next(f for f in coh.namelist() if f.endswith("/01_1MeV/CoHAngularDistribution.dat"))
-        expected = [[float(v) for v in line.split()[:2]] for line in coh.read(file).decode().splitlines()
-                    if line.strip() and not line.lstrip().startswith("#")]
+        expected = [
+            [float(v) for v in line.split()[:2]]
+            for line in coh.read(file).decode().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
         (folder / "coh-reference.json").write_text(json.dumps(expected), encoding="utf-8")
     with ZipFile(folder / "03_JSON_CSV.zip") as demo:
         file = next(f for f in demo.namelist() if f.endswith("/01_neutron/elastic.csv"))

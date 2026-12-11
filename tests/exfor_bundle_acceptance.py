@@ -1,4 +1,5 @@
 """Exercise the supplied programs through the application queue with no pinned series."""
+
 import json
 import sys
 import time
@@ -22,10 +23,18 @@ def run(case):
     selection = {"calculator_id": calc, "options": {}}
     if grid:
         selection["angles_cm_deg"] = dict(zip(("start", "stop", "step"), grid))
-    payload = {"projectile": projectile, "target": target, "energy_mev": energy,
-               "energy_frame": "lab", "external_calculator": selection,
-               "auto_fit": False, "candidate_limit": 1}
-    response = requests.post(base + "/api/jobs", json={"kind": "optical_workflow", "payload": payload}, timeout=15)
+    payload = {
+        "projectile": projectile,
+        "target": target,
+        "energy_mev": energy,
+        "energy_frame": "lab",
+        "external_calculator": selection,
+        "auto_fit": False,
+        "candidate_limit": 1,
+    }
+    response = requests.post(
+        base + "/api/jobs", json={"kind": "optical_workflow", "payload": payload}, timeout=15
+    )
     response.raise_for_status()
     job_url = base + "/api/jobs/" + response.json()["id"]
     for _ in range(1200):
@@ -40,8 +49,10 @@ def run(case):
     result = job["result"]["final_calculation"]["external_result"]
     assert len(result["points"]) == count, (name, len(result["points"]))
     if grid:
-        assert all(abs(result["points"][index]["angle"] - (grid[0] + index * grid[2])) < 0.01
-                   for index in range(count)), name
+        assert all(
+            abs(result["points"][index]["angle"] - (grid[0] + index * grid[2])) < 0.01
+            for index in range(count)
+        ), name
     assert job["result"]["artifacts"]["experiment"]["exfor"]["query"]["cache"] is False
     native = requests.get(base + result["artifacts"]["input"], timeout=15)
     native.raise_for_status()
@@ -50,9 +61,13 @@ def run(case):
 
 
 with Path(archive).open("rb") as stream:
-    response = requests.post(base + "/api/optical/calculators/import", data=stream,
-                             params={"filename": Path(archive).name},
-                             headers={"Content-Type": "application/zip"}, timeout=60)
+    response = requests.post(
+        base + "/api/optical/calculators/import",
+        data=stream,
+        params={"filename": Path(archive).name},
+        headers={"Content-Type": "application/zip"},
+        timeout=60,
+    )
     response.raise_for_status()
 imported = response.json()
 save("R02-import", imported)

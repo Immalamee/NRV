@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import json
 import math
 from collections.abc import Mapping
@@ -12,13 +13,8 @@ from fastapi.responses import JSONResponse
 
 
 def json_safe(value: Any) -> Any:
-    """Return a strict-JSON-compatible copy of a nested scientific result.
-
-    Numerical fitting code may legitimately use NaN or +/-Infinity internally to
-    mark a failed trial or an undefined relative change.  JSON used by browsers
-    does not allow these values.  They are represented as ``null`` at the API and
-    persistence boundary, while the accompanying status/error fields remain
-    available to explain why a value is missing.
+    """В диагностике неудачного подбора бывают NaN и Inf
+    В JSON на их месте будет null, причина отказа останется в статусе расчёта
     """
     if value is None or isinstance(value, (str, bool, int)):
         return value
@@ -31,8 +27,6 @@ def json_safe(value: Any) -> Any:
             return None
         return float(value)
 
-    # NumPy scalar/array support without making NumPy a hard dependency of this
-    # small boundary module.
     item = getattr(value, "item", None)
     if callable(item):
         try:
@@ -47,7 +41,7 @@ def json_safe(value: Any) -> Any:
         try:
             return json_safe(tolist())
         except (TypeError, ValueError):
-            pass
+            logging.getLogger(__name__).debug("Преобразование массива в JSON", exc_info=True)
 
     if isinstance(value, Mapping):
         return {str(key): json_safe(item_value) for key, item_value in value.items()}
@@ -80,7 +74,5 @@ def strict_json_bytes(content: Any, *, indent: int | None = None) -> bytes:
 
 
 class StrictJSONResponse(JSONResponse):
-    """Default API response that never crashes on non-finite fit diagnostics."""
-
     def render(self, content: Any) -> bytes:
         return strict_json_bytes(content)

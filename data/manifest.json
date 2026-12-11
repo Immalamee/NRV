@@ -1,0 +1,65 @@
+{
+  "reference": "5b003961b2b2146f6843c7d54bdec0079b5031beebaf18288f9f42dec34196ab",
+  "profiles": {
+    "coh3_neutron": {
+      "file": "calculators/01_CoH3.zip",
+      "revision": "1e85ad55656ff509d6911d3b8ecae07ead68405ddc99c650b66c9657948ed095",
+      "metadata": {
+        "input": "01_CoH3/coh3.input.json",
+        "output": "01_CoH3/coh3.output.json",
+        "program": "01_CoH3/bin/run-coh",
+        "architecture": "amd64",
+        "python_packages": []
+      }
+    },
+    "demo_json_csv": {
+      "file": "calculators/03_JSON_CSV.zip",
+      "revision": "076844fb11587106198d2939a23bab64f11abdef46bb64143ebec63692cb78a6",
+      "metadata": {
+        "input": "03_JSON_CSV/demo.input.json",
+        "output": "03_JSON_CSV/demo.output.json",
+        "program": "03_JSON_CSV/bin/demo-json-csv",
+        "architecture": "amd64",
+        "python_packages": []
+      }
+    },
+    "fresco_elastic_explicit": {
+      "file": "calculators/02_FRESCO.zip",
+      "revision": "60bc53ec75b9cd673bde0367f08c9cd540ce635c050212eab73977d6e5244203",
+      "metadata": {
+        "input": "02_FRESCO/fresco.input.json",
+        "output": "02_FRESCO/fresco.output.json",
+        "program": "02_FRESCO/bin/fresco",
+        "architecture": "amd64",
+        "python_packages": []
+      }
+    },
+    "fresco_studio_core_elastic": {
+      "file": "calculators/05_FRESCO_Studio_core.zip",
+      "revision": "353cd413e5670d55239146de7206cabb24c3eb3f99468771ffea9b34a5d061b4",
+      "metadata": {
+        "input": "05_FRESCO_Studio_core/calculator.input.json",
+        "output": "05_FRESCO_Studio_core/calculator.output.json",
+        "program": "05_FRESCO_Studio_core/bin/fresco",
+        "architecture": "amd64",
+        "python_packages": [],
+        "resource_root": "05_FRESCO_Studio_core",
+        "examples": {},
+        "compatibility": null,
+        "content_digest": "353cd413e5670d55239146de7206cabb24c3eb3f99468771ffea9b34a5d061b4"
+      }
+    },
+    "frescox_elastic_explicit": {
+      "file": "calculators/04_FRESCOX.zip",
+      "revision": "395b0a34a3faa420b4707cd39b3fb5d168c1b2fd2ffdd0295950e84701ab53e5",
+      "metadata": {
+        "input": "04_FRESCOX/calculator.input.json",
+        "output": "04_FRESCOX/calculator.output.json",
+        "program": "04_FRESCOX/bin/frescox",
+        "architecture": "amd64",
+        "python_packages": []
+      }
+    }
+  },
+  "calculators": "b6147e646f15611d8c3f97341f96f1377990ee1e52d1e53aa0f8f9b71913d231"
+}

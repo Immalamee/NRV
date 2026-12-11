@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "approved": "2026-12-14",
+  "manifest_sha256": "9a13e323d1ab055c2f028d5603280f41ea8d8a4db869cc4fb85bc401fb07bb6c",
+  "budgets": [
+    100,
+    250,
+    500
+  ],
+  "primary": 7,
+  "supplemental": 2,
+  "physical_violations_allowed": 0,
+  "standard": {
+    "parameter_relative": 0.01,
+    "curve_rms_relative": 0.01
+  },
+  "chi2_N": {
+    "relative": 0.02,
+    "absolute": 0.05,
+    "combine": "max"
+  },
+  "smart": {
+    "regressions_allowed": 0,
+    "quality_wins_required": 4,
+    "cost_wins_required": 4,
+    "combine": "or",
+    "quality_budget": 500,
+    "cost_metric": "first_checkpoint_at_target",
+    "cost_losses_allowed": 0,
+    "tie": "retain_original"
+  },
+  "targets": {
+    "DS-9bcb3cf5f9bd0f": 38.63796610633975,
+    "DS-6112f22fb16888": 122.92364167586679,
+    "DS-05c2d5507fda92": 94.43385548455034,
+    "DS-5faa7db049dc08": 11.93770943903044,
+    "DS-a45834e23dc8f7": 2.6369618378095474,
+    "DS-8de885ed56bdfc": 23.10488710644801,
+    "DS-767299c5c3a108": 28.260063457409228,
+    "DS-b438f259e76489": 153.7271111081842,
+    "DS-b44a8c12517bfc": 13.542598974535803
+  }
+}

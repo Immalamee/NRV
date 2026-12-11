@@ -1,0 +1,15 @@
+{
+  "name": "nrv-ui-tests",
+  "private": true,
+  "scripts": {
+    "test:ui": "python -m scripts.run_ui",
+    "format:ui": "prettier --write \"frontend/**/*.{js,html,css}\" \"tests/*.cjs\"",
+    "test:structure": "node tests/frontend_structure.cjs",
+    "check:ui": "prettier --check \"frontend/**/*.{js,html,css}\" \"tests/*.cjs\""
+  },
+  "devDependencies": {
+    "acorn": "8.19.2",
+    "playwright": "1.62.1",
+    "prettier": "3.6.2"
+  }
+}

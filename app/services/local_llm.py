@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import ast
 import json
 import re
@@ -128,15 +129,14 @@ def _decode_json_object(raw: str) -> dict[str, Any]:
                 if isinstance(decoded, dict):
                     return decoded
             except json.JSONDecodeError:
-                pass
+                logging.getLogger(__name__).debug("Разбор ответа модели", exc_info=True)
 
-            # Conservative fallback for Python-style single quotes returned by some local models.
             try:
                 decoded = ast.literal_eval(variant)
                 if isinstance(decoded, dict):
                     return json.loads(json.dumps(decoded, ensure_ascii=False))
             except (ValueError, SyntaxError):
-                pass
+                logging.getLogger(__name__).debug("Повторный разбор JSON", exc_info=True)
 
     raise LocalLLMError("Ollama returned invalid JSON")
 
@@ -157,7 +157,7 @@ def _request_generate(
         "model": selected_model,
         "prompt": prompt,
         "stream": False,
-        'think': False,
+        "think": False,
         "options": {
             "temperature": float(temperature),
             "num_ctx": int(num_ctx),
@@ -177,7 +177,7 @@ def _request_generate(
             json=payload,
             timeout=float(request_timeout or OLLAMA_TIMEOUT),
         )
-        # Older Ollama builds can reject a JSON Schema while accepting plain JSON mode.
+        # Старые версии Ollama могут принимать JSON, но отклонять запрос со схемой
         if response.status_code == 400 and isinstance(format_spec, dict):
             payload["format"] = "json"
             response = requests.post(
@@ -187,14 +187,15 @@ def _request_generate(
             )
         response.raise_for_status()
         body = response.json()
-        if body.get('error'):
-            raise LocalLLMError(str(body['error']))
-        if not str(body.get('response') or '').strip():
-            raise LocalLLMError('The model returned an empty answer. Check its token budget and thinking mode.')
+        if body.get("error"):
+            raise LocalLLMError(str(body["error"]))
+        if not str(body.get("response") or "").strip():
+            raise LocalLLMError(
+                "The model returned an empty answer. Check its token budget and thinking mode."
+            )
         return str(body.get("response") or "").strip()
     except Exception as exc:
         raise LocalLLMError(f"Ollama request failed for model {selected_model}: {exc}") from exc
-
 
 
 def generate_text(
@@ -207,11 +208,6 @@ def generate_text(
     num_predict: int = 320,
     timeout: float | None = None,
 ) -> str:
-    """Generate ordinary text without forcing a JSON response.
-
-    This is deliberately used for short planning tasks where local models are
-    more reliable with one-item-per-line protocols than with nested JSON.
-    """
 
     selected_model = model or OLLAMA_MODEL
     selected_ctx = int(num_ctx or OLLAMA_NUM_CTX)
@@ -226,6 +222,7 @@ def generate_text(
         request_timeout=timeout,
     ).strip()
 
+
 def generate_json(
     prompt: str,
     system: str | None = None,
@@ -238,12 +235,6 @@ def generate_json(
     num_predict: int | None = None,
     timeout: float | None = None,
 ) -> dict[str, Any]:
-    """Generate a JSON object with resilient parsing and one or more repair passes.
-
-    The function first asks Ollama for structured JSON. If the model still emits
-    markdown, thinking tags, trailing commas or Python-style dictionaries, these
-    are normalized locally. A final repair request is issued before failing.
-    """
 
     selected_model = model or OLLAMA_MODEL
     selected_ctx = int(num_ctx or OLLAMA_NUM_CTX)
@@ -279,4 +270,6 @@ def generate_json(
             )
 
     preview = _strip_wrappers(last_raw)[:400].replace("\n", " ")
-    raise LocalLLMError(f"Ollama returned invalid JSON after repair attempts. Preview: {preview}") from last_error
+    raise LocalLLMError(
+        f"Ollama returned invalid JSON after repair attempts. Preview: {preview}"
+    ) from last_error

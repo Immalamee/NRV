@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 from typing import Any, Callable
 
 import numpy as np
@@ -25,9 +24,9 @@ def _sample_formula(projectile: str, target: str, energy_mev: float) -> dict[str
             "expression": "Fixed parameter set reconstructed from the legacy NRV Sample workflow",
             "variables": {"projectile": projectile, "target": target, "energy_lab_mev": energy_mev},
         },
-        "warnings": [] if (projectile == "He-3" and target == "C-14" and abs(energy_mev - 72.0) < 1e-6) else [
-            "This fixed Sample parameter set is calibrated only for 3He + 14C at 72 MeV."
-        ],
+        "warnings": []
+        if (projectile == "He-3" and target == "C-14" and abs(energy_mev - 72.0) < 1e-6)
+        else ["This fixed Sample parameter set is calibrated only for 3He + 14C at 72 MeV."],
     }
 
 
@@ -52,8 +51,7 @@ def _nrv_heavy_ion_volume(projectile: str, target: str, energy_mev: float) -> di
             "imag_a": 0.70,
             "surface_v0": 0.0,
             "surface_w0": 0.0,
-            # This exploratory heavy-ion formula does not define a spin-orbit
-            # term.  Do not invent one from projectile parity.
+            # В этой параметризации спин-орбитальный член не задан
             "spin_orbit_mode": "off",
             "spin_orbit_v0": 0.0,
             "spin_orbit_w0": 0.0,
@@ -68,7 +66,7 @@ def _nrv_heavy_ion_volume(projectile: str, target: str, energy_mev: float) -> di
 
 
 def _cook_reduced_radius(coefficient: float, projectile_a: int, target_a: int) -> float:
-    """Convert Cook's target-only R=r*A_t^(1/3) to NRV collision r0."""
+    """У Кука R = r₀ Aₜ^(1/3), в NRV в радиус входят массы обоих ядер"""
     at13 = float(target_a) ** (1.0 / 3.0)
     ap13 = float(projectile_a) ** (1.0 / 3.0)
     return float(coefficient) * at13 / max(ap13 + at13, 1e-12)
@@ -82,21 +80,25 @@ def _cook_lithium(projectile: str, target: str, energy_mev: float, *, isotope: i
         raise ValueError(f"Cook {isotope}Li OMP requires a {isotope}Li projectile")
     if isotope == 6:
         v0, real_coefficient, real_a = 109.5, 1.326, 0.811
-        w0 = 58.16 - 0.328 * t_nucleus.a + 0.00075 * t_nucleus.a ** 2
+        w0 = 58.16 - 0.328 * t_nucleus.a + 0.00075 * t_nucleus.a**2
         imag_coefficient, imag_a = 1.534, 0.884
         energy_range = [13.0, 156.0]
     else:
         v0, real_coefficient, real_a = 114.2, 1.286, 0.853
-        w0 = 40.13 - 0.341 * t_nucleus.a + 0.00093 * t_nucleus.a ** 2
+        w0 = 40.13 - 0.341 * t_nucleus.a + 0.00093 * t_nucleus.a**2
         imag_coefficient, imag_a = 1.739, 0.809
         energy_range = [28.0, 88.0]
     real_r0 = _cook_reduced_radius(real_coefficient, p_nucleus.a, t_nucleus.a)
     imag_r0 = _cook_reduced_radius(imag_coefficient, p_nucleus.a, t_nucleus.a)
     coulomb_r0 = _cook_reduced_radius(1.3, p_nucleus.a, t_nucleus.a)
     in_scope = 24 <= t_nucleus.a <= 208 and energy_range[0] <= float(energy_mev) <= energy_range[1]
-    warnings = [] if in_scope else [
-        f"Cook {isotope}Li formula is evaluated outside its published A/E range; experimental validation is required."
-    ]
+    warnings = (
+        []
+        if in_scope
+        else [
+            f"Cook {isotope}Li formula is evaluated outside its published A/E range; experimental validation is required."
+        ]
+    )
     return {
         "payload": {
             "potential_mode": "woods_saxon",
@@ -120,8 +122,7 @@ def _cook_lithium(projectile: str, target: str, energy_mev: float, *, isotope: i
             "projectile": f"{isotope}Li",
             "real_depth_mev": v0,
             "imaginary_depth_expression": (
-                "58.16 - 0.328*A + 0.00075*A^2" if isotope == 6
-                else "40.13 - 0.341*A + 0.00093*A^2"
+                "58.16 - 0.328*A + 0.00075*A^2" if isotope == 6 else "40.13 - 0.341*A + 0.00093*A^2"
             ),
             "target_mass": t_nucleus.a,
             "energy_lab_mev": float(energy_mev),
@@ -146,19 +147,20 @@ def _nrv_heavy_ion_superposition(projectile: str, target: str, energy_mev: float
     p = parse_nucleus(projectile)
     e_per_a = energy_mev / max(p.a if p else 1, 1)
     payload = dict(result["payload"])
-    payload.update({
-        "imaginary_form": "superposition",
-        "surface_w0": max(2.0, min(18.0, 9.0 - 0.12 * e_per_a)),
-        "surface_imag_r0": 0.72,
-        "surface_imag_a": 0.48,
-    })
+    payload.update(
+        {
+            "imaginary_form": "superposition",
+            "surface_w0": max(2.0, min(18.0, 9.0 - 0.12 * e_per_a)),
+            "surface_imag_r0": 0.72,
+            "surface_imag_a": 0.48,
+        }
+    )
     result["payload"] = payload
     result["formula"] = {
         **result["formula"],
         "expression": result["formula"]["expression"] + "; Ws=clip(9-0.12*E/A_p,2,18)",
     }
     return result
-
 
 
 _BUILTINS: dict[str, dict[str, Any]] = {
@@ -241,13 +243,12 @@ _BUILTINS: dict[str, dict[str, Any]] = {
 }
 
 
-# Article-backed nucleon systematics are first-class built-ins.  Keeping them
-# outside this file makes the formulas auditable and lets us bundle the source
-# PDFs without coupling the OMP browser to the article parser.
 _BUILTINS.update(PUBLISHED_NUCLEON_SYSTEMATICS)
 
 
-def _builtin_score(meta: dict[str, Any], projectile: str, target: str, energy_mev: float) -> tuple[float, list[str]]:
+def _builtin_score(
+    meta: dict[str, Any], projectile: str, target: str, energy_mev: float
+) -> tuple[float, list[str]]:
     p, t = parse_nucleus(projectile), parse_nucleus(target)
     if not p or not t:
         return -1e9, ["unparsed collision system"]
@@ -279,18 +280,28 @@ def _builtin_score(meta: dict[str, Any], projectile: str, target: str, energy_me
     else:
         score -= 30
         reasons.append("energy is outside the declared range")
-    if meta["family"] == "legacy_reference" and projectile == "He-3" and target == "C-14" and abs(energy_mev - 72) < 1e-6:
+    if (
+        meta["family"] == "legacy_reference"
+        and projectile == "He-3"
+        and target == "C-14"
+        and abs(energy_mev - 72) < 1e-6
+    ):
         score += 100
         reasons.insert(0, "exact legacy Sample match")
     return score, reasons
 
 
-def _builtin_applicability(meta: dict[str, Any], projectile: str, target: str, energy_mev: float) -> dict[str, Any]:
+def _builtin_applicability(
+    meta: dict[str, Any], projectile: str, target: str, energy_mev: float
+) -> dict[str, Any]:
     p, t = parse_nucleus(projectile), parse_nucleus(target)
     if not p or not t:
         return {
-            "projectile_match": False, "target_match": False, "energy_match": False,
-            "hard_incompatible": True, "applicability_match": "unparsed_system",
+            "projectile_match": False,
+            "target_match": False,
+            "energy_match": False,
+            "hard_incompatible": True,
+            "applicability_match": "unparsed_system",
             "requires_experimental_validation": False,
         }
     projectile_mass_match = int(meta["projectile_a_min"]) <= int(p.a) <= int(meta["projectile_a_max"])
@@ -317,124 +328,165 @@ def _builtin_applicability(meta: dict[str, Any], projectile: str, target: str, e
         "energy_match": energy_match,
         "hard_incompatible": hard_incompatible,
         "applicability_match": match,
-        "requires_experimental_validation": bool(not hard_incompatible and (not target_match or not energy_match)),
+        "requires_experimental_validation": bool(
+            not hard_incompatible and (not target_match or not energy_match)
+        ),
     }
 
 
-def list_global_omp_candidates(projectile: str, target: str, energy_mev: float, *, limit: int = 40, include_external: bool = True) -> dict[str, Any]:
+def list_global_omp_candidates(
+    projectile: str, target: str, energy_mev: float, *, limit: int = 40, include_external: bool = True
+) -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
     diagnostics: list[str] = []
     try:
-        recommendations = recommend_systematics(projectile, target, energy_mev, limit=max(limit, 20), include_external=include_external)
+        recommendations = recommend_systematics(
+            projectile, target, energy_mev, limit=max(limit, 20), include_external=include_external
+        )
         published = list(recommendations.get("recommended") or [])
         nearby = list(recommendations.get("nearby_references") or [])
         analogues = list(recommendations.get("projectile_analogue_references") or [])
         for item in published + nearby + analogues:
-            analogue = item.get("applicability_match") == "projectile_analogue" or item.get("declared_validation_scope") == "outside_projectile_scope"
-            outside_scope = analogue or item.get("applicability_match") == "nearby_reference" or item.get("declared_validation_scope") == "outside_declared_range"
+            analogue = (
+                item.get("applicability_match") == "projectile_analogue"
+                or item.get("declared_validation_scope") == "outside_projectile_scope"
+            )
+            outside_scope = (
+                analogue
+                or item.get("applicability_match") == "nearby_reference"
+                or item.get("declared_validation_scope") == "outside_declared_range"
+            )
             candidate_prefix = "ripl-analogue" if analogue else "ripl"
             source_projectile = item.get("source_projectile") or item.get("projectile")
-            suffix = (f" · {source_projectile} analogue" if analogue else " · nearby reference" if outside_scope else "")
-            rows.append({
-                "id": f"{candidate_prefix}:{item['library_id']}",
-                "source": "RIPL-4",
-                "name": f"RIPL-4 #{item['library_id']} · {item.get('first_author') or item.get('parameter_author') or 'OMP'}" + suffix,
-                "family": "ripl4_projectile_analogue" if analogue else "ripl4_nearby" if outside_scope else "ripl4",
-                "score": float(item.get("recommendation_score") or 0.0),
-                "reason": item.get("recommendation_reason") or "RIPL-4 applicability match",
-                "reasons": [item.get("recommendation_reason") or "RIPL-4 applicability match"],
-                "adapter_status": item.get("adapter_status"),
-                "energy_range_mev": [item.get("energy_min_mev"), item.get("energy_max_mev")],
-                "mass_range": [item.get("a_min"), item.get("a_max")],
-                "charge_range": [item.get("z_min"), item.get("z_max")],
-                "reference": item.get("reference"),
-                "summary": item.get("summary"),
-                "raw": item,
-                "calculation_kind": item.get("calculation_kind") or ("published_formula_outside_scope" if outside_scope else "published_formula"),
-                # Published nearby/analogue records may participate in the
-                # compare-and-fit workflow.  They are never treated as an
-                # applicability match: the experimental score and validation
-                # must justify their selection.  Only unsupported/external
-                # adapters remain excluded from automatic numerical trials.
-                "automatic_use_disabled": item.get("adapter_status") not in {"native", "adapted"},
-                "requires_experimental_validation": bool(outside_scope),
-                "scope_penalty": 35.0 if analogue else 15.0 if outside_scope else 0.0,
-                "applicability_match": "projectile_analogue" if analogue else "nearby_reference" if outside_scope else "declared_range",
-                "distance": {
-                    "target_z": item.get("target_z_distance"),
-                    "target_a": item.get("target_a_distance"),
-                    "energy_mev": item.get("energy_distance_mev"),
-                } if outside_scope else None,
-                "formula_audit": {
-                    "library_id": item.get("library_id"),
-                    "record_reference": item.get("reference"),
+            suffix = (
+                f" · {source_projectile} analogue"
+                if analogue
+                else " · nearby reference"
+                if outside_scope
+                else ""
+            )
+            rows.append(
+                {
+                    "id": f"{candidate_prefix}:{item['library_id']}",
+                    "source": "RIPL-4",
+                    "name": f"RIPL-4 #{item['library_id']} · {item.get('first_author') or item.get('parameter_author') or 'OMP'}"
+                    + suffix,
+                    "family": "ripl4_projectile_analogue"
+                    if analogue
+                    else "ripl4_nearby"
+                    if outside_scope
+                    else "ripl4",
+                    "score": float(item.get("recommendation_score") or 0.0),
+                    "reason": item.get("recommendation_reason") or "RIPL-4 applicability match",
+                    "reasons": [item.get("recommendation_reason") or "RIPL-4 applicability match"],
                     "adapter_status": item.get("adapter_status"),
-                    "evaluation": (
-                        "RIPL coefficient record evaluated as a projectile analogue and admitted to experiment-validated comparison"
-                        if analogue else
-                        "RIPL coefficient record evaluated outside its declared applicability and admitted to experiment-validated comparison"
-                        if outside_scope else
-                        "RIPL coefficient record evaluated for the requested projectile, target and energy"
-                    ),
-                    "source_projectile": source_projectile,
-                    "requested_projectile": projectile,
-                },
-            })
+                    "energy_range_mev": [item.get("energy_min_mev"), item.get("energy_max_mev")],
+                    "mass_range": [item.get("a_min"), item.get("a_max")],
+                    "charge_range": [item.get("z_min"), item.get("z_max")],
+                    "reference": item.get("reference"),
+                    "summary": item.get("summary"),
+                    "raw": item,
+                    "calculation_kind": item.get("calculation_kind")
+                    or ("published_formula_outside_scope" if outside_scope else "published_formula"),
+                    # Потенциал для соседнего ядра годится как стартовое приближение
+                    "automatic_use_disabled": item.get("adapter_status") not in {"native", "adapted"},
+                    "requires_experimental_validation": bool(outside_scope),
+                    "scope_penalty": 35.0 if analogue else 15.0 if outside_scope else 0.0,
+                    "applicability_match": "projectile_analogue"
+                    if analogue
+                    else "nearby_reference"
+                    if outside_scope
+                    else "declared_range",
+                    "distance": {
+                        "target_z": item.get("target_z_distance"),
+                        "target_a": item.get("target_a_distance"),
+                        "energy_mev": item.get("energy_distance_mev"),
+                    }
+                    if outside_scope
+                    else None,
+                    "formula_audit": {
+                        "library_id": item.get("library_id"),
+                        "record_reference": item.get("reference"),
+                        "adapter_status": item.get("adapter_status"),
+                        "evaluation": (
+                            "RIPL coefficient record evaluated as a projectile analogue and admitted to experiment-validated comparison"
+                            if analogue
+                            else "RIPL coefficient record evaluated outside its declared applicability and admitted to experiment-validated comparison"
+                            if outside_scope
+                            else "RIPL coefficient record evaluated for the requested projectile, target and energy"
+                        ),
+                        "source_projectile": source_projectile,
+                        "requested_projectile": projectile,
+                    },
+                }
+            )
         if not published:
             diagnostics.append("No RIPL-4 record exactly covers the requested projectile, target and energy.")
         if nearby:
-            diagnostics.append(f"Added {len(nearby)} nearest same-projectile RIPL-4 reference record(s) for manual comparison.")
+            diagnostics.append(
+                f"Added {len(nearby)} nearest same-projectile RIPL-4 reference record(s) for manual comparison."
+            )
         if analogues:
-            diagnostics.append(f"Added {len(analogues)} published RIPL-4 projectile-analogue record(s) for manual comparison.")
+            diagnostics.append(
+                f"Added {len(analogues)} published RIPL-4 projectile-analogue record(s) for manual comparison."
+            )
     except Exception as exc:
         diagnostics.append(f"RIPL-4 candidate search failed: {exc}")
     for candidate_id, meta in _BUILTINS.items():
         score, reasons = _builtin_score(meta, projectile, target, energy_mev)
         applicability = _builtin_applicability(meta, projectile, target, energy_mev)
-        rows.append({
-            "id": f"builtin:{candidate_id}",
-            "source": meta.get("source", "NRV built-in"),
-            "name": meta["name"],
-            "family": meta["family"],
-            "score": score,
-            "reason": "; ".join(reasons),
-            "reasons": reasons,
-            "adapter_status": "native",
-            "energy_range_mev": [meta["energy_min_mev"], meta["energy_max_mev"]],
-            "mass_range": [meta["target_a_min"], meta["target_a_max"]],
-            "collision_class_model": bool(meta.get("collision_class_model")) and applicability["projectile_match"],
-            "reference": meta["reference"],
-            "reference_article_id": meta.get("reference_article_id"),
-            "reference_article_url": (f"/api/global-omp/reference-article/{meta['reference_article_id']}" if meta.get("reference_article_id") else None),
-            "calculation_kind": meta.get("calculation_kind", "experimental_formula"),
-            "automatic_use_disabled": bool(meta.get("automatic_use_disabled", meta.get("family") != "legacy_reference")) or applicability["hard_incompatible"],
-            "hard_incompatible": applicability["hard_incompatible"],
-            "projectile_match": applicability["projectile_match"],
-            "target_match": applicability["target_match"],
-            "energy_match": applicability["energy_match"],
-            "applicability_match": applicability["applicability_match"],
-            "requires_experimental_validation": applicability["requires_experimental_validation"],
-            "applicability": applicability,
-        })
+        rows.append(
+            {
+                "id": f"builtin:{candidate_id}",
+                "source": meta.get("source", "NRV built-in"),
+                "name": meta["name"],
+                "family": meta["family"],
+                "score": score,
+                "reason": "; ".join(reasons),
+                "reasons": reasons,
+                "adapter_status": "native",
+                "energy_range_mev": [meta["energy_min_mev"], meta["energy_max_mev"]],
+                "mass_range": [meta["target_a_min"], meta["target_a_max"]],
+                "collision_class_model": bool(meta.get("collision_class_model"))
+                and applicability["projectile_match"],
+                "reference": meta["reference"],
+                "reference_article_id": meta.get("reference_article_id"),
+                "reference_article_url": (
+                    f"/api/global-omp/reference-article/{meta['reference_article_id']}"
+                    if meta.get("reference_article_id")
+                    else None
+                ),
+                "calculation_kind": meta.get("calculation_kind", "experimental_formula"),
+                "automatic_use_disabled": bool(
+                    meta.get("automatic_use_disabled", meta.get("family") != "legacy_reference")
+                )
+                or applicability["hard_incompatible"],
+                "hard_incompatible": applicability["hard_incompatible"],
+                "projectile_match": applicability["projectile_match"],
+                "target_match": applicability["target_match"],
+                "energy_match": applicability["energy_match"],
+                "applicability_match": applicability["applicability_match"],
+                "requires_experimental_validation": applicability["requires_experimental_validation"],
+                "applicability": applicability,
+            }
+        )
     p_nucleus = parse_nucleus(projectile)
     for item in rose_candidates(projectile, target, energy_mev):
-        # The attached Koning–Delaroche proton PDF is bundled and evaluated as
-        # a native built-in.  Keep the ROSE KD adapter for neutrons, but avoid
-        # showing two numerically identical proton entries.
+        # Для протонов формула Koning-Delaroche уже есть в каталоге, иначе она появится в списке дважды
         if p_nucleus and (p_nucleus.z, p_nucleus.a) == (1, 1) and item.get("id") == "rose:rose-kd-global":
             continue
         rows.append(item)
     rows.sort(key=lambda item: float(item.get("score") or -1e9), reverse=True)
     return {
         "query": {"projectile": projectile, "target": target, "energy_mev": energy_mev},
-        "items": [{**row, **_reference_links(row)} for row in rows[:max(1, limit)]],
+        "items": [{**row, **_reference_links(row)} for row in rows[: max(1, limit)]],
         "selection_policy": [
             "exact reaction/energy benchmark",
             "published RIPL-4 applicability and native adapter support",
             "nearest same-projectile RIPL-4 records are compared outside scope and must win by experimental validation",
             "nearest supported-projectile RIPL-4 analogues may be screened and fitted, but retain an explicit scope penalty",
             "published Cook 1982 formulas for exact 6Li/7Li projectiles",
-            "bundled Becchetti–Greenlees, Koning–Delaroche and CH89/Varner nucleon formulas",
+            "bundled Becchetti-Greenlees, Koning-Delaroche and CH89/Varner nucleon formulas",
             "published ROSE KD/WLH formulas for supported neutron/proton systems",
             "regional/global range match",
             "verified legacy reference cases",
@@ -442,6 +494,77 @@ def list_global_omp_candidates(projectile: str, target: str, energy_mev: float, 
         ],
         "diagnostics": diagnostics,
     }
+
+
+def initial_global_omp(projectile: str, target: str, energy_lab: float, source_mode: str) -> dict[str, Any]:
+    """Стартовый потенциал выбирается по области применимости, без сравнения с экспериментом"""
+    from app.services.omp_screening import shortlist
+
+    catalog = list_global_omp_candidates(projectile, target, energy_lab, limit=100, include_external=False)
+    rows = [
+        row
+        for row in catalog["items"]
+        if str(row.get("calculation_kind", "")).startswith("published_formula")
+    ]
+    eligible, _ = shortlist(rows, target, energy_lab, source_mode, limit=len(rows))
+    for row in eligible:
+        if row["screening_level"] != 1:
+            break
+        if row["outside"] or row.get("evaluation_error"):
+            continue
+        try:
+            evaluated = evaluate_global_omp(row["id"], projectile, target, energy_lab, preview_points=0)
+            fields = evaluated["payload"]
+            candidate = OpticalModelInput(
+                projectile=projectile, target=target, energy_mev=energy_lab, **fields
+            )
+            values = candidate.model_dump()
+            for field, fallback in {
+                "imag_r0": "r0",
+                "imag_a": "a",
+                "surface_real_r0": "surface_r0",
+                "surface_real_a": "surface_a",
+                "surface_imag_r0": "surface_r0",
+                "surface_imag_a": "surface_a",
+                "spin_orbit_real_r0": "spin_orbit_r0",
+                "spin_orbit_real_a": "spin_orbit_a",
+            }.items():
+                if values[field] is None:
+                    values[field] = values[fallback]
+            radii = (
+                "r0",
+                "a",
+                "imag_r0",
+                "imag_a",
+                "surface_real_r0",
+                "surface_real_a",
+                "surface_imag_r0",
+                "surface_imag_a",
+                "spin_orbit_real_r0",
+                "spin_orbit_real_a",
+            )
+            if not fields or not all(np.isfinite(values[key]) and values[key] > 0 for key in radii):
+                continue
+            potential = build_potential(candidate, parse_system(projectile, target))
+            if not all(np.isfinite(potential[key]).all() for key in ("central", "spin_orbit")):
+                continue
+            keys = (
+                "real_form",
+                "imaginary_form",
+                "v0",
+                "w0",
+                "surface_v0",
+                "surface_w0",
+                "spin_orbit_v0",
+                "spin_orbit_w0",
+                "projectile_spin",
+            )
+            payload = {key: values[key] for key in (*keys, *radii)}
+            payload["coulomb_r0"] = potential["geometry"]["coulomb_r0"]
+            return {"candidate": {"id": row["id"], "name": row["name"]}, "payload": payload}
+        except (ValueError, RIPL4Error, ArithmeticError):
+            continue
+    return {"candidate": None, "payload": None}
 
 
 _PUBLICATION_URLS = {
@@ -463,12 +586,15 @@ def _reference_links(candidate):
     return {"reference_url": publication, "reference_kind": "publication"} if publication else {}
 
 
-def evaluate_global_omp(candidate_id: str, projectile: str, target: str, energy_mev: float, *,
-                        preview_points: int = 160) -> dict[str, Any]:
+def evaluate_global_omp(
+    candidate_id: str, projectile: str, target: str, energy_mev: float, *, preview_points: int = 160
+) -> dict[str, Any]:
     if candidate_id.startswith("ripl:") or candidate_id.startswith("ripl-analogue:"):
         analogue = candidate_id.startswith("ripl-analogue:")
         library_id = int(candidate_id.split(":", 1)[1])
-        evaluated = RIPL4Library().evaluate(library_id, projectile=projectile, target=target, energy_mev=energy_mev)
+        evaluated = RIPL4Library().evaluate(
+            library_id, projectile=projectile, target=target, energy_mev=energy_mev
+        )
         payload = dict(evaluated.get("payload") or {})
         source = {
             "id": candidate_id,
@@ -492,8 +618,13 @@ def evaluate_global_omp(candidate_id: str, projectile: str, target: str, energy_
         automatic_use_disabled = adapter_status in {"external_solver_only", "unsupported", "registry_only"}
         warnings = list(evaluated.get("warnings") or [])
         if analogue:
-            metadata_projectile = str((evaluated.get("metadata") or {}).get("projectile") or "another projectile")
-            warnings.insert(0, f"Projectile analogue: RIPL record is declared for {metadata_projectile}, not {projectile}; automatic comparison requires experimental validation.")
+            metadata_projectile = str(
+                (evaluated.get("metadata") or {}).get("projectile") or "another projectile"
+            )
+            warnings.insert(
+                0,
+                f"Projectile analogue: RIPL record is declared for {metadata_projectile}, not {projectile}; automatic comparison requires experimental validation.",
+            )
     elif candidate_id.startswith("rose:"):
         calculated = evaluate_rose_candidate(candidate_id, projectile, target, energy_mev)
         payload = dict(calculated.get("payload") or {})
@@ -505,8 +636,12 @@ def evaluate_global_omp(candidate_id: str, projectile: str, target: str, energy_
             "reference": meta.get("reference"),
         }
         formula = calculated.get("formula") or {}
-        calculation_kind = calculated.get("calculation_kind") or meta.get("calculation_kind") or "published_formula_adapted"
-        automatic_use_disabled = bool(calculated.get("automatic_use_disabled", meta.get("automatic_use_disabled", False)))
+        calculation_kind = (
+            calculated.get("calculation_kind") or meta.get("calculation_kind") or "published_formula_adapted"
+        )
+        automatic_use_disabled = bool(
+            calculated.get("automatic_use_disabled", meta.get("automatic_use_disabled", False))
+        )
         warnings = list(calculated.get("warnings") or [])
     elif candidate_id.startswith("builtin:"):
         key = candidate_id.split(":", 1)[1]
@@ -521,7 +656,11 @@ def evaluate_global_omp(candidate_id: str, projectile: str, target: str, energy_
             "name": meta["name"],
             "reference": meta["reference"],
             "reference_article_id": meta.get("reference_article_id"),
-            "reference_article_url": (f"/api/global-omp/reference-article/{meta['reference_article_id']}" if meta.get("reference_article_id") else None),
+            "reference_article_url": (
+                f"/api/global-omp/reference-article/{meta['reference_article_id']}"
+                if meta.get("reference_article_id")
+                else None
+            ),
         }
         formula = calculated.get("formula") or {}
         calculation_kind = meta.get("calculation_kind", "experimental_formula")
@@ -539,9 +678,6 @@ def evaluate_global_omp(candidate_id: str, projectile: str, target: str, energy_
     system = parse_system(projectile, target)
     potential = build_potential(inp, system)
     radius = np.asarray(potential["r"])
-    # The browser shows one real collision-potential curve, matching the
-    # legacy NRV convention. Coulomb is included in V but is not drawn as a
-    # third standalone line.
     preview_rmax = min(float(radius[-1]), max(14.0, float(potential["interaction_radius_fm"]) + 8.0), 20.0)
     available = np.flatnonzero(radius <= preview_rmax)
     if not len(available):
@@ -553,9 +689,7 @@ def evaluate_global_omp(candidate_id: str, projectile: str, target: str, energy_
     surface_imag = np.asarray(potential["surface_imag"])
     preview = {
         "r_fm": radius[indices].round(5).tolist(),
-        # Legacy NRV draws the real collision potential as one V curve.  It
-        # includes the finite-size Coulomb contribution but does not draw a
-        # separate Coulomb line.
+        # Кулоновская часть уже входит в V, второй раз её прибавлять не нужно
         "real_total": np.real(np.asarray(potential["central"]))[indices].round(7).tolist(),
         "nuclear_real_total": (volume_real + surface_real)[indices].round(7).tolist(),
         "imag_total": (volume_imag + surface_imag)[indices].round(7).tolist(),
@@ -573,5 +707,12 @@ def evaluate_global_omp(candidate_id: str, projectile: str, target: str, energy_
         "warnings": warnings,
         "preview": preview,
         "forms": {"real": inp.real_form, "imaginary": inp.imaginary_form},
-        "applicability": next((item for item in list_global_omp_candidates(projectile, target, energy_mev, limit=100)["items"] if item["id"] == candidate_id), None),
+        "applicability": next(
+            (
+                item
+                for item in list_global_omp_candidates(projectile, target, energy_mev, limit=100)["items"]
+                if item["id"] == candidate_id
+            ),
+            None,
+        ),
     }

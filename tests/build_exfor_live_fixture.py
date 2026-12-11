@@ -1,4 +1,5 @@
 """Build a standalone angular calculator. It has no experimental data or network code."""
+
 import json
 import sys
 from pathlib import Path
@@ -16,24 +17,46 @@ with ZipFile("frontend/calculator-profile-template.zip") as template:
     ]
 
 name = "legendre_angular_stress" if stress else "legendre_angular_short" if short else "legendre_angular_demo"
-package.update(executable_id=name, input="input.json", output="output.json",
-               programs={"linux": "bin/angular"})
-inp.update(id=name, label="Angular expansion", tested_version=revision, schema_version="1.1",
-           options={key: {"type": "number", "label": key.capitalize(), "description": key.capitalize(),
-                          "unit": unit, "required": True,
-                          "min": lo, "max": hi}
-                    for key, unit, lo, hi in (("scale", "mb/sr", 1, 2000), ("anisotropy", "1", -2, 4),
-                                              ("limit_factor", "1", 0, 1), ("anisotropy_limit", "1", 0, 100))})
+package.update(
+    executable_id=name, input="input.json", output="output.json", programs={"linux": "bin/angular"}
+)
+inp.update(
+    id=name,
+    label="Angular expansion",
+    tested_version=revision,
+    schema_version="1.1",
+    options={
+        key: {
+            "type": "number",
+            "label": key.capitalize(),
+            "description": key.capitalize(),
+            "unit": unit,
+            "required": True,
+            "min": lo,
+            "max": hi,
+        }
+        for key, unit, lo, hi in (
+            ("scale", "mb/sr", 1, 2000),
+            ("anisotropy", "1", -2, 4),
+            ("limit_factor", "1", 0, 1),
+            ("anisotropy_limit", "1", 0, 100),
+        )
+    },
+)
 inp["options"]["anisotropy_limit"]["precision"] = 5
 inp["launch"]["executable_id"] = name
-inp["launch"].update(delivery="file", filename="native-input.json",
-                     argv=[{"ref": "input_path"}, {"field": "energy"}])
+inp["launch"].update(
+    delivery="file", filename="native-input.json", argv=[{"ref": "input_path"}, {"field": "energy"}]
+)
 inp["capabilities"]["projectiles"] = ["n"]
 inp["input"] = {
-    "format": "json", "bindings": {key: {"source": "options." + key} for key in inp["options"]} |
-        {"energy": {"source": "energy_lab_mev"}, "target_a": {"source": "target.a"}},
-    "body": {"reaction": [{"$field": "target_a"}, {"$field": "energy"}],
-             "model": {key: {"$field": key} for key in inp["options"]}},
+    "format": "json",
+    "bindings": {key: {"source": "options." + key} for key in inp["options"]}
+    | {"energy": {"source": "energy_lab_mev"}, "target_a": {"source": "target.a"}},
+    "body": {
+        "reaction": [{"$field": "target_a"}, {"$field": "energy"}],
+        "model": {key: {"$field": key} for key in inp["options"]},
+    },
 }
 inp["agent"] = {
     "mode": "parameters",
@@ -42,25 +65,51 @@ inp["agent"] = {
     "derived": {"anisotropy_limit": {"op": "product", "operands": ["scale", "limit_factor"]}},
     "constraints": [{"left": "anisotropy", "op": "le", "right": "anisotropy_limit"}],
     "vary": {"scale": {"min": 1, "max": 2000, "step": 1}, "anisotropy": {"min": -2, "max": 4, "step": 0.02}},
-    "starts": [{"id": "isotropic", "label": "Isotropic start", "options": {"scale": 35, "anisotropy": 0.0}},
-               {"id": "forward", "label": "Forward start", "options": {"scale": 90, "anisotropy": 0.4}}],
+    "starts": [
+        {"id": "isotropic", "label": "Isotropic start", "options": {"scale": 35, "anisotropy": 0.0}},
+        {"id": "forward", "label": "Forward start", "options": {"scale": 90, "anisotropy": 0.4}},
+    ],
 }
 out.update(calculator_id=name, tested_version=revision, schema_version="1.2")
 out["checks"] = {"min_rows": 181, "strictly_increasing_angles": True}
 if short:
     out["checks"]["min_rows"] = 10
-out["table"] = {"format": "json", "header": False, "path": "/curves", "match": {
-    "energy": {"request": "energy_lab_mev"}, "mass": {"request": "target.a"},
-    "kind": {"value": "elastic"},
-}, "rows_path": "/points"}
+out["table"] = {
+    "format": "json",
+    "header": False,
+    "path": "/curves",
+    "match": {
+        "energy": {"request": "energy_lab_mev"},
+        "mass": {"request": "target.a"},
+        "kind": {"value": "elastic"},
+    },
+    "rows_path": "/points",
+}
 out["angle"]["column"], out["value"]["column"] = {"name": "angle"}, {"name": "value"}
-out["additional_tables"] = [{"id": "radial", "label": "Rebuilt radial table", "path": "/radial", "columns": [
-    {"field": "radius", "label": "Radius", "unit": "fm"}, {"field": "coefficient", "label": "Coefficient", "unit": "mb/sr"}
-]}]
+out["additional_tables"] = [
+    {
+        "id": "radial",
+        "label": "Rebuilt radial table",
+        "path": "/radial",
+        "columns": [
+            {"field": "radius", "label": "Radius", "unit": "fm"},
+            {"field": "coefficient", "label": "Coefficient", "unit": "mb/sr"},
+        ],
+    }
+]
 package["required_paths"] = ["resources/radial.tsv", "resources/weights.tsv"]
 if stress:
-    inp["options"]["dormant"] = {"type": "number", "unit": "1", "label": "Dormant", "description": "Sensitivity control",
-                                 "required": True, "min": -1, "max": 1, "default": 0, "precision": 1}
+    inp["options"]["dormant"] = {
+        "type": "number",
+        "unit": "1",
+        "label": "Dormant",
+        "description": "Sensitivity control",
+        "required": True,
+        "min": -1,
+        "max": 1,
+        "default": 0,
+        "precision": 1,
+    }
     inp["input"]["bindings"]["dormant"] = {"source": "options.dormant"}
     inp["input"]["body"]["model"]["dormant"] = {"$field": "dormant"}
     inp["agent"]["vary"]["dormant"] = {"min": -1, "max": 1, "step": 0.001}
@@ -73,8 +122,16 @@ if stress:
     out["checks"]["min_rows"] = 40
 else:
     key = "degenerate_offset"
-    inp["options"][key] = {"type": "number", "unit": "mb/sr", "label": "Offset", "description": "Identifiability control",
-                           "required": True, "min": -5, "max": 5, "default": 0}
+    inp["options"][key] = {
+        "type": "number",
+        "unit": "mb/sr",
+        "label": "Offset",
+        "description": "Identifiability control",
+        "required": True,
+        "min": -5,
+        "max": 5,
+        "default": 0,
+    }
     inp["input"]["bindings"][key] = {"source": "options." + key}
     inp["input"]["body"]["model"][key] = {"$field": key}
     inp["agent"]["vary"][key] = {"min": -5, "max": 5, "step": 0.03}

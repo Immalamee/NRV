@@ -24,39 +24,149 @@ from app.services.nuclear_utils import parse_nucleus
 
 _KD = {
     "hartree_fock": {
-        "V1_0": 59.30, "V1_asymm": 21.0, "V1_A": 0.024,
-        "V2_0_n": 0.007228, "V2_A_n": 1.48e-6,
-        "V3_0_n": 1.994e-5, "V3_A_n": 2.0e-8,
-        "V2_0_p": 0.007067, "V2_A_p": 4.23e-6,
-        "V3_0_p": 1.729e-5, "V3_A_p": 1.136e-8,
-        "V4_0": 7.0e-9, "r_0": 1.3039, "r_A": 0.4054,
-        "a_0": 0.6778, "a_A": 1.487e-4,
+        "V1_0": 59.30,
+        "V1_asymm": 21.0,
+        "V1_A": 0.024,
+        "V2_0_n": 0.007228,
+        "V2_A_n": 1.48e-6,
+        "V3_0_n": 1.994e-5,
+        "V3_A_n": 2.0e-8,
+        "V2_0_p": 0.007067,
+        "V2_A_p": 4.23e-6,
+        "V3_0_p": 1.729e-5,
+        "V3_A_p": 1.136e-8,
+        "V4_0": 7.0e-9,
+        "r_0": 1.3039,
+        "r_A": 0.4054,
+        "a_0": 0.6778,
+        "a_A": 1.487e-4,
     },
     "coulomb": {"r_C_0": 1.198, "r_C_A": 0.697, "r_C_A2": 12.994},
     "real_so": {"V1_0": 5.922, "V1_A": 0.0030, "V2_0": 0.0040, "r_0": 1.1854, "r_A": 0.647, "a_0": 0.59},
     "imag_so": {"W1_0": -3.1, "W2_0": 160.0},
-    "imag_volume": {"W1_0_n": 12.195, "W1_A_n": 0.0167, "W1_0_p": 14.667, "W1_A_p": 0.009629, "W2_0": 73.55, "W2_A": 0.0795},
+    "imag_volume": {
+        "W1_0_n": 12.195,
+        "W1_A_n": 0.0167,
+        "W1_0_p": 14.667,
+        "W1_A_p": 0.009629,
+        "W2_0": 73.55,
+        "W2_A": 0.0795,
+    },
     "imag_surface": {
-        "D1_0": 16.0, "D1_asymm": 16.0, "D2_0": 0.0180, "D2_A": 0.003802,
-        "D2_A2": 8.0, "D2_A3": 156.0, "D3_0": 11.5,
-        "r_0": 1.3424, "r_A": 0.01585,
-        "a_0_n": 0.5446, "a_A_n": 1.656e-4,
-        "a_0_p": 0.5187, "a_A_p": 5.205e-4,
+        "D1_0": 16.0,
+        "D1_asymm": 16.0,
+        "D2_0": 0.0180,
+        "D2_A": 0.003802,
+        "D2_A2": 8.0,
+        "D2_A3": 156.0,
+        "D3_0": 11.5,
+        "r_0": 1.3424,
+        "r_A": 0.01585,
+        "a_0_n": 0.5446,
+        "a_A_n": 1.656e-4,
+        "a_0_p": 0.5187,
+        "a_A_p": 5.205e-4,
     },
 }
 
 _WLH = {
     "real": {
-        "p": [53.6540319643, 0.300042293, -0.0001192337, 2.1471e-06, 12.918410608, 0.1330858829, 0.0003328253, 1.3041479419, 0.2938537968, 0.0008039876, 6.8659e-06, 0.779602661, 0.0001182833, 5.4588e-06, 0.0445486378, 0.5571679352],
-        "n": [52.6912521913, 0.2849592984, -0.0002654968, 2.6234e-06, 21.0895801061, 0.2847889774, 0.0010745253, 1.2978610209, 0.312492324, 0.0008999731, 8.6727e-06, 0.741279032, 0.0008329878, 1.02475e-05, 0.2792868326, 0.8764603676],
+        "p": [
+            53.6540319643,
+            0.300042293,
+            -0.0001192337,
+            2.1471e-06,
+            12.918410608,
+            0.1330858829,
+            0.0003328253,
+            1.3041479419,
+            0.2938537968,
+            0.0008039876,
+            6.8659e-06,
+            0.779602661,
+            0.0001182833,
+            5.4588e-06,
+            0.0445486378,
+            0.5571679352,
+        ],
+        "n": [
+            52.6912521913,
+            0.2849592984,
+            -0.0002654968,
+            2.6234e-06,
+            21.0895801061,
+            0.2847889774,
+            0.0010745253,
+            1.2978610209,
+            0.312492324,
+            0.0008999731,
+            8.6727e-06,
+            0.741279032,
+            0.0008329878,
+            1.02475e-05,
+            0.2792868326,
+            0.8764603676,
+        ],
     },
     "imag_volume": {
-        "p": [4.3701953072, 0.2267714208, 0.000338132, 11.4340928806, 0.077068475, 0.6541271675, 46.0846969827, 0.6099691135, 58.2530624354, 0.6418349689, 1.5491e-06, 0.5616542778, 0.2708915659, 14.3691362537, 0.4184493049, 0.0024314838],
-        "n": [2.8722965665, 0.2480075276, 0.0004858014, 8.7072302176, 0.0246183387, 0.5629863841, 79.8221560535, 0.7264601343, 86.5142396423, 0.9175065953, 3.6419e-06, 0.2391198977, 0.5849807386, 6.7877182692, 0.0529392097, 0.0005803378],
+        "p": [
+            4.3701953072,
+            0.2267714208,
+            0.000338132,
+            11.4340928806,
+            0.077068475,
+            0.6541271675,
+            46.0846969827,
+            0.6099691135,
+            58.2530624354,
+            0.6418349689,
+            1.5491e-06,
+            0.5616542778,
+            0.2708915659,
+            14.3691362537,
+            0.4184493049,
+            0.0024314838,
+        ],
+        "n": [
+            2.8722965665,
+            0.2480075276,
+            0.0004858014,
+            8.7072302176,
+            0.0246183387,
+            0.5629863841,
+            79.8221560535,
+            0.7264601343,
+            86.5142396423,
+            0.9175065953,
+            3.6419e-06,
+            0.2391198977,
+            0.5849807386,
+            6.7877182692,
+            0.0529392097,
+            0.0005803378,
+        ],
     },
     "imag_surface": {
-        "p": [0.8982409214, 0.0351390393, 0.8135662888, 0.1214099645, 0.9505407272, 0.4391797103, 0.003947669, 0.7649106373],
-        "n": [1.6408748071, 0.0395001751, 2.355450576, 0.1418364594, 1.2882811754, 1.4774733457, 0.0030997663, 0.8506076645],
+        "p": [
+            0.8982409214,
+            0.0351390393,
+            0.8135662888,
+            0.1214099645,
+            0.9505407272,
+            0.4391797103,
+            0.003947669,
+            0.7649106373,
+        ],
+        "n": [
+            1.6408748071,
+            0.0395001751,
+            2.355450576,
+            0.1418364594,
+            1.2882811754,
+            1.4774733457,
+            0.0030997663,
+            0.8506076645,
+        ],
     },
     "real_so": {
         "p": [9.6195980947, 0.0085112416, 1.276250854, 0.8685769478, 0.8032951951, 0.0003508356],
@@ -77,16 +187,13 @@ def _projectile_tag(projectile: str) -> str | None:
 
 
 def _converted_r0(radius_coefficient: float, projectile_a: int, target_a: int) -> float:
-    """Convert R=r*A_t^(1/3) to NRV R=r_nrv*(A_p^(1/3)+A_t^(1/3))."""
+    """В исходной формуле R = r₀ Aₜ^(1/3), в NRV коэффициент относится к сумме радиусов"""
     target_scale = target_a ** (1.0 / 3.0)
     collision_scale = projectile_a ** (1.0 / 3.0) + target_scale
     return radius_coefficient * target_scale / max(collision_scale, 1e-12)
 
 
-
-
 def _geometry_diagnostics(payload: dict[str, Any]) -> dict[str, Any]:
-    """Return an auditable geometry check without silently repairing formulas."""
     active = {
         "r0": payload.get("r0"),
         "a": payload.get("a"),
@@ -114,6 +221,7 @@ def _geometry_diagnostics(payload: dict[str, Any]) -> dict[str, Any]:
         "policy": "reject_nonphysical_geometry_without_clamping",
     }
 
+
 def _system(projectile: str, target: str) -> tuple[str, Any, Any]:
     tag = _projectile_tag(projectile)
     p, t = parse_nucleus(projectile), parse_nucleus(target)
@@ -131,7 +239,14 @@ def evaluate_kd(projectile: str, target: str, energy_mev: float) -> dict[str, An
         delta *= -1.0
         factor = -1.0
 
-    hf, iv, surf, rso, iso, coul = (_KD["hartree_fock"], _KD["imag_volume"], _KD["imag_surface"], _KD["real_so"], _KD["imag_so"], _KD["coulomb"])
+    hf, iv, surf, rso, iso, coul = (
+        _KD["hartree_fock"],
+        _KD["imag_volume"],
+        _KD["imag_surface"],
+        _KD["real_so"],
+        _KD["imag_so"],
+        _KD["coulomb"],
+    )
     ef = (-11.2814 + 0.02646 * a_number) if tag == "n" else (-8.4075 + 0.01378 * a_number)
     de = float(energy_mev) - ef
     v1 = hf["V1_0"] - hf["V1_asymm"] * delta - hf["V1_A"] * a_number
@@ -191,7 +306,13 @@ def evaluate_kd(projectile: str, target: str, energy_mev: float) -> dict[str, An
             "family": "Koning-Delaroche 2003",
             "source_adapter": "ROSE KDGlobal",
             "source_coefficients": "ROSE KD_default.json",
-            "variables": {"A": t.a, "Z": t.z, "delta": delta, "fermi_energy_mev": ef, "energy_lab_mev": energy_mev},
+            "variables": {
+                "A": t.a,
+                "Z": t.z,
+                "delta": delta,
+                "fermi_energy_mev": ef,
+                "energy_lab_mev": energy_mev,
+            },
             "evaluated": {"Vv": vv, "Wv": wv, "Wd": wd, "Vso": vso, "Wso": wso},
         },
         "warnings": [
@@ -209,7 +330,13 @@ def evaluate_wlh(projectile: str, target: str, energy_mev: float) -> dict[str, A
 
     real = _WLH["real"][tag]
     uv0, uv1, uv2, uv3, uv4, uv5, uv6, rv0, rv1, rv2, rv3, av0, av1, av2, av3, av4 = real
-    uv = uv0 - uv1 * energy + uv2 * energy**2 + uv3 * energy**3 + factor * (uv4 - uv5 * energy + uv6 * energy**2) * delta
+    uv = (
+        uv0
+        - uv1 * energy
+        + uv2 * energy**2
+        + uv3 * energy**3
+        + factor * (uv4 - uv5 * energy + uv6 * energy**2) * delta
+    )
     rv = rv0 - rv1 * energy + rv2 * energy**2 - rv3 * a_number ** (-1.0 / 3.0)
     av = av0 - factor * av1 * energy - av2 * energy**2 - (av3 - av4 * delta) * delta
 
@@ -264,7 +391,10 @@ def evaluate_wlh(projectile: str, target: str, energy_mev: float) -> dict[str, A
         },
         "warnings": [
             "WLH is a microscopic global nucleon potential; the ROSE mean coefficients are represented in NRV Woods-Saxon component form.",
-            "ROSE notes that its energized WLH emulator does not support Coulomb; NRV uses the evaluated real radius for the finite-size proton Coulomb radius.",
+            (
+                "ROSE notes that its energized WLH emulator does not support Coulomb; NRV uses "
+                "the evaluated real radius for the finite-size proton Coulomb radius."
+            ),
             "Validate the adapted result against experiment before selection.",
         ],
     }
@@ -272,7 +402,7 @@ def evaluate_wlh(projectile: str, target: str, energy_mev: float) -> dict[str, A
 
 ROSE_SYSTEMATICS: dict[str, dict[str, Any]] = {
     "rose-kd-global": {
-        "name": "ROSE / Koning–Delaroche global n,p OMP",
+        "name": "ROSE / Koning-Delaroche global n,p OMP",
         "family": "rose_koning_delaroche",
         "evaluator": evaluate_kd,
         "projectile_tags": {"n", "p"},
@@ -284,7 +414,7 @@ ROSE_SYSTEMATICS: dict[str, dict[str, Any]] = {
         "calculation_kind": "published_formula",
     },
     "rose-wlh-global": {
-        "name": "ROSE / Whitehead–Lim–Holt mean n,p OMP",
+        "name": "ROSE / Whitehead-Lim-Holt mean n,p OMP",
         "family": "rose_whitehead_lim_holt",
         "evaluator": evaluate_wlh,
         "projectile_tags": {"n", "p"},
@@ -311,8 +441,16 @@ def rose_candidates(projectile: str, target: str, energy_mev: float) -> list[dic
         in_energy = meta["energy_min_mev"] <= energy_mev <= meta["energy_max_mev"]
         score = 54.0 + (18.0 if in_mass else -25.0) + (18.0 if in_energy else -25.0)
         reasons = ["neutron/proton projectile supported by the ROSE global formula"]
-        reasons.append("target mass is inside the declared range" if in_mass else "target mass is outside the conservative declared range")
-        reasons.append("energy is inside the declared range" if in_energy else "energy is outside the conservative declared range")
+        reasons.append(
+            "target mass is inside the declared range"
+            if in_mass
+            else "target mass is outside the conservative declared range"
+        )
+        reasons.append(
+            "energy is inside the declared range"
+            if in_energy
+            else "energy is outside the conservative declared range"
+        )
 
         geometry: dict[str, Any] = {"ok": False, "invalid_fields": {}, "policy": "not_evaluated"}
         evaluation_error: str | None = None
@@ -334,29 +472,35 @@ def rose_candidates(projectile: str, target: str, energy_mev: float) -> list[dic
         if review_only:
             reasons.append(str(meta.get("review_note") or "research review is required before calculation"))
         automatic_use_disabled = review_only or not in_mass or not in_energy or not geometry.get("ok", False)
-        rows.append({
-            "id": f"rose:{key}",
-            "source": "ROSE formula adapter",
-            "name": meta["name"],
-            "family": meta["family"],
-            "score": score,
-            "reason": "; ".join(reasons),
-            "reasons": reasons,
-            "adapter_status": "native" if key == "rose-kd-global" else "review_required",
-            "energy_range_mev": [meta["energy_min_mev"], meta["energy_max_mev"]],
-            "mass_range": [meta["target_a_min"], meta["target_a_max"]],
-            "reference": meta["reference"],
-            "calculation_kind": meta["calculation_kind"],
-            "automatic_use_disabled": automatic_use_disabled,
-            "requires_experimental_validation": True,
-            "applicability_match": "declared_range" if in_mass and in_energy else "outside_declared_range",
-            "geometry_diagnostics": geometry,
-            "evaluation_error": evaluation_error,
-        })
+        rows.append(
+            {
+                "id": f"rose:{key}",
+                "source": "ROSE formula adapter",
+                "name": meta["name"],
+                "family": meta["family"],
+                "score": score,
+                "reason": "; ".join(reasons),
+                "reasons": reasons,
+                "adapter_status": "native" if key == "rose-kd-global" else "review_required",
+                "energy_range_mev": [meta["energy_min_mev"], meta["energy_max_mev"]],
+                "mass_range": [meta["target_a_min"], meta["target_a_max"]],
+                "reference": meta["reference"],
+                "calculation_kind": meta["calculation_kind"],
+                "automatic_use_disabled": automatic_use_disabled,
+                "requires_experimental_validation": True,
+                "applicability_match": "declared_range"
+                if in_mass and in_energy
+                else "outside_declared_range",
+                "geometry_diagnostics": geometry,
+                "evaluation_error": evaluation_error,
+            }
+        )
     return rows
 
 
-def evaluate_rose_candidate(candidate_id: str, projectile: str, target: str, energy_mev: float) -> dict[str, Any]:
+def evaluate_rose_candidate(
+    candidate_id: str, projectile: str, target: str, energy_mev: float
+) -> dict[str, Any]:
     key = candidate_id.split(":", 1)[1] if candidate_id.startswith("rose:") else candidate_id
     meta = ROSE_SYSTEMATICS.get(key)
     if not meta:
