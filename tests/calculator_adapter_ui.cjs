@@ -16,6 +16,8 @@ async function main() {
       document.querySelector('#solverMode option[value="external:coh3_neutron"]'),
     );
     await page.evaluate(() => showPage("optical"));
+    await page.click('[data-es-mode="professional"]');
+    await page.click(".es-extras > summary");
     const solver = page.locator("#solverMode");
     const chart = page.locator("#opticalCrossChart");
     const calculate = page.locator(".elastic-calculate");
@@ -23,7 +25,7 @@ async function main() {
       page.evaluate(() => {
         const box = (selector) => {
           const { x, y, width, height } = document.querySelector(selector).getBoundingClientRect();
-          return { x, y, width, height };
+          return { x, y: y + scrollY, width, height };
         };
         return {
           buttons: [
@@ -65,11 +67,17 @@ async function main() {
 
     await solver.selectOption("external:demo_json_csv");
     const options = { radius_volume: "1.2", absorption_volume: "8", diffuseness_volume: "0.55" };
+    await page.click(".es-extras > summary");
+    await page.click('[data-es-mode="advanced"]');
+    const invalid = page.locator("#calculatorFields :is(input, select):invalid").first();
     await calculate.click();
-    await page
-      .locator("#opticalSummary")
-      .getByText(/Missing required option/)
-      .waitFor();
+    await invalid.waitFor();
+    assert.equal(await page.locator('[data-es-mode="professional"]').getAttribute("aria-pressed"), "true");
+    assert.ok(await invalid.evaluate((el) => document.activeElement === el));
+    assert.equal(
+      await page.locator("#opticalSummary").innerText(),
+      await invalid.evaluate((el) => el.validationMessage),
+    );
     assert.equal(await chart.locator("polyline").count(), 0);
     assert.equal(await page.locator("#calculatorFields details").count(), 0);
     for (const [name, value] of Object.entries(options)) {

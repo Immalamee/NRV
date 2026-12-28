@@ -10,7 +10,9 @@ import {
   setCurrentDatasetLocal,
 } from "../experiments/workspace.js";
 import { datasetSourceUrl } from "../experiments/search.js";
-import { selectedCalculator } from "./calculators.js";
+import { datasetById } from "../experiments/datasets.js";
+import { additionalSeriesIds, renderSeriesPicker } from "../experiments/series.js";
+import { renderCalculatorFields, selectedCalculator } from "./calculators.js";
 import { opticalSeriesForDisplay } from "./request.js";
 import { renderExternalTrials, renderOpticalResult } from "./results.js";
 import { summaryTableHtml } from "./summary.js";
@@ -114,6 +116,8 @@ function workflowCalc(workflow) {
 
 function consumeWorkflow(workflow) {
   if (!workflow) return;
+  const journal = $("opticalSummary")?.querySelector(".es-result-diagnostics");
+  if (journal && state.workflowId !== workflow.workflow_id && !state.activeOpticalJob) journal.open = false;
   updateWorkflowStatus(workflow);
   state.trace = workflow.execution_trace || [];
   state.selectedTrace = null;
@@ -133,7 +137,19 @@ function consumeWorkflow(workflow) {
     $("wsTarget").value = input.target;
     setOpticalField("wsEnergy", input.energy_mev);
     $("wsEnergyFrame").value = input.energy_frame;
-    if (
+    if (calc.smart_fit) {
+      $("solverMode").value = input.solver_mode;
+      renderCalculatorFields();
+      const ids = input.dataset_series_ids || [];
+      additionalSeriesIds.clear();
+      for (const id of ids.slice(1)) additionalSeriesIds.add(id);
+      state.stitchSeries = Boolean(input.stitch_series);
+      setCurrentDatasetLocal(datasetById(ids[0] || input.dataset_frame_id) || dataset, {
+        renderCharts: false,
+        preview: false,
+      });
+      renderSeriesPicker();
+    } else if (
       !val("wsDataset") &&
       dataset &&
       dataset.source !== "working_series" &&
@@ -142,7 +158,10 @@ function consumeWorkflow(workflow) {
       setCurrentDatasetLocal(dataset, { renderCharts: false, preview: false });
     } else renderCurrentDatasetState();
     if (!calc.external_result || selectedCalculator()?.id !== input.external_calculator?.calculator_id) {
-      applyOpticalPayloadToCalculator({ ...input, ...workflow.final_parameters }, { preview: false });
+      applyOpticalPayloadToCalculator(
+        { ...input, ...workflow.final_parameters },
+        { preview: false, exact: Boolean(calc.smart_fit) },
+      );
     }
     updateElasticContext();
   } else if (dataset && !workflow.artifacts?.experiment?.exfor)
@@ -173,7 +192,9 @@ function consumeWorkflow(workflow) {
       calc.fit_usage = workflow.fit_usage;
       calc.fit_accepted = Boolean(workflow.accepted_fit);
     }
-    fitModes.restore(workflow.inputs);
+    if (calc.smart_fit) fitModes.restoreProfile(calc.input);
+    else if (workflow.inputs?.auto_fit !== false || workflow.inputs?.solver_mode !== "nrv_original")
+      fitModes.restore(workflow.inputs);
     state.opticalResult = calc;
     renderOpticalResult(calc);
   } else state.autofitTrials = trials;

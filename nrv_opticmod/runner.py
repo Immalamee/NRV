@@ -225,7 +225,10 @@ def stop_process(process):
 
 @contextlib.contextmanager
 def _slot(limit, timeout):
-    lockdir = work_root() / "locks"
+    # All server workers share the solver limit, only the call directories are private.
+    lockdir = (
+        STORAGE_ROOT / "original_nrv" if os.getenv("NRV_PROFILE") == "server" else work_root()
+    ) / "locks"
     lockdir.mkdir(parents=True, exist_ok=True)
     deadline = time.monotonic() + timeout
     held = None

@@ -1,0 +1,66 @@
+pytest
+362 passed, 1 warning, 3 subtests passed in 46.12s
+
+pnpm test:ui
+Hub layout, localization and context reset passed.
+Hub chat passed: render, pending, timing, errors, history, datasets, upload, background job and narrow layout.
+compact UI checks passed
+Nuclide card passed browser, race, pagination, visual and latency checks.
+Native partial waves, polarization before/after, all four export formats, mobile layout and stale result checks passed.
+
+nrv1_ui
+{"job":"JOB-1798189093-a89a1f27","fitJob":"JOB-1798189096-0c48ae2a","adaptiveJob":"JOB-1798189101-127ec335","aiAdaptiveJob":"JOB-1798189109-b62d1945","numerovJob":"JOB-1798189119-943cdabc","postArchiveJob":"JOB-1798189125-a76942ee","archive":"WF-1798189123-97735dcd","solves":190,"points":179,"pageErrors":[]}
+
+hub_plans_ui
+Dataset opened in 65 ms
+EXFOR/calculator: T0101-002-0 OMP trials: 8 Adaptive fit attempts: 2 Fit accepted: true
+Real confirmed NRV1 run: JOB-HUB-d35f61a2d450f5b2c49c7fe5 and fit: JOB-HUB-068c74af1bd56631ee32198c
+
+universal_solver_ui
+T03 {"shape_factor":1.75,"samples":39,"fit":0}
+T04 {"named":"normal","fixed":1}
+T05 {"A":{"shape_factor":0.5,"depth":43,"portable":7,"scoped":9,"neutrons":28,"energy":7.25,"cm":7.110576923076923,"projectile_a":1,"target_a":51,"target_z":23,"target_n":28},"B":{"shape_factor":0.5,"depth":52.483738788729404,"portable":7,"scoped":3,"neutrons":64,"energy":27.9,"cm":27.653097345132743,"projectile_a":1,"target_a":112,"target_z":48,"target_n":64},"catalog":"catalog:builtin:becchetti-greenlees-1969-p/v0","fallback":42}
+T06 {"baseline":"offset","final":"normal","value":1.75,"hard":2,"trials":2}
+T07 {"dataset":"DS-5a0dba5521b211","points":5,"binding":{"id":"DS-5a0dba5521b211","revision":"daeb747b4690a6b4c863e1243b4ed45df01ca2ea4cbcbff06fc0a6523e5138f2","points":5,"requested_id":"DS-5a0dba5521b211"},"incompatible":"DS-e44f09926c48a7"}
+T08 {"rejections":["missing_source.zip: agent.starts.default: missing required options constant_gain. Declare options.<name>.default, agent.sources, agent.fixed or agent.starts.","missing_file.zip: Missing or invalid example for constant_gain: missing.json","bad_bounds.zip: agent.vary.shape_factor: invalid bounds or probe step"],"mismatch":"Different LAB energies: 27.9 and 26 MeV","none":"EXFOR returned no usable published series (partial response)"}
+
+OpticMod
+DS-6112f22fb16888 nrv_original nrv_legacy
+DS-1cd3eeb9089d72 Ni-58 smart 52.407 20.109 0
+smart66 JOB-1798189118-779b35b9 completed null 2020
+42d96e31be1744ba8e58fc1d9aca0294 standard 223.08055144611566 502 standard χ²/N 223,08
+DS-fd37521c55c73c Ni-60 smart 51.194 16.767 0
+smart60 JOB-1798189123-0861ecdb completed null 2217
+248d9821bde54b179340899b0d811f38 auto 4.703553730239837 326 recovered_numerical χ²/N 4,7
+reopen smart χ²/N 223,08
+DS-1cd3eeb9089d72 Ni-58 smart 52.407 20.109 0
+std66 JOB-1798189130-6cd331e9 completed null 1186
+f1bfb21907af4b558791997469a979b7 standard 223.08055144611566 41 standard χ²/N 223,08
+DS-1cd3eeb9089d72 nrv_original nrv_legacy
+Ca-40 30.3 56 46.431
+compareSmart JOB-1798189138-83e132ce completed null 3304
+debff56249614c6ab406ac56e2feeb69 auto 9.474519545668034 472 budget χ²/N 9,47
+compareStandard JOB-1798189142-44b951eb completed null 2644
+a3344adc6eec4cf6bbd6585cb450e63b standard 8.905692645131953 15 standard χ²/N 8,91
+DS-6112f22fb16888 nrv_original nrv_legacy
+Ca-40 30.3 56 46.431
+cancel true 1
+completed true 9.474519545668034 χ²/N 9,47
+auto JOB-1798189153-02748b43 45.948
+life passed
+group JOB-1798189030-206527ef completed null 1789
+f696e4c478f344fe975e2d2a839c4dca standard 223.05335605775758 502 standard χ²/N 223,05
+DS-fd37521c55c73c Ni-60 smart 51.194 16.767 0
+group Ni-58 (2) χ²/N 223,05 1
+
+START_NRV.bat
+"22","","","",
+history 0 DS-6112f22fb16888 smart χ²/N 9,47
+DS-1cd3eeb9089d72 Ni-58 smart 52.407 20.109 0
+bootSmart JOB-1798189213-bd6adcfa completed null 1541
+57fea70b46114b908184379b85463478 standard 223.08055144611566 502 standard χ²/N 223,08
+DS-fd37521c55c73c Ni-60 smart 51.194 16.767 0
+automatic startup OK
+
+[NRV] Launcher finished with error code -1.
+[NRV] See the newest file in app\storage\logs\launcher_*.log

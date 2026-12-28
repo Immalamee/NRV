@@ -1,0 +1,379 @@
+{
+  "manual": {
+    "kind": "optical_calculation",
+    "payload": {
+      "projectile": "H-1",
+      "target": "Ca-40",
+      "energy_mev": 30,
+      "energy_frame": "lab",
+      "potential_mode": "woods_saxon",
+      "real_form": "volume",
+      "imaginary_form": "superposition",
+      "v0": 46.54,
+      "r0": 0.917,
+      "a": 0.672,
+      "surface_v0": 0,
+      "surface_real_r0": 1.28,
+      "surface_real_a": 0.55,
+      "w0": 2.947,
+      "imag_r0": 0.917,
+      "imag_a": 0.672,
+      "surface_w0": 6.417,
+      "surface_imag_r0": 0.997,
+      "surface_imag_a": 0.54,
+      "projectile_radius_r0": 1.2,
+      "target_radius_r0": 1.2,
+      "coulomb_r0": 0.995,
+      "projectile_spin": 0.5,
+      "spin_orbit_v0": 5.193,
+      "spin_orbit_w0": -0.164,
+      "spin_orbit_real_r0": 0.771,
+      "spin_orbit_real_a": 0.59,
+      "spin_orbit_mode": "j_split",
+      "solver_mode": "nrv_original",
+      "lcut": 0,
+      "lmax": 56,
+      "rmax": 20,
+      "radial_step": 0.11,
+      "auto_integration_grid": true,
+      "auto_angle_padding_deg": 7.5,
+      "output_angle_min_deg": 1,
+      "output_angle_max_deg": 179,
+      "output_angle_step_deg": 1,
+      "fit_angle_min_deg": 1,
+      "fit_angle_max_deg": 179,
+      "experimental_points": null,
+      "experimental_angle_frame": "cm",
+      "experimental_value_frame": null,
+      "dataset_frame_id": null,
+      "experimental_observable": null,
+      "fit": false,
+      "fit_engine": "nrv_legacy",
+      "legacy_fit_steps": 50,
+      "legacy_fit_accuracy": 0.001,
+      "experimental_energy_mev": null,
+      "experimental_energy_frame": null,
+      "fit_parameters": [
+        "v0",
+        "r0"
+      ],
+      "fit_max_nfev": 50,
+      "fit_relative_tolerance": 0.001,
+      "fit_max_relative_change": 1,
+      "fit_parameter_limit": 5,
+      "fit_limit_parameter_drift": false,
+      "fit_enforce_physical_bounds": true,
+      "fit_protocol": "auto"
+    }
+  },
+  "standard": {
+    "kind": "optical_calculation",
+    "payload": {
+      "projectile": "H-1",
+      "target": "Ca-40",
+      "energy_mev": 30,
+      "energy_frame": "lab",
+      "potential_mode": "woods_saxon",
+      "real_form": "volume",
+      "imaginary_form": "superposition",
+      "v0": 46.54,
+      "r0": 0.917,
+      "a": 0.672,
+      "surface_v0": 0,
+      "surface_real_r0": 1.28,
+      "surface_real_a": 0.55,
+      "w0": 2.947,
+      "imag_r0": 0.917,
+      "imag_a": 0.672,
+      "surface_w0": 6.417,
+      "surface_imag_r0": 0.997,
+      "surface_imag_a": 0.54,
+      "projectile_radius_r0": 1.2,
+      "target_radius_r0": 1.2,
+      "coulomb_r0": 0.995,
+      "projectile_spin": 0.5,
+      "spin_orbit_v0": 5.193,
+      "spin_orbit_w0": -0.164,
+      "spin_orbit_real_r0": 0.771,
+      "spin_orbit_real_a": 0.59,
+      "spin_orbit_mode": "j_split",
+      "solver_mode": "nrv_original",
+      "lcut": 0,
+      "lmax": 56,
+      "rmax": 20,
+      "radial_step": 0.11,
+      "auto_integration_grid": true,
+      "auto_angle_padding_deg": 7.5,
+      "output_angle_min_deg": 1,
+      "output_angle_max_deg": 179,
+      "output_angle_step_deg": 1,
+      "fit_angle_min_deg": 1,
+      "fit_angle_max_deg": 179,
+      "experimental_points": [
+        {
+          "angle_deg": 11,
+          "value": 5785.76338,
+          "uncertainty": 224.68984
+        },
+        {
+          "angle_deg": 16,
+          "value": 2227.65001,
+          "uncertainty": 86.51068
+        },
+        {
+          "angle_deg": 21,
+          "value": 924.405842,
+          "uncertainty": 35.899256
+        },
+        {
+          "angle_deg": 26,
+          "value": 269.477767,
+          "uncertainty": 10.465156
+        },
+        {
+          "angle_deg": 31,
+          "value": 34.1565098,
+          "uncertainty": 1.3264664
+        },
+        {
+          "angle_deg": 36,
+          "value": 20.2582975,
+          "uncertainty": 0.78673
+        },
+        {
+          "angle_deg": 41,
+          "value": 67.565528,
+          "uncertainty": 2.623904
+        },
+        {
+          "angle_deg": 46,
+          "value": 92.9939105,
+          "uncertainty": 3.611414
+        },
+        {
+          "angle_deg": 51,
+          "value": 81.4181937,
+          "uncertainty": 3.1618716
+        },
+        {
+          "angle_deg": 56,
+          "value": 51.3068235,
+          "uncertainty": 1.9924979999999999
+        },
+        {
+          "angle_deg": 61,
+          "value": 23.949148,
+          "uncertainty": 0.930064
+        },
+        {
+          "angle_deg": 66,
+          "value": 9.24039368,
+          "uncertainty": 0.35885024000000004
+        },
+        {
+          "angle_deg": 71,
+          "value": 5.891374430000001,
+          "uncertainty": 0.22879124
+        },
+        {
+          "angle_deg": 76,
+          "value": 7.7818982299999995,
+          "uncertainty": 0.30220964
+        },
+        {
+          "angle_deg": 81,
+          "value": 9.61148929,
+          "uncertainty": 0.37326172
+        },
+        {
+          "angle_deg": 86,
+          "value": 9.18289084,
+          "uncertainty": 0.35661712
+        },
+        {
+          "angle_deg": 91,
+          "value": 6.8934356800000005,
+          "uncertainty": 0.26770624000000004
+        }
+      ],
+      "experimental_angle_frame": "cm",
+      "experimental_value_frame": null,
+      "dataset_frame_id": null,
+      "experimental_observable": "absolute_mb_sr",
+      "fit": true,
+      "fit_engine": "nrv_legacy",
+      "legacy_fit_steps": 5,
+      "legacy_fit_accuracy": 0.001,
+      "experimental_energy_mev": 30,
+      "experimental_energy_frame": "lab",
+      "fit_parameters": [
+        "v0",
+        "r0"
+      ],
+      "fit_max_nfev": 50,
+      "fit_relative_tolerance": 0.001,
+      "fit_max_relative_change": 1,
+      "fit_parameter_limit": 5,
+      "fit_limit_parameter_drift": false,
+      "fit_enforce_physical_bounds": true,
+      "fit_protocol": "auto",
+      "fit_kernel": "smart_fit_rc",
+      "fit_strategy": "standard"
+    }
+  },
+  "smart": {
+    "kind": "optical_calculation",
+    "payload": {
+      "projectile": "H-1",
+      "target": "Ca-40",
+      "energy_mev": 30,
+      "energy_frame": "lab",
+      "potential_mode": "woods_saxon",
+      "real_form": "volume",
+      "imaginary_form": "superposition",
+      "v0": 46.54,
+      "r0": 0.917,
+      "a": 0.672,
+      "surface_v0": 0,
+      "surface_real_r0": 1.28,
+      "surface_real_a": 0.55,
+      "w0": 2.947,
+      "imag_r0": 0.917,
+      "imag_a": 0.672,
+      "surface_w0": 6.417,
+      "surface_imag_r0": 0.997,
+      "surface_imag_a": 0.54,
+      "projectile_radius_r0": 1.2,
+      "target_radius_r0": 1.2,
+      "coulomb_r0": 0.995,
+      "projectile_spin": 0.5,
+      "spin_orbit_v0": 5.193,
+      "spin_orbit_w0": -0.164,
+      "spin_orbit_real_r0": 0.771,
+      "spin_orbit_real_a": 0.59,
+      "spin_orbit_mode": "j_split",
+      "solver_mode": "nrv_original",
+      "lcut": 0,
+      "lmax": 56,
+      "rmax": 20,
+      "radial_step": 0.11,
+      "auto_integration_grid": true,
+      "auto_angle_padding_deg": 7.5,
+      "output_angle_min_deg": 1,
+      "output_angle_max_deg": 179,
+      "output_angle_step_deg": 1,
+      "fit_angle_min_deg": 1,
+      "fit_angle_max_deg": 179,
+      "experimental_points": [
+        {
+          "angle_deg": 11,
+          "value": 5785.76338,
+          "uncertainty": 224.68984
+        },
+        {
+          "angle_deg": 16,
+          "value": 2227.65001,
+          "uncertainty": 86.51068
+        },
+        {
+          "angle_deg": 21,
+          "value": 924.405842,
+          "uncertainty": 35.899256
+        },
+        {
+          "angle_deg": 26,
+          "value": 269.477767,
+          "uncertainty": 10.465156
+        },
+        {
+          "angle_deg": 31,
+          "value": 34.1565098,
+          "uncertainty": 1.3264664
+        },
+        {
+          "angle_deg": 36,
+          "value": 20.2582975,
+          "uncertainty": 0.78673
+        },
+        {
+          "angle_deg": 41,
+          "value": 67.565528,
+          "uncertainty": 2.623904
+        },
+        {
+          "angle_deg": 46,
+          "value": 92.9939105,
+          "uncertainty": 3.611414
+        },
+        {
+          "angle_deg": 51,
+          "value": 81.4181937,
+          "uncertainty": 3.1618716
+        },
+        {
+          "angle_deg": 56,
+          "value": 51.3068235,
+          "uncertainty": 1.9924979999999999
+        },
+        {
+          "angle_deg": 61,
+          "value": 23.949148,
+          "uncertainty": 0.930064
+        },
+        {
+          "angle_deg": 66,
+          "value": 9.24039368,
+          "uncertainty": 0.35885024000000004
+        },
+        {
+          "angle_deg": 71,
+          "value": 5.891374430000001,
+          "uncertainty": 0.22879124
+        },
+        {
+          "angle_deg": 76,
+          "value": 7.7818982299999995,
+          "uncertainty": 0.30220964
+        },
+        {
+          "angle_deg": 81,
+          "value": 9.61148929,
+          "uncertainty": 0.37326172
+        },
+        {
+          "angle_deg": 86,
+          "value": 9.18289084,
+          "uncertainty": 0.35661712
+        },
+        {
+          "angle_deg": 91,
+          "value": 6.8934356800000005,
+          "uncertainty": 0.26770624000000004
+        }
+      ],
+      "experimental_angle_frame": "cm",
+      "experimental_value_frame": null,
+      "dataset_frame_id": null,
+      "experimental_observable": "absolute_mb_sr",
+      "fit": true,
+      "fit_engine": "nrv_ai",
+      "legacy_fit_steps": 5,
+      "legacy_fit_accuracy": 0.001,
+      "experimental_energy_mev": 30,
+      "experimental_energy_frame": "lab",
+      "fit_parameters": [
+        "v0",
+        "r0"
+      ],
+      "fit_max_nfev": 50,
+      "fit_relative_tolerance": 0.001,
+      "fit_max_relative_change": 1,
+      "fit_parameter_limit": 5,
+      "fit_limit_parameter_drift": false,
+      "fit_enforce_physical_bounds": true,
+      "fit_protocol": "auto",
+      "fit_kernel": "smart_fit_rc",
+      "fit_strategy": "smart"
+    }
+  }
+}

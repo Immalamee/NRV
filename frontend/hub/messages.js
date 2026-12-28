@@ -14,6 +14,7 @@ import { fmt } from "../charts/axes.js";
 import { drawCrossSection } from "../charts/cross-section.js";
 import { pointUncertainty } from "../experiments/search.js";
 import { hubResultEnergy } from "./plan-data.js";
+import { hubResearchHtml, hubResearchSelected } from "./research-view.js";
 import { hubPlanHtml } from "./plan-editor.js";
 
 function hubRetainedMessages(messages) {
@@ -98,7 +99,7 @@ function renderHubMessages({ scrollToEnd = false } = {}) {
     node.querySelectorAll("details[data-hub-frame]").forEach((card) => {
       if (frameDetails.has(card.dataset.hubFrame)) card.open = frameDetails.get(card.dataset.hubFrame);
     });
-    if (m.plan?.standard) void paintHubResearch(m, node, i);
+    if (m.standardVariants?.length) void paintHubResearch(m, node, i);
     bindHubPlanDatasetViews(m, node);
     const ompView = node.querySelector(".hub-omp-view");
     if (ompView) showHubPlanOmpPreview(m, ompView);
@@ -171,7 +172,11 @@ function hubMessageHtml(m, index) {
         '</div><hr class="hub-response-divider">'
       : "";
   let actions = "";
-  if (m.route?.id) {
+  if (m.calculationJob && !m.plan) {
+    actions = hubResearchHtml(m, index);
+    if (hubResearchSelected(m))
+      actions += `<div class="hub-msg-actions"><button type="button" data-hub-action="research-calculator">${esc(tr("plan_editor_open_in_calculator"))}</button></div>`;
+  } else if (m.route?.id && !(m.plan?.job_id && m.calculationJob)) {
     actions =
       '<div class="hub-msg-actions"><button type="button" data-hub-action="section">' +
       esc(tr("hub_open_section")) +

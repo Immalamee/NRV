@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from app.sessions import SERVER
+from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from app.services.custom_experiment_import import parse_experiment_table
@@ -43,9 +45,16 @@ async def datasets_import_table(
     Недостающие параметры реакции и единицы измерения она не подставляет
     """
     try:
-        parsed = parse_experiment_table(
+        data = await file.read()
+        if SERVER:
+            if len(data) > 10 * 1024**2:
+                raise HTTPException(413, "File too large")
+            if not (file.filename or "").lower().endswith((".txt", ".csv", ".dat", ".tsv")):
+                raise HTTPException(415, "Unsupported table type")
+        parsed = await run_in_threadpool(
+            parse_experiment_table,
             file.filename or "experiment.csv",
-            await file.read(),
+            data,
             projectile_hint=projectile,
             target_hint=target,
             energy_hint=energy_mev,

@@ -17,10 +17,15 @@ import { selectedSeriesIds, seriesSelection } from "../experiments/series.js";
 import { applyWorkspace, renderSelectedDatasetCharts } from "../experiments/workspace.js";
 import { consumeWorkflow, updateAgentProgress } from "./workflow.js";
 import { calculatorTask, renderCalculatorFields, selectedCalculator } from "./calculators.js";
-import { schedulePotentialPreview, selectedFitParams } from "./parameters.js";
+import { FIT_PARAMS, schedulePotentialPreview, selectedFitParams } from "./parameters.js";
 import { applyAutoAngularWindow, fittingPreferences, opticalPayload } from "./request.js";
 import { renderOpticalResult } from "./results.js";
-import { renderAutofitTrialList, selectAutofitTrial } from "./trials.js";
+import {
+  calculationJournalHtml,
+  gridCheckHtml,
+  renderAutofitTrialList,
+  selectAutofitTrial,
+} from "./trials.js";
 import { updateScientificFitAvailability } from "./availability.js";
 import { renderTrace } from "../history/workflows.js";
 
@@ -58,12 +63,30 @@ async function runManualCalculationJob(payload) {
     body: JSON.stringify({ kind: "optical_calculation", payload }),
   });
   state.activeOpticalJob = submitted.id;
+  $("optical").dispatchEvent(new Event("optical-parameters-updated"));
+  const checkJob = (job) => {
+    if (submitted.id === state.cancelledOpticalJob || job.status === "cancelled") throw Error("Cancelled");
+    if (job.id !== submitted.id || state.activeOpticalJob !== submitted.id)
+      throw Error(tr("controls_calculation_failed"));
+  };
   const deadline = Date.now() + 15 * 60 * 1000;
   try {
     while (Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 400));
       const job = await api(`/jobs/${encodeURIComponent(submitted.id)}?summary=true`);
-      if (job.status === "completed") return (await api(`/jobs/${encodeURIComponent(submitted.id)}`)).result;
+      checkJob(job);
+      if (job.status === "completed") {
+        const saved = await api(`/jobs/${encodeURIComponent(submitted.id)}`);
+        checkJob(saved);
+        if (
+          saved.status !== "completed" ||
+          (payload.fit_kernel === "smart_fit_rc" &&
+            (saved.result?.smart_fit?.job_id !== submitted.id ||
+              saved.result.input.fit_strategy !== payload.fit_strategy))
+        )
+          throw Error(tr("controls_calculation_failed"));
+        return saved.result;
+      }
       if (job.status === "failed" || job.status === "cancelled")
         throw new Error(job.error || job.message || job.status);
     }
@@ -71,20 +94,33 @@ async function runManualCalculationJob(payload) {
     throw new Error("Calculation timed out.");
   } finally {
     if (state.activeOpticalJob === submitted.id) state.activeOpticalJob = null;
+    $("optical").dispatchEvent(new Event("optical-parameters-updated"));
   }
+}
+
+function fitError(error) {
+  const message = error.message.replace(/^ValueError: /, "");
+  const [key, reason] = message.split(": ");
+  const field = FIT_PARAMS.find(([name]) => name === key);
+  if (field && reason) return tr(field[1]) + ": " + localizedText(reason);
+  if (/ValidationError|validation error|Traceback|[\\/]/.test(message))
+    return state.lang === "ru"
+      ? "Проверьте параметры потенциала и выбор полей Standard"
+      : "Check potential parameters and Standard selection";
+  return localizedText(message);
 }
 
 async function runOptical(fit) {
   if (state.opticalSubmitting || state.managedAgentSubmitting || state.activeOpticalJob) return;
   state.opticalSubmitting = true;
-  updateScientificFitAvailability();
   const summary = $("opticalSummary"),
     stage = fit ? "fit" : "baseline";
   let snapshot, revision;
   try {
     while (state.initialPotentialRequest) await state.initialPotentialRequest.promise;
-    const payload = opticalPayload(fit),
+    const payload = opticalPayload(fit, { interactive: true }),
       external = Boolean(payload.external_calculator);
+    updateScientificFitAvailability();
     const selection = seriesSelection();
     if (selection.dataset_series_ids) {
       Object.assign(payload, {
@@ -118,6 +154,7 @@ async function runOptical(fit) {
       updateAgentProgress({ status: "idle" });
       return;
     }
+    state.staleOpticalResult = null;
     state.opticalResult = result;
     renderOpticalResult(result);
     state.trace = [
@@ -134,6 +171,7 @@ async function runOptical(fit) {
           quality_before: result.quality_before,
           quality_after: result.quality_after,
           fit: result.fit,
+          smart_fit: result.smart_fit,
         },
         alternatives: [],
         editable_fields: external ? [] : [tr("potential_parameters"), tr("fit_parameters_label")],
@@ -148,7 +186,9 @@ async function runOptical(fit) {
     }
     const cancelled = /cancel/i.test(error.message);
     updateAgentProgress({ status: cancelled ? "cancelled" : "failed", current_stage: stage });
-    if (cancelled) summary.textContent = tr("workflow_stopped");
+    if (fit && val("solverMode") === "nrv_original") {
+      toast(cancelled ? tr("workflow_stopped") : fitError(error));
+    } else if (cancelled) summary.textContent = tr("workflow_stopped");
     else reportOpticalFailure(error);
   } finally {
     state.opticalSubmitting = false;
@@ -168,7 +208,7 @@ function upsertAutofitTrial(trial) {
   else state.autofitTrials.push(trial);
 }
 
-function consumeOpticalJobPreview(preview, job) {
+function consumeOpticalJobPreview(preview, job, selectedGrid) {
   if (!preview) return;
   const trial = preview.trial ? { ...preview.trial, trial_kind: preview.trial_kind } : null;
   if (trial) {
@@ -185,10 +225,19 @@ function consumeOpticalJobPreview(preview, job) {
     execution_trace: preview.execution_trace || job?.result_preview?.execution_trace || [],
   });
   const progress = Number(job?.progress ?? preview.progress ?? 0);
-  $("opticalSummary").innerHTML =
+  const summary = $("opticalSummary"),
+    journalOpen = summary.querySelector(".es-result-diagnostics")?.open,
+    grid = gridCheckHtml(
+      selectedGrid?.protocol,
+      "grid_before_fit",
+      selectedGrid?.name || selectedGrid?.candidate_id,
+      "grid_fit_continued",
+    );
+  summary.innerHTML =
     `<b>${esc(tr("workflow_running"))} · ${fmt(progress)}%</b>` +
-    `<p>${esc(localizedText(preview.message || job?.message || ""))}</p>` +
-    `<div class="toolbar tight"><button class="small" data-click="cancelOpticalJob">${esc(tr("cancel_run"))}</button></div>`;
+    `<p>${esc(preview.selected_grid ? tr("progress_fit") : localizedText(preview.message || job?.message || ""))}</p>` +
+    `<div class="toolbar tight"><button class="small" data-click="cancelOpticalJob">${esc(tr("cancel_run"))}</button></div>` +
+    (grid ? calculationJournalHtml(tr("results_calculation_and_checks"), grid, journalOpen) : "");
 }
 
 async function cancelOpticalJob(id = state.activeOpticalJob) {
@@ -214,11 +263,13 @@ async function runOMPWorkflow(autoFit = true) {
   if (state.opticalSubmitting || state.managedAgentSubmitting || state.activeOpticalJob)
     return toast(tr("workflow_running"));
   state.opticalSubmitting = true;
-  updateScientificFitAvailability();
   const revision = state.opticalInputRevision || 0;
   let snapshot = opticalInputSnapshot();
   const stale = () => revision !== (state.opticalInputRevision || 0) || snapshot !== opticalInputSnapshot();
-  let jobId = null;
+  let jobId = null,
+    selectedGrid;
+  const previousJournal = $("opticalSummary").querySelector(".es-result-diagnostics");
+  if (previousJournal) previousJournal.open = false;
   const discardStale = async () => {
     const changed = stale(),
       cancelled = jobId && state.cancelledOpticalJob === jobId;
@@ -235,8 +286,10 @@ async function runOMPWorkflow(autoFit = true) {
   try {
     updateAgentProgress({ status: "running", current_stage: "experiment", progress: 1 });
     while (state.initialPotentialRequest) await state.initialPotentialRequest.promise;
-    const p = opticalPayload(false),
+    const rc = autoFit && val("solverMode") === "nrv_original";
+    const p = opticalPayload(rc, { interactive: true }),
       selected = selectedFitParams();
+    updateScientificFitAvailability();
     snapshot = opticalInputSnapshot();
     const payload = {
       projectile: p.projectile,
@@ -246,7 +299,15 @@ async function runOMPWorkflow(autoFit = true) {
       dataset_id: val("wsDataset") || null,
       source_mode: p.external_calculator ? "auto" : val("sourceMode"),
       solver_mode: p.solver_mode,
-      ...fittingPreferences(autoFit),
+      ...(rc
+        ? {
+            fit_strategy: p.fit_strategy,
+            fit_kernel: p.fit_kernel,
+            fit_engine: p.fit_engine,
+            legacy_fit_steps: p.legacy_fit_steps,
+            legacy_fit_accuracy: p.legacy_fit_accuracy,
+          }
+        : fittingPreferences(autoFit)),
       external_calculator: p.external_calculator,
       candidate_limit: 8,
       auto_fit: Boolean(autoFit),
@@ -262,6 +323,12 @@ async function runOMPWorkflow(autoFit = true) {
       save_state: true,
       trace_level: "full",
     };
+    if (rc) {
+      payload.agent_parameter_control = false;
+      payload.limit_parameter_drift = false;
+      payload.enforce_physical_bounds = true;
+      for (const key of ["fit_strategy", "fit_kernel", "fit", "series_locale"]) delete p[key];
+    }
     Object.assign(payload, seriesSelection());
     state.autofitTrials = [];
     state.selectedAutofitTrial = null;
@@ -285,6 +352,7 @@ async function runOMPWorkflow(autoFit = true) {
     });
     jobId = submitted.id;
     state.activeOpticalJob = jobId;
+    $("optical").dispatchEvent(new Event("optical-parameters-updated"));
     let lastPreview = "";
     const deadline = Date.now() + 15 * 60 * 1000;
     while (state.activeOpticalJob === jobId) {
@@ -295,15 +363,22 @@ async function runOMPWorkflow(autoFit = true) {
       }
       await new Promise((resolve) => setTimeout(resolve, 650));
       const job = await api(`/jobs/${encodeURIComponent(submitted.id)}?summary=true`);
+      if (job.id !== jobId) throw Error(tr("controls_calculation_failed"));
       const encoded = JSON.stringify(job.result_preview || {});
       if (await discardStale()) return;
       if (encoded !== lastPreview) {
         lastPreview = encoded;
-        consumeOpticalJobPreview(job.result_preview, job);
+        selectedGrid = job.result_preview?.selected_grid || selectedGrid;
+        consumeOpticalJobPreview(job.result_preview, job, selectedGrid);
       }
       if (job.status === "completed") {
-        const workflow = (await api(`/jobs/${encodeURIComponent(jobId)}`)).result;
+        const completed = await api(`/jobs/${encodeURIComponent(jobId)}`);
+        if (completed.id !== jobId || completed.status !== "completed")
+          throw Error(tr("controls_calculation_failed"));
+        const workflow = completed.result;
         if (await discardStale()) return;
+        if (rc && workflow?.final_calculation?.smart_fit?.job_id !== jobId)
+          throw Error(tr("controls_calculation_failed"));
         if (
           !["complete", "completed"].includes(workflow?.status) ||
           !workflow.final_calculation ||
@@ -352,9 +427,25 @@ async function runOMPWorkflow(autoFit = true) {
     }
   } catch (e) {
     updateAgentProgress({ status: "failed" });
-    reportOpticalFailure(e);
+    if (autoFit && val("solverMode") === "nrv_original") {
+      const message = fitError(e);
+      if (selectedGrid) {
+        const summary = $("opticalSummary"),
+          open = summary.querySelector(".es-result-diagnostics")?.open,
+          grid = gridCheckHtml(
+            selectedGrid.protocol,
+            "grid_before_fit",
+            selectedGrid.name || selectedGrid.candidate_id,
+          );
+        summary.innerHTML =
+          `<b>${esc(tr("progress_failed"))}</b><p>${esc(message)}</p>` +
+          (grid ? calculationJournalHtml(tr("results_calculation_and_checks"), grid, open) : "");
+      }
+      toast(message);
+    } else reportOpticalFailure(e);
   } finally {
     if (state.activeOpticalJob === jobId) state.activeOpticalJob = null;
+    $("optical").dispatchEvent(new Event("optical-parameters-updated"));
     state.opticalSubmitting = false;
     const pending = state.pendingCalculatorFields;
     state.pendingCalculatorFields = null;

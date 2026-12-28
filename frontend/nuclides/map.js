@@ -1,9 +1,17 @@
+import { nuclideUnits } from "./units.js";
 import { state } from "../core/state.js";
-import { $, esc, toast } from "../core/controls.js";
+import { $, esc } from "../core/controls.js";
 import { api } from "../core/api.js";
 import { tr } from "../core/language.js";
 import { normalizedNuclide, nuclideItemsFromResponse } from "./chooser.js";
-import { decayClass, nuclideBaseColor, nuclideInk, nuclideLegend, nuclidePaint } from "./decay-colors.js";
+import {
+  massText,
+  decayClass,
+  nuclideBaseColor,
+  nuclideInk,
+  nuclideLegend,
+  nuclidePaint,
+} from "./decay-colors.js";
 import {
   chartCancel,
   chartCompactToolbar,
@@ -19,22 +27,26 @@ import {
   overview,
 } from "../chart-navigation.js";
 
+const { quantityText, halfLifeText } = nuclideUnits(() => state.lang);
+
 async function buildMapSection() {
   $("hubStageActions").innerHTML = "";
   $("hubStageBody").innerHTML =
-    `<div class="hub-stage-head"><div><h2>${esc(tr("hub_map"))}</h2></div></div>` +
-    `<div class="hub-map-card"><div class="hub-map-toolbar">` +
+    `<div class="hub-map-card"><div class="hub-map-controls">` +
+    `<h2>${esc(tr("hub_map"))}</h2><div class="hub-map-toolbar">` +
     `<input id="hubNuclideSearch" placeholder="${esc(tr("hub_map_search_ph"))}">` +
     `<button class="hub-soft-btn" type="button" data-click="hubSearchNuclide">${esc(tr("hub_map_search"))}</button>` +
     `<button class="hub-soft-btn" type="button" data-click="hubResetMap">${esc(tr("hub_map_reset"))}</button>` +
-    `<button class="hub-soft-btn" type="button" data-click="hubToggleMapFullscreen">⛶ ${esc(tr("map_fullscreen"))}</button>` +
+    `<button class="hub-soft-btn" type="button" data-click="hubToggleMapFullscreen" aria-pressed="false">⛶ ${esc(tr("map_fullscreen"))}</button>` +
     `<button class="hub-soft-btn" type="button" data-click="hubZoomMap:1.2">＋</button>` +
     `<button class="hub-soft-btn" type="button" data-click="hubZoomMap:.83">−</button>` +
-    `<span id="hubMapStatus" class="muted" style="font-size:11px"></span></div>` +
+    `<span id="hubMapStatus" class="muted" style="font-size:11px"></span></div></div>` +
     `<div id="hubMapViewport" class="hub-map-viewport">` +
     `<div id="hubMapSurface" class="hub-map-surface"></div>` +
+    `<div id="hubMapSelection" hidden></div>` +
     `<div id="hubMapPreview" class="hub-map-placeholder"></div></div>` +
     `<div class="hub-map-legend">${nuclideLegend()}</div></div>`;
+  document.querySelector(".hub-map-controls").prepend($("hubStage").querySelector(".hub-stage-navigation"));
   $("hubNuclideSearch")?.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -42,29 +54,31 @@ async function buildMapSection() {
     }
   });
   bindHubMapViewport();
+  const view = $("hubMapViewport");
   await loadHubMapData();
+  return view;
 }
 
 async function renderHubNuclideMapSection() {
   chartCancel();
-  await buildMapSection();
+  const view = await buildMapSection();
+  if (!view.isConnected) return;
   const card = document.querySelector(".hub-map-card");
   if (!card) return;
   const shell = document.createElement("div");
   shell.className = "chart-workspace";
-  const view = $("hubMapViewport");
   view.before(shell);
   shell.append(view);
   overview.mini = null;
   const panel = document.createElement("aside");
   panel.className = "chart-overview";
   panel.innerHTML =
-    `<div class="chart-switch" role="group" aria-label="Data">` +
-    `<button type="button" data-mode="decay" data-click="chartMode:decay">Decay</button>` +
-    `<button type="button" data-mode="mass" data-click="chartMode:mass">Mass</button></div>` +
-    `<div class="chart-switch" role="group" aria-label="Coordinates">` +
-    `<button type="button" data-coord="zn" data-click="chartCoordinates:zn">Z-N format</button>` +
-    `<button type="button" data-coord="az" data-click="chartCoordinates:az">A-Z format</button></div>` +
+    `<div class="chart-switch" role="group" data-hub-label="map_data" aria-label="${tr("map_data")}">` +
+    `<button type="button" data-mode="decay" data-i18n="map_decays" data-click="chartMode:decay">${tr("map_decays")}</button>` +
+    `<button type="button" data-mode="mass" data-click="chartMode:mass">Δm, <span data-i18n="hub_research_mev">${tr("hub_research_mev")}</span></button></div>` +
+    `<div class="chart-switch" role="group" data-hub-label="map_coordinates" aria-label="${tr("map_coordinates")}">` +
+    `<button type="button" data-coord="zn" data-click="chartCoordinates:zn">Z–N</button>` +
+    `<button type="button" data-coord="az" data-click="chartCoordinates:az">A–Z</button></div>` +
     `<div class="chart-mini"><canvas id="chartMini" tabindex="0" role="img" aria-label="${tr("map_chart_overview")}"></canvas>` +
     `<div id="chartMiniSelection" hidden></div><div id="chartMiniFrame"></div></div>` +
     `<form id="chartSearch"><label>Z<input id="chartZ" type="number" min="0" max="118" step="1"` +
@@ -125,17 +139,44 @@ function hubMapPreviewHtml() {
   );
 }
 
+let expandedMap;
+
+function escapeMap(event) {
+  if (event.key !== "Escape" || event.defaultPrevented || event.repeat) return;
+  if (document.querySelector("#hubNuclidePanel.open, .modal:not(.hidden), dialog[open]")) return;
+  event.preventDefault();
+  collapseHubMap();
+}
+
+function setExpanded(card, expanded) {
+  chartCancel();
+  document.documentElement.classList.toggle("hub-map-open", expanded);
+  card.classList.toggle("map-expanded", expanded);
+  const button = card.querySelector('[data-click="hubToggleMapFullscreen"]');
+  button.setAttribute("aria-pressed", String(expanded));
+  button.textContent = "⛶ " + tr(expanded ? "map_collapse" : "map_fullscreen");
+  resizeMap();
+}
+
+function collapseHubMap(restore = true) {
+  if (!expandedMap) return;
+  const { card, x, y } = expandedMap;
+  expandedMap = null;
+  window.removeEventListener("keydown", escapeMap, true);
+  setExpanded(card, false);
+  if (restore) {
+    window.scrollTo({ left: x, top: y, behavior: "instant" });
+    card.querySelector('[data-click="hubToggleMapFullscreen"]').focus({ preventScroll: true });
+  }
+}
+
 function hubToggleMapFullscreen() {
+  if (expandedMap) return collapseHubMap();
   const card = document.querySelector(".hub-map-card");
   if (!card) return;
-  if (document.fullscreenElement) {
-    document.exitFullscreen?.();
-    return;
-  }
-  card
-    .requestFullscreen?.()
-    .then(() => requestAnimationFrame(hubResetMap))
-    .catch((e) => toast(e.message));
+  expandedMap = { card, x: window.scrollX, y: window.scrollY };
+  window.addEventListener("keydown", escapeMap, true);
+  setExpanded(card, true);
 }
 
 const HUB_CHART_CACHE_KEY = "nrv_hub_chart_decay_schema8_nrv1";
@@ -162,9 +203,10 @@ async function loadHubMapData() {
     console.debug("Чтение карты", error);
   }
   const started = Date.now();
-  while ($("hubMapViewport") && Date.now() - started < 120000) {
+  while (preview?.isConnected && Date.now() - started < 120000) {
     try {
       const data = await api("/hub/nuclides/chart-fast?z_min=0&z_max=118");
+      if (!preview.isConnected) return;
       const rows = hubNuclideItems(data);
       if (rows.length) {
         state.hub.nuclides = rows;
@@ -185,12 +227,12 @@ async function loadHubMapData() {
       if (data.building === false) return;
       else if ($("hubMapStatus")) $("hubMapStatus").textContent = tr("map_loading_data");
     } catch (e) {
-      if (state.hub.nuclides.length) return;
+      if (!preview.isConnected || state.hub.nuclides.length) return;
       if ($("hubMapStatus")) $("hubMapStatus").textContent = e.message;
     }
     await new Promise((resolve) => setTimeout(resolve, Date.now() - started < 2000 ? 150 : 2200));
   }
-  if (!state.hub.nuclides.length && $("hubMapStatus"))
+  if (preview?.isConnected && !state.hub.nuclides.length && $("hubMapStatus"))
     $("hubMapStatus").textContent = tr("map_initial_build_is_still_running_reopen");
 }
 
@@ -260,6 +302,7 @@ function hubResetMap() {
   chartCancel();
   const v = $("hubMapViewport");
   if (!v || !state.hub.nuclides.length) return;
+  viewportSize = { width: v.clientWidth, height: v.clientHeight };
   const points = state.hub.nuclides.map((x) => chartPoint(x, overview.blend)),
     xs = points.map((p) => p.x),
     ys = points.map((p) => p.y);
@@ -267,7 +310,8 @@ function hubResetMap() {
     right = Math.max(...xs) + 12,
     top = Math.min(...ys) - 12,
     bottom = Math.max(...ys) + 12;
-  const topPad = (document.querySelector(".chart-workspace>.hub-map-legend")?.offsetHeight || 60) + 24;
+  const legend = document.querySelector(".chart-workspace>.hub-map-legend");
+  const topPad = expandedMap ? 24 : (legend?.offsetHeight || 60) + 24;
   const scale = Math.min(
     (v.clientWidth - 48) / (right - left),
     (v.clientHeight - topPad - 24) / (bottom - top),
@@ -295,11 +339,29 @@ function hubZoomMap(f) {
   hubApplyMapTransform();
 }
 
+// Keep the same world coordinate under the viewport centre across layout changes.
+let viewportSize;
+function resizeMap() {
+  const view = $("hubMapViewport");
+  if (!view?.clientWidth || !view.clientHeight) return;
+  const width = view.clientWidth,
+    height = view.clientHeight;
+  if (viewportSize && (width !== viewportSize.width || height !== viewportSize.height)) {
+    chartCancel();
+    const map = state.hub.map;
+    map.x += (width - viewportSize.width) / 2;
+    map.y += (height - viewportSize.height) / 2;
+    hubApplyMapTransform();
+  }
+  viewportSize = { width, height };
+}
+
 function bindHubMapViewport() {
   const v = $("hubMapViewport");
   if (!v) return;
   state.hub.mapResizeObserver?.disconnect();
-  state.hub.mapResizeObserver = new ResizeObserver(() => hubResetMap());
+  viewportSize = null;
+  state.hub.mapResizeObserver = new ResizeObserver(resizeMap);
   state.hub.mapResizeObserver.observe(v);
   v.addEventListener(
     "wheel",
@@ -382,9 +444,7 @@ function hubHoverNuclide(event, label) {
     const item = state.hub.nuclides.find((row) => row.label === label),
       tip = $("hubTooltip");
     if (!item || !tip || !cell.matches(":hover")) return;
-    const { a, z, n, symbol, half_life: half, primary_decay: decay, abundance, mass_excess_kev: mass } = item;
-    const number = new Intl.NumberFormat(state.lang, { maximumFractionDigits: 2 });
-    const halfLife = String(half || "").replace(/^(\S+)\s+(\S+)\s+(\d+(?:\.\d+)?)$/, "$1 ± $3 $2");
+    const { a, z, n, symbol, half_life: half, primary_decay: decay, abundance } = item;
     const mode =
       {
         A: "α",
@@ -394,15 +454,16 @@ function hubHoverNuclide(event, label) {
         SF: tr("map_spontaneous_fission"),
       }[decay] || decay;
     const branch = item.decay_modes?.find((row) => row.mode === decay && !row.possible)?.branch_pct;
-    const decayLabel = mode && Number.isFinite(branch) ? mode + " " + number.format(branch) + " %" : mode;
+    const decayLabel =
+      mode && Number.isFinite(branch) ? mode + " " + quantityText({ value: branch, unit: "%" }) : mode;
     const rows = [
-      [tr("map_half_life"), item.stable ? tr("map_stable") : halfLife],
+      [tr("map_half_life"), item.stable ? tr("map_stable") : halfLifeText(half)],
       [tr("map_decay_mode"), decayLabel],
-      [tr("map_abundance"), abundance && number.format(abundance.value) + " %"],
       [
-        tr("decay_colors_mass_excess"),
-        Number.isFinite(mass) && number.format(mass / 1000) + " " + tr("hub_research_mev"),
+        tr("map_abundance"),
+        abundance && quantityText({ ...abundance, symmetric: abundance.uncertainty, unit: "%" }),
       ],
+      [tr("decay_colors_mass_excess"), massText(item)],
     ];
     (document.fullscreenElement || document.body).append(tip);
     tip.innerHTML = `<header><strong><sup>${esc(a)}</sup>${esc(symbol)}</strong><span>Z ${esc(z)} &nbsp; N ${esc(n)} &nbsp; A ${esc(a)}</span></header>
@@ -447,6 +508,7 @@ function closeHubNuclide(restore = true) {
 export {
   applyMapViewport,
   closeHubNuclide,
+  collapseHubMap,
   hubApplyMapTransform,
   hubHoverNuclide,
   hubLeaveNuclide,

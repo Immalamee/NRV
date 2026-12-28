@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import ExitStack
 import logging
 import json
 import math
@@ -10,6 +11,10 @@ import subprocess
 import sys
 import os
 import queue
+import re
+from app import sessions
+from app.sessions import SERVER, private
+from fastapi import HTTPException
 from pathlib import Path
 from typing import Any, Callable
 
@@ -20,6 +25,58 @@ _QUEUE = queue.Queue()
 _WORKERS: list[threading.Thread] = []
 _STOP = threading.Event()
 _PROCESSES: dict[str, subprocess.Popen] = {}
+_READY = threading.Condition(_LOCK)
+_WAITING: list[tuple[str, str]] = []
+_ACTIVE: set[str] = set()
+SERVER_JOB_KINDS = frozenset({"optical_calculation", "optical_workflow", "workflow_resume"})
+JOB_TIMEOUT = float(os.getenv("NRV_JOB_TIMEOUT", "1800"))
+PER_OWNER = int(os.getenv("NRV_WAIT_PER_OWNER", "3"))
+TOTAL_WAIT = int(os.getenv("NRV_WAIT_TOTAL", "30"))
+
+
+def _all_jobs():
+    if not SERVER:
+        yield from list_jobs(100000)
+        return
+    for uid in sessions.owners():
+        token = sessions.owner.set(uid)
+        try:
+            yield from list_jobs(100000)
+        finally:
+            sessions.owner.reset(token)
+
+
+def _take():
+    with _READY:
+        while not _STOP.is_set():
+            for i, (uid, ident) in enumerate(_WAITING):
+                if uid in _ACTIVE:
+                    continue
+                _WAITING.pop(i)
+                sessions.owner.set(uid)
+                if not sessions.active(uid):
+                    cancel(ident)
+                    sessions.owner.set("")
+                    break
+                _ACTIVE.add(uid)
+                return ident
+            else:
+                _READY.wait(0.25)
+        raise queue.Empty
+
+
+def expire():
+    with _LOCK:
+        expiry = sessions.owners()
+        for uid, ident in _WAITING.copy():
+            if expiry.get(uid, 0) <= time.time():
+                token = sessions.owner.set(uid)
+                try:
+                    cancel(ident)
+                finally:
+                    sessions.owner.reset(token)
+        busy = _ACTIVE.copy()
+    sessions.collect(expiry, busy)
 
 
 def start() -> None:
@@ -28,12 +85,14 @@ def start() -> None:
             return
         _STOP.clear()
         _WORKERS.clear()
+        _WAITING.clear()
+        _ACTIVE.clear()
         while not _QUEUE.empty():
             try:
                 _QUEUE.get_nowait()
             except queue.Empty:
                 break
-        for job in list_jobs(100000):
+        for job in _all_jobs():
             if job.get("status") in {"queued", "running"}:
                 job.update(
                     status="cancelled",
@@ -53,7 +112,7 @@ def start() -> None:
 def _worker() -> None:
     while not _STOP.is_set():
         try:
-            job_id = _QUEUE.get(timeout=0.2)
+            job_id = _take() if SERVER else _QUEUE.get(timeout=0.2)
         except queue.Empty:
             continue
         try:
@@ -61,13 +120,20 @@ def _worker() -> None:
             if not job or job.get("cancel_requested") or _STOP.is_set():
                 continue
             log_path = _path(job_id).with_suffix(".log")
-            with log_path.open("w", encoding="utf8") as output:
+            with log_path.open("w", encoding="utf8") as output, ExitStack() as lifetime:
                 env = dict(
                     os.environ,
                     NRV_JOBS_ROOT=str(JOBS_ROOT),
                     NRV_ORIGINAL_PARENT_JOB_ID=job_id,
                     NRV_ORIGINAL_CANCEL_FILE=str(_path(job_id).with_suffix(".cancel").resolve()),
                 )
+                if SERVER:
+                    uid = sessions.current()
+                    env.update(
+                        NRV_JOB_OWNER=uid,
+                        NRV_LLM_ENABLED="0",
+                        NRV_ORIGINAL_WORK_ROOT=str(sessions.ROOT / "native" / uid),
+                    )
                 executable = sys.executable
                 if os.name == "nt" and sys.prefix != sys.base_prefix:
                     # Под Windows запуск через venv может породить дочерний процесс до привязки к Job Object
@@ -88,11 +154,21 @@ def _worker() -> None:
                         stderr=output,
                         creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
                     )
-                    from app.services.process_lifecycle import own_process
+                    from app.services.process_lifecycle import own_process, owned_calculation
 
-                    own_process(process)
+                    if SERVER:
+                        lifetime.enter_context(owned_calculation(process))
+                    else:
+                        own_process(process)
                     _PROCESSES[job_id] = process
+                deadline = time.monotonic() + JOB_TIMEOUT
+                timed_out = False
                 while process.poll() is None:
+                    if SERVER and time.monotonic() >= deadline:
+                        # Файл отмены привёл бы к гонке между статусами «отменено» и «тайм-аут».
+                        timed_out = True
+                        process.terminate()
+                        break
                     if _STOP.wait(0.1) or _path(job_id).with_suffix(".cancel").exists():
                         # Даём обработчику прочитать файл отмены и остановить OpticMod
                         try:
@@ -110,7 +186,18 @@ def _worker() -> None:
                 with _LOCK:
                     _PROCESSES.pop(job_id, None)
                     job = _read_summary(job_id) or job
-                    if job.get("cancel_requested") or _STOP.is_set():
+                    if SERVER and job.get("status") in {"completed", "failed"} and not timed_out:
+                        continue
+                    if timed_out and job.get("status") in {"queued", "running"}:
+                        job.update(
+                            status="failed",
+                            stage="timeout",
+                            error="Calculation timeout",
+                            result=None,
+                            finished_at=int(time.time()),
+                        )
+                        _write_summary(job)
+                    elif job.get("cancel_requested") or _STOP.is_set():
                         job.update(
                             status="cancelled",
                             cancel_requested=True,
@@ -127,28 +214,43 @@ def _worker() -> None:
                         job.update(
                             status="failed",
                             stage="error",
-                            error=f"Worker exited with code {process.returncode}; see {log_path.name}",
+                            error=f"Calculation failed ({job_id})"
+                            if SERVER
+                            else f"Worker exited with code {process.returncode}; see {log_path.name}",
                             finished_at=int(time.time()),
                         )
                         _write_summary(job)
         except Exception as exc:
             with _LOCK:
+                _PROCESSES.pop(job_id, None)
                 job = _read_summary(job_id)
                 if job:
-                    job.update(status="failed", error=str(exc), finished_at=int(time.time()))
+                    logging.exception("Worker failure %s", job_id)
+                    job.update(
+                        status="failed",
+                        error=f"Calculation failed ({job_id})" if SERVER else str(exc),
+                        finished_at=int(time.time()),
+                    )
                     _write_summary(job)
         finally:
-            _QUEUE.task_done()
+            if SERVER:
+                with _READY:
+                    _ACTIVE.discard(sessions.current())
+                    _READY.notify_all()
+                sessions.owner.set("")
+            else:
+                _QUEUE.task_done()
 
 
 def shutdown() -> None:
     with _LOCK:
         _STOP.set()
+        _READY.notify_all()
         processes = list(_PROCESSES.values())
         for process in processes:
             if process.poll() is None:
                 process.terminate()
-        for job in list_jobs(100000):
+        for job in _all_jobs():
             if job.get("status") in {"queued", "running"}:
                 job.update(
                     status="cancelled",
@@ -170,7 +272,9 @@ STANDARD_JOB_PREFIX = "JOB-HUB-STANDARD-"
 
 
 def _path(job_id: str) -> Path:
-    return JOBS_ROOT / f"{job_id}.json"
+    if SERVER and not re.fullmatch(r"JOB-[A-Za-z0-9_-]{1,125}", job_id):
+        raise HTTPException(404, "Not found")
+    return private(JOBS_ROOT) / f"{job_id}.json"
 
 
 def _replace(tmp: Path, path: Path) -> None:
@@ -219,7 +323,8 @@ def _write_summary(job: dict) -> None:
         summary["result_preview"] = {
             k: v
             for k, v in preview.items()
-            if k in {"stage", "current_stage", "progress", "message", "status", "workflow_id"}
+            if k
+            in {"stage", "current_stage", "progress", "message", "status", "workflow_id", "selected_grid"}
         }
     tmp.write_text(json.dumps(summary, ensure_ascii=False), encoding="utf8")
     _replace(tmp, path)
@@ -281,7 +386,7 @@ def _json_safe(value: Any) -> Any:
 
 def _write(job: dict[str, Any]) -> None:
     with _LOCK:
-        JOBS_ROOT.mkdir(parents=True, exist_ok=True)
+        private(JOBS_ROOT).mkdir(parents=True, exist_ok=True)
         job["updated_at"] = int(time.time())
         if job.get("started_at"):
             job["elapsed_seconds"] = max(0, int(time.time()) - int(job["started_at"]))
@@ -301,10 +406,12 @@ def get_job(job_id: str) -> dict[str, Any] | None:
             return None
         try:
             job = _read_job_json(p)
-            if p.with_suffix(".cancel").exists():
+            cancelled = p.with_suffix(".cancel").exists()
+            if cancelled:
                 job["cancel_requested"] = True
+            if cancelled or (SERVER and job.get("status") in {"queued", "running"}):
                 meta = _read_summary(job_id)
-                if meta and meta.get("status") == "cancelled":
+                if meta and meta.get("status") in {"cancelled", "failed"}:
                     job.update(meta)
                     job["result"] = None
             return job
@@ -316,8 +423,8 @@ def list_jobs(
     limit: int = 100, *, include_standard: bool = True, standard_owner: str | None = None
 ) -> list[dict[str, Any]]:
     items = []
-    if JOBS_ROOT.exists():
-        for p in JOBS_ROOT.glob("JOB-*.json"):
+    if private(JOBS_ROOT).exists():
+        for p in private(JOBS_ROOT).glob("JOB-*.json"):
             if p.name.endswith(".meta.json") or (
                 not include_standard and p.name.startswith(STANDARD_JOB_PREFIX)
             ):
@@ -541,12 +648,71 @@ def submit(
     *,
     idempotency_key: str | None = None,
 ) -> dict[str, Any]:
+    if SERVER and kind != "hub_plan" and kind not in SERVER_JOB_KINDS:
+        raise HTTPException(403, "Operation unavailable")
+    snapshot_data = None
+    if SERVER and kind != "hub_plan":
+        from app.services.dataset_catalog import require_series
+
+        data = payload
+        if kind == "workflow_resume":
+            from app.api.schemas import OpticalWorkflowRequest
+
+            data = OpticalWorkflowRequest.model_validate(payload.get("request")).model_dump()
+            payload = {"workflow_id": payload.get("workflow_id"), "request": data}
+        ids = data.get("dataset_series_ids") or []
+        if not isinstance(ids, list):
+            raise ValueError("Invalid series")
+        ids = ids + [data[k] for k in ("dataset_frame_id", "dataset_id") if data.get(k)]
+        if ids:
+            snapshot_data = require_series(ids)
+        external = data.get("external_calculator")
+        if external and (
+            not isinstance(external, dict)
+            or external.get("calculator_id")
+            not in set(os.getenv("NRV_ALLOWED_CALCULATORS", "").split(",")) - {""}
+        ):
+            raise HTTPException(403, "External calculators are not enabled")
+        if kind == "workflow_resume" or payload.get("workflow_id"):
+            from app.services.workflow_store import load_workflow, WorkflowStateError
+
+            try:
+                load_workflow(str(payload["workflow_id"]))
+            except WorkflowStateError:
+                raise HTTPException(404, "Not found")
     if kind == "agent_request":
         raise ValueError("Legacy agent requests are retired. Prepare and confirm a plan in the NRV chat.")
     if kind in {"optical_calculation", "optical_workflow"}:
         from app.services.fit_core import resolve_request
 
         payload = resolve_request(payload)
+        if payload.get("fit_kernel") == "smart_fit_rc":
+            from app.services.opticmod_fit import snapshot
+
+            if kind == "optical_calculation":
+                payload = snapshot(payload)
+            else:
+                data = snapshot(
+                    dict(
+                        payload,
+                        fit=True,
+                        dataset_frame_id=payload.get("dataset_id"),
+                        series_locale=payload.get("locale", "en"),
+                    )
+                )
+                payload["fit_data"] = {
+                    key: data[key]
+                    for key in (
+                        "experimental_points",
+                        "fit_series",
+                        "experimental_energy_mev",
+                        "experimental_energy_frame",
+                        "experimental_observable",
+                        "experimental_angle_frame",
+                        "experimental_value_frame",
+                        "dataset_frame_id",
+                    )
+                }
     selection = payload.get("external_calculator")
     if kind == "optical_workflow" and selection is not None:
         from app.services.profile_optical_workflow import (
@@ -607,6 +773,10 @@ def submit(
                     **payload,
                     "external_calculator": {**selection, "profile_revision": profile.revision},
                 }
+    if SERVER and kind == "optical_calculation":
+        title = "{projectile} + {target} · {energy_mev} MeV · {energy_frame}".format_map(
+            {**dict(projectile="?", target="?", energy_mev="?", energy_frame="lab"), **payload}
+        )
     start()
     now = int(time.time())
     job = {
@@ -635,9 +805,10 @@ def submit(
         if idempotency_key:
             prefix = STANDARD_JOB_PREFIX if payload.get("standard") else "JOB-HUB-"
             job["id"] = f"{prefix}{idempotency_key}"
+            if payload.get("standard") or (SERVER and kind == "hub_plan"):
+                job["hub_owner"] = payload["owner"]
             if payload.get("standard"):
                 job.update(
-                    hub_owner=payload["owner"],
                     hub_plan_id=payload["plan_id"],
                     hub_revision=payload["revision"],
                     hub_checkpoint=payload.get("checkpoint"),
@@ -645,9 +816,45 @@ def submit(
             existing = get_job(job["id"])
             if existing:
                 return existing
-        _write(job)
-        _QUEUE.put(job["id"])
+        if SERVER:
+            uid = sessions.current()
+            if not sessions.active(uid):
+                raise HTTPException(401, "Session expired")
+            queued = sum(key == uid for key, _ in _WAITING)
+            # Пока поток просыпается, первая готовая задача уже занимает свободный слот.
+            slots = max(0, len(_WORKERS) - len(_ACTIVE))
+            reserved = list(dict.fromkeys(key for key, _ in _WAITING if key not in _ACTIVE))[:slots]
+            direct = uid not in _ACTIVE and not queued and len(reserved) < slots
+            if not direct and queued - int(uid in reserved) >= PER_OWNER:
+                raise HTTPException(429, "Your queue is full", headers={"Retry-After": "2"})
+            if not direct and len(_WAITING) - len(reserved) >= TOTAL_WAIT:
+                raise HTTPException(503, "Server queue is full", headers={"Retry-After": "2"})
+            from app.services.fit_core.history import parent
+
+            if ancestor := parent.get():
+                job["parent_fit_session"] = ancestor
+            if snapshot_data:
+                job["source_series"] = snapshot_data
+            _write(job)
+            _WAITING.append((uid, job["id"]))
+            _READY.notify_all()
+        else:
+            _write(job)
+            _QUEUE.put(job["id"])
+    job.pop("source_series", None)
     return job
+
+
+def wait_result(kind, payload):
+    """Preserve synchronous API responses while using the same execution slots."""
+    job = submit(kind, payload)
+    while True:
+        status = _read_summary(job["id"])["status"]
+        if status == "completed":
+            return get_job(job["id"])["result"]
+        if status in {"failed", "cancelled"}:
+            raise HTTPException(409, "Calculation " + status)
+        time.sleep(0.1)
 
 
 def _run(job_id: str):
@@ -664,7 +871,16 @@ def _run(job_id: str):
         _write(job)
     ctx = JobContext(job_id)
     try:
-        result = _handler(job["kind"])(job.get("payload") or {}, ctx)
+        from app.services.kb_store import frozen_series
+        from app.services.fit_core.history import parent
+
+        parent_token = parent.set(job.get("parent_fit_session"))
+        snapshot_token = frozen_series.set(job.get("source_series"))
+        try:
+            result = _handler(job["kind"])(job.get("payload") or {}, ctx)
+        finally:
+            frozen_series.reset(snapshot_token)
+            parent.reset(parent_token)
         job = get_job(job_id) or job
         if job.get("cancel_requested"):
             job.update(status="cancelled", stage="stopped", message="Stopped by the user")
@@ -674,10 +890,19 @@ def _run(job_id: str):
             )
     except InterruptedError as exc:
         job = get_job(job_id) or job
-        job.update(status="cancelled", stage="остановлено", message=str(exc))
+        job.update(status="cancelled", stage="stopped", message=str(exc))
     except Exception as exc:
         job = get_job(job_id) or job
-        job.update(status="failed", stage="error", message="Job failed", error=f"{type(exc).__name__}: {exc}")
+        if SERVER:
+            import traceback
+
+            traceback.print_exc()
+        job.update(
+            status="failed",
+            stage="error",
+            message="Job failed",
+            error=f"Calculation failed ({job_id})" if SERVER else f"{type(exc).__name__}: {exc}",
+        )
         if job.get("kind") == "hub_plan" and (job.get("payload") or {}).get("standard"):
             from app.services.hub_plans import StandardResearchFailure
 
@@ -704,6 +929,9 @@ def cancel(job_id: str) -> dict[str, Any]:
             raise FileNotFoundError(job_id)
         if job.get("status") in {"completed", "failed", "cancelled"}:
             return job
+        if SERVER and (sessions.current(), job_id) in _WAITING:
+            _WAITING.remove((sessions.current(), job_id))
+            _READY.notify_all()
         job["cancel_requested"] = True
         job["message"] = "Stop requested"
         _path(job_id).with_suffix(".cancel").touch()

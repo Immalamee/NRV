@@ -1,3 +1,4 @@
+import { inMeV, nuclideUnits } from "./nuclides/units.js";
 import { NUCLIDE_COLORS } from "./nuclides/decay-colors.js";
 
 const words = {
@@ -23,6 +24,10 @@ const words = {
   channel: ["Канал", "Channel"],
   daughter: ["Дочернее ядро", "Daughter"],
   branch: ["Ветвление", "Branching"],
+  abundanceBand: [
+    "Чёрная часть обозначает наличие данных о природной распространённости",
+    "Black indicates that natural abundance data are available",
+  ],
   missingShares: ["Доли указаны не для всех каналов", "Branching fractions are missing for some channels"],
   branchOverflow: ["Сумма указанных долей превышает 100%.", "Reported branching fractions exceed 100%."],
   branchUnknown: ["Доля неизвестна", "Fraction unknown"],
@@ -72,29 +77,6 @@ const words = {
   NRV_LOCAL: ["Данные NRV", "NRV data"],
   NRV_MODEL: ["Модель NRV", "NRV model"],
 };
-const units = {
-  y: ["лет", "y"],
-  s: ["с", "s"],
-  ms: ["мс", "ms"],
-  us: ["мкс", "µs"],
-  µs: ["мкс", "µs"],
-  μs: ["мкс", "µs"],
-  ns: ["нс", "ns"],
-  ps: ["пс", "ps"],
-  fs: ["фс", "fs"],
-  as: ["ас", "as"],
-  m: ["мин", "min"],
-  min: ["мин", "min"],
-  h: ["ч", "h"],
-  d: ["сут", "d"],
-  keV: ["кэВ", "keV"],
-  MeV: ["МэВ", "MeV"],
-  eV: ["эВ", "eV"],
-  fm: ["фм", "fm"],
-  u: ["а.е.м.", "u"],
-  "%": ["%", "%"],
-  1: ["", ""],
-};
 const localizedChannels = {
   SF: ["Спонтанное деление", "Spontaneous fission"],
   IT: ["Изомерный переход", "Isomeric transition"],
@@ -102,8 +84,6 @@ const localizedChannels = {
 };
 const emptyRows = { rows: [], total: null, next_offset: null };
 const hour = 3600000;
-const numberFormats = new Map();
-const sup = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 const safe = (value) =>
   String(value ?? "").replace(
     /[&<>"']/g,
@@ -156,7 +136,7 @@ function nrvNuclidePanel({ request, language, changeLanguage, selectAction }) {
 
   const localize = (pair) => pair?.[language() === "ru" ? 0 : 1];
   const t = (key) => localize(words[key]) || key;
-  const unit = (code) => localize(units[code]) ?? code ?? "";
+  const { unit, quantityText } = nuclideUnits(language);
   const button = (action, label, primary = false, disabled = false) =>
     `<button type="button" class="${primary ? "hub-primary-btn" : "hub-soft-btn"}" data-action="${action}"` +
     ` data-focus="${action}"${disabled ? " disabled" : ""}${
@@ -170,66 +150,6 @@ function nrvNuclidePanel({ request, language, changeLanguage, selectAction }) {
       : "";
   const spin = (value) =>
     safe(value.replace(/(\d)([+-])(?=$|[^\d])/g, (_, n, parity) => n + (parity === "+" ? "⁺" : "⁻")));
-
-  function exponentText(exponent) {
-    return " × 10" + String(exponent).replace(/[-0-9]/g, (c) => (c === "-" ? "⁻" : sup[c]));
-  }
-
-  function number(value, digits = 6, scientificAllowed = true, precision = 0) {
-    const magnitude = Math.abs(value);
-    const scientific = scientificAllowed && magnitude !== 0 && (magnitude < 0.001 || magnitude >= 1e6);
-    const exponent = scientific ? Math.max(-323, Math.floor(Math.log10(magnitude))) : 0;
-    const minimumFractionDigits = scientific ? 0 : Math.min(precision, digits);
-    const key = [language(), digits, minimumFractionDigits].join(":");
-    if (!numberFormats.has(key)) {
-      numberFormats.set(
-        key,
-        new Intl.NumberFormat(language(), {
-          minimumFractionDigits,
-          maximumFractionDigits: digits,
-          useGrouping: false,
-        }),
-      );
-    }
-    const text = numberFormats
-      .get(key)
-      .format(value / 10 ** exponent)
-      .replace(/^-/, "−");
-    return scientific ? text + exponentText(exponent) : text;
-  }
-
-  function quantityText(data, { showUnit = true, digits = 6 } = {}) {
-    const limits = { lt: "<", le: "≤", gt: ">", ge: "≥", ap: "≈", "<=": "≤", ">=": "≥", "~": "≈" };
-    const limit = data.limit ? (limits[String(data.limit).toLowerCase()] ?? data.limit) : "";
-    const precision = Number.isInteger(data.precision) && data.precision >= 0 ? data.precision : 0;
-    let text = limit + number(data.value, digits, true, precision);
-    if (Number.isFinite(data.interval?.lower) && Number.isFinite(data.interval?.upper)) {
-      const { lower, upper, left_closed, right_closed } = data.interval;
-      text =
-        (left_closed ? "[" : "(") +
-        number(lower, digits) +
-        " … " +
-        number(upper, digits) +
-        (right_closed ? "]" : ")");
-    }
-    if (Number.isFinite(data.symmetric)) {
-      const exponent = Math.floor(Math.log10(Math.abs(data.value)));
-      const relative = data.symmetric / 10 ** exponent;
-      if (!limit && exponent >= 6 && relative >= 1e-6 && relative < 10) {
-        text =
-          "(" +
-          number(data.value / 10 ** exponent, digits, false) +
-          " ± " +
-          number(relative, digits, false) +
-          ")" +
-          exponentText(exponent);
-      } else text += " ± " + number(data.symmetric, digits, true, precision);
-    }
-    if (Number.isFinite(data.plus)) text += " +" + number(data.plus, digits);
-    if (Number.isFinite(data.minus)) text += " −" + number(data.minus, digits);
-    const suffix = showUnit && unit(data.unit);
-    return text + (suffix ? " " + suffix : "");
-  }
 
   function quantity(data, options = {}) {
     if (!Number.isFinite(data?.value)) return missing();
@@ -328,7 +248,7 @@ function nrvNuclidePanel({ request, language, changeLanguage, selectAction }) {
               const quality = value.quality === "estimated" ? `<small>${t(value.quality)}</small>` : "";
               return `<div><dt>${safe(label)}</dt><dd>${quantity(value, {
                 showSource: value.source !== "NRV_MODEL",
-                digits: kind === "mass" ? 2 : value.quality === "model" ? 4 : 6,
+                digits: value.quality === "model" ? 4 : 6,
               })}${quality}</dd></div>`;
             })
             .join("")}</dl>`
@@ -353,7 +273,7 @@ function nrvNuclidePanel({ request, language, changeLanguage, selectAction }) {
     return rows.map(
       (row) => `<tr><td>${safe(localize(localizedChannels[row.channel]) || row.channel)}
         <small>${t(row.possible ? "possible" : row.estimated ? "estimated" : "recorded")}</small>
-        ${row.parent_energy?.value > 0 ? `<small>Eₓ ${quantity(row.parent_energy)}</small>` : ""}</td>
+        </td>
         <td>${row.daughter ? safe(row.daughter) : missing()}</td><td>${quantity(row.branch)}</td>
         <td>${source(row.source)}
           ${row.parent_energy ? `<small>${t("parentEnergy")} ${quantity(row.parent_energy)}</small>` : ""}
@@ -362,16 +282,41 @@ function nrvNuclidePanel({ request, language, changeLanguage, selectAction }) {
   }
 
   function branchingFractions(card, data) {
-    if ((data?.identity?.stable ?? card.immediate.stable) === true)
-      return `<p class="ncp-empty">${t("stable")}</p>`;
+    const bar = (content) => `<div class="ncp-branch-bar" aria-hidden="true">${content}</div>`;
+    const segment = (category, weight, title) =>
+      `<span style="width:${weight}%;background:${NUCLIDE_COLORS[category] || NUCLIDE_COLORS.unknown}"
+        title="${safe(title)}"></span>`;
+    const stable = (data?.identity?.stable ?? card.immediate.stable) === true;
     const branches = data?.decay_branches?.available
       ? data.decay_branches
       : (card.immediateBranches ?? data?.decay_branches);
     const modes = branches?.modes || [];
+    const bands = card.mapSegments?.length ? card.mapSegments : branches?.segments;
+    if (stable && !(bands?.length > 1))
+      return bar(segment("stable", 100, t("stable"))) + `<p class="ncp-empty">${t("stable")}</p>`;
+    const mapBar = bands?.length
+      ? bar(
+          bands
+            .map(({ category, weight }) => {
+              const label =
+                category === "stable"
+                  ? t("abundanceBand")
+                  : modes
+                      .filter((m) => !m.secondary && m.category === category)
+                      .map((m) => m.raw || m.mode)
+                      .join(", ");
+              return segment(category, weight, label || t("branchUnknown"));
+            })
+            .join(""),
+        )
+      : "";
+    if (stable) return mapBar + `<p class="ncp-empty">${t("stable")}</p>`;
     if (!modes.length) {
       if (card.loading && !branches) return `<p class="ncp-empty">${t("pending")}</p>`;
       if (card.localError && !branches) return `<p class="ncp-warning">${t("branchLoadError")}</p>`;
-      return `<p class="ncp-empty">${t(branches?.available === false ? "sourceMissing" : "noData")}</p>`;
+      return (
+        mapBar + `<p class="ncp-empty">${t(branches?.available === false ? "sourceMissing" : "noData")}</p>`
+      );
     }
     const percent = (mode) =>
       mode.status === "confirmed" && Number.isFinite(mode.branch_pct) ? mode.branch_pct : null;
@@ -381,10 +326,9 @@ function nrvNuclidePanel({ request, language, changeLanguage, selectAction }) {
     const color = (mode) => NUCLIDE_COLORS[mode.category] || NUCLIDE_COLORS.unknown;
     const channel = (mode) =>
       mode.mode.replace(/^A$/, "α").replace(/B[-+]/g, (text) => (text === "B-" ? "β⁻" : "β⁺"));
-    const formatter = new Intl.NumberFormat(language(), { maximumSignificantDigits: 4 });
     const label = (mode) => {
       const pct = percent(mode);
-      if (pct !== null) return formatter.format(pct) + "%";
+      if (pct !== null) return quantityText({ value: pct, unit: "%" });
       const status = {
         possible: "possible",
         limit: "branchLimit",
@@ -395,23 +339,20 @@ function nrvNuclidePanel({ request, language, changeLanguage, selectAction }) {
       return t(status[mode.status] || "branchUnknown") + original;
     };
     const hint = (mode) =>
-      [mode.raw || mode.mode, percent(mode) !== null ? mode.branch_pct + "%" : "", branches.source]
+      [mode.raw || mode.mode, percent(mode) !== null ? label(mode) : "", branches.source]
         .filter(Boolean)
         .join(" · ");
-    const segments = parents
-      .filter((mode) => percent(mode) > 0)
-      .map(
-        (mode) =>
-          `<span style="width:${(100 * percent(mode)) / Math.max(100, total)}%;background:${color(mode)}"
-          title="${safe(hint(mode))}"></span>`,
-      )
-      .join("");
-    const bar = overflow
-      ? `<p class="ncp-warning">${t("branchOverflow")}</p>`
-      : `<div class="ncp-branch-bar" aria-hidden="true">${segments}</div>`;
+    const fractionBar =
+      mapBar ||
+      bar(
+        parents
+          .filter((mode) => percent(mode) > 0)
+          .map((mode) => segment(mode.category, (100 * percent(mode)) / Math.max(100, total), hint(mode)))
+          .join(""),
+      );
     const missing = !overflow && total < 100 && parents.some((mode) => percent(mode) === null);
     return (
-      bar +
+      (overflow ? `<p class="ncp-warning">${t("branchOverflow")}</p>` : fractionBar) +
       (missing ? `<p class="ncp-muted">${t("missingShares")}</p>` : "") +
       `<ul class="ncp-branch-list">${modes
         .map(
@@ -437,12 +378,14 @@ function nrvNuclidePanel({ request, language, changeLanguage, selectAction }) {
   }
 
   function diagram(rows) {
+    rows = rows.map((row) => ({ ...row, energy: inMeV(row.energy) }));
     const peak = Math.max(0, ...rows.map((row) => row.energy.value));
     const top = 14,
       bottom = 178,
       spacing = 18;
     const ordered = [...rows].sort((a, b) => b.energy.value - a.energy.value);
     let previous = top - spacing;
+    let width = 260;
     const marks = ordered
       .map((row, i) => {
         const y = peak > 0 ? bottom - (row.energy.value / peak) * (bottom - top) : top;
@@ -452,13 +395,14 @@ function nrvNuclidePanel({ request, language, changeLanguage, selectAction }) {
         const spinLabel = row.spin
           ? "  " + spin(row.spin.startsWith("(") ? row.spin : "(" + row.spin + ")")
           : "";
+        width = Math.max(width, 108 + (label.length + spinLabel.length) * 7.6);
         return `<g><line x1="8" x2="65" y1="${y}" y2="${y}"/>
           <path d="M65 ${y} H72 L88 ${labelY} H93"/>
           <text x="99" y="${labelY}" dominant-baseline="central">${safe(label)}${spinLabel}</text></g>`;
       })
       .join("");
-    return `<figure class="ncp-diagram"><figcaption>Eₓ, ${unit("keV")}</figcaption>
-        <svg role="img" aria-label="${safe(t("diagram"))}" viewBox="0 0 260 ${peak > 0 ? 190 : 27}">${marks}</svg></figure>`;
+    return `<figure class="ncp-diagram"><figcaption>Eₓ, ${unit("MeV")}</figcaption>
+        <svg role="img" aria-label="${safe(t("diagram"))}" viewBox="0 0 ${width} ${peak > 0 ? 190 : 27}">${marks}</svg></figure>`;
   }
 
   const isGround = (row) => row.energy.value === 0 && !row.offset;
@@ -470,7 +414,7 @@ function nrvNuclidePanel({ request, language, changeLanguage, selectAction }) {
     const visible = [...(ground ? [ground] : []), ...excited.slice(0, card.levelCount)];
     const header = `<h3>${t("levels")}</h3>`;
     if (!visible.length) return header + `<p class="ncp-empty">${sectionMessage(card, "levels")}</p>`;
-    const labels = [`Eₓ, ${unit("keV")}`, "Jπ", "T½", t("source")];
+    const labels = [`Eₓ, ${unit("MeV")}`, "Jπ", "T½", t("source")];
     const showDiagram = card.diagram && initial.length;
     const shown = showDiagram ? diagram(initial) : table(labels, levelRows(visible));
     return (
@@ -606,10 +550,10 @@ function nrvNuclidePanel({ request, language, changeLanguage, selectAction }) {
     const q = data?.q_values?.rows || [];
     const qTable = (rows, quantityLabel) =>
       table(
-        [t("channel"), quantityLabel, t("quality")],
+        [t("channel"), quantityLabel + ", " + unit("MeV"), t("quality")],
         rows.map(
           (row) => `<tr><td>${safe(localize(localizedChannels[row.channel]) || row.channel)}</td>
-          <td>${quantity(row.energy)}</td><td>${row.energy.quality ? `<span>${safe(t(row.energy.quality))}</span>` : ""}${source(row.energy.source)}
+          <td>${quantity(row.energy, { showUnit: false })}</td><td>${row.energy.quality ? `<span>${safe(t(row.energy.quality))}</span>` : ""}${source(row.energy.source)}
           ${row.date ? `<small>${safe(row.date)}</small>` : ""}</td></tr>`,
         ),
       );
@@ -829,6 +773,7 @@ function nrvNuclidePanel({ request, language, changeLanguage, selectAction }) {
       entry,
       immediate,
       immediateBranches,
+      mapSegments: item?.decay_segments,
       preview,
       requests: new Set(),
       levelCount: 8,

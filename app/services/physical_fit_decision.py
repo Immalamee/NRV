@@ -4,6 +4,7 @@ import numpy as np
 
 from app.services.fit_quality import compare_fit_quality, evaluate_fit_quality
 from app.services.fit_protocol import assess_physical_result, build_physical_fit_policy
+from app.services.integration_defaults import opticmod_grid_check
 from app.services.optical_model import OpticalModelInput
 
 
@@ -250,12 +251,17 @@ def curve_distance(a, b):
 
 def baseline_usable(trial):
     calc = trial.get("calculation") or {}
-    return (
-        bool(calc)
-        and not trial.get("error")
-        and bool((trial.get("validation") or {}).get("ok"))
-        and (calc.get("numerical_protocol") or {}).get("converged") is True
-    )
+    if not calc or trial.get("error") or not (trial.get("validation") or {}).get("ok"):
+        return False
+    protocol = calc.get("numerical_protocol") or {}
+    if (calc.get("input") or {}).get("solver_mode") != "nrv_original":
+        return protocol.get("converged") is True
+    if protocol.get("convergence_checked") is not True or protocol.get("convergence_error"):
+        return False
+    measured = opticmod_grid_check(protocol.get("maximum_relative_curve_change"))
+    if measured["converged"]:
+        return protocol.get("converged") is True
+    return measured["grid_warning"] and protocol.get("grid_warning") is True
 
 
 def choose_baseline(ranked, preferred=None):
@@ -482,7 +488,13 @@ def final_decision(winner, trials, dataset, calculate, cancel, *, auto_fit, drif
     try:
         coarse_base = solve(inp)
         fine_base = solve({**inp, **fine})
-        if not paired(coarse_base, fine_base, common_grid=False) or not grid_stable(coarse_base, fine_base):
+        if native:
+            baseline_grid = _opticmod_refinement_protocol(coarse_base, fine_base)
+            result["baseline_grid_check"] = baseline_grid
+            baseline_grid_usable = baseline_grid["converged"] or baseline_grid["grid_warning"]
+        else:
+            baseline_grid_usable = grid_stable(coarse_base, fine_base)
+        if not baseline_grid_usable:
             raise ValueError("The baseline is unstable on the shared grid.")
         result.update(context=context(fine_base), baseline_quality=quality(fine_base))
         result["comparison_points"] = (fine_base.get("data_card") or {}).get("comparison_points", [])
@@ -518,7 +530,13 @@ def final_decision(winner, trials, dataset, calculate, cancel, *, auto_fit, drif
 
                 coarse_comparison, _ = compare(coarse_base, coarse_fit)
                 comparison, fitted_quality = compare(fine_base, fine_fit)
-                stable = grid_stable(coarse_fit, fine_fit)
+                if native:
+                    fitted_grid = _opticmod_refinement_protocol(coarse_fit, fine_fit)
+                    audit["numerical_protocol"] = {"fitted_solution_convergence": fitted_grid}
+                    stable = fitted_grid["converged"]
+                    grid_usable = stable or fitted_grid["grid_warning"]
+                else:
+                    stable = grid_usable = grid_stable(coarse_fit, fine_fit)
                 influence = one_fallback_point(fine_base, fine_fit)
                 audit.update(
                     quality=fitted_quality,
@@ -528,7 +546,7 @@ def final_decision(winner, trials, dataset, calculate, cancel, *, auto_fit, drif
                     dominant_fallback_angles=influence,
                 )
                 if (
-                    not stable
+                    not grid_usable
                     or coarse_comparison["accepted"] != comparison["accepted"]
                     or (comparison["accepted"] and influence)
                 ):
@@ -537,6 +555,14 @@ def final_decision(winner, trials, dataset, calculate, cancel, *, auto_fit, drif
                     audit["status"] = "accepted"
                     rank = fit_rank(trial, fitted_quality)
                     if np.isfinite(rank[0]) and (chosen is None or rank < chosen[0]):
+                        if native:
+                            trial = {
+                                **trial,
+                                "numerical_protocol": {
+                                    **(trial.get("numerical_protocol") or {}),
+                                    **audit["numerical_protocol"],
+                                },
+                            }
                         chosen = (rank, trial, fields, fine_fit, fitted_quality, comparison)
                 else:
                     audit["status"] = "baseline_retained"
@@ -570,8 +596,23 @@ def final_decision(winner, trials, dataset, calculate, cancel, *, auto_fit, drif
 def grid_stable(coarse, fine):
     if not paired(coarse, fine, common_grid=False):
         return False
+    return _grid_change(coarse, fine) < PROFILE["grid_relative_tolerance"]
+
+
+def _grid_change(coarse, fine):
     a, b = samples(coarse)[2], samples(fine)[2]
-    return bool(np.max(abs(a - b) / np.maximum(abs(b), 1e-12)) < PROFILE["grid_relative_tolerance"])
+    return float(np.max(abs(a - b) / np.maximum(abs(b), 1e-12)))
+
+
+def _opticmod_refinement_protocol(coarse, fine):
+    valid = paired(coarse, fine, common_grid=False) and all(
+        (calculation.get("validation_before") or {}).get("ok") for calculation in (coarse, fine)
+    )
+    return {
+        **opticmod_grid_check(_grid_change(coarse, fine) if valid else None),
+        "successful_step_fm": (coarse.get("input") or {}).get("radial_step"),
+        "refined_step_fm": (fine.get("input") or {}).get("radial_step"),
+    }
 
 
 def verified_calculation(trial, baseline, fit, q, comparison):

@@ -38,6 +38,12 @@ const fs = require("node:fs");
       );
       await p.waitForFunction(() => !overview.raf);
       report[mode + "-" + coord] = Date.now() - t;
+      if (mode === "mass") {
+        assert.match(await p.locator(".hub-map-legend b").innerText(), /МэВ|MeV/);
+        const uranium = p.locator('.hub-nuclide[data-nuclide="U-238"]');
+        assert.match(await uranium.getAttribute("aria-label"), /47[.,]307732\s+(МэВ|MeV)/);
+        assert.match(await uranium.locator(".chart-mass").textContent(), /47[.,]31/);
+      }
       assert.equal(await p.evaluate(() => overview.coordinateMode), coord);
       await p.screenshot({ path: `test-results/nuclide-map/${mode}-${coord}.png` });
     }

@@ -220,6 +220,9 @@ class SystematicsBatchRequest(BaseModel):
 
 
 class WorkspaceRequest(BaseModel):
+    series_ids: list[str] | None = None
+    stitch_series: bool | None = None
+    base: dict | None = None
     projectile: str | None = None
     target: str | None = None
     energy_mev: float | None = Field(None, gt=0)

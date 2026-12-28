@@ -124,14 +124,18 @@ def main():
     if args.download:
         download_tables()
         return
+    prepare_references(with_calculators=not args.reference_only)
+    if args.example:
+        initial_example()
+
+
+def prepare_references(*, with_calculators=False):
     manifest = json.loads((DATA / "manifest.json").read_text(encoding="utf-8"))
     with checked_archive("reference.zip", manifest["reference"]) as archive:
         unpack_reference(archive)
-    if not args.reference_only:
+    if with_calculators:
         with checked_archive("calculators.zip", manifest["calculators"]) as archive:
             install_calculators(archive, manifest["profiles"])
-    if args.example:
-        initial_example()
 
 
 if __name__ == "__main__":

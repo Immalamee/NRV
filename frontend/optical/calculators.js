@@ -348,7 +348,7 @@ function renderCalculatorFields(saved) {
   $("optical").classList.toggle("external-calculator", Boolean(profile));
   const settings = $("fitEngine")?.closest(".es-fit-settings");
   if (settings) {
-    if (profile) panel.after(settings);
+    if (profile) $("optical").querySelector(".es-workspace").append(settings);
     else $("optical").querySelector(".es-middle .fit-panel")?.append(settings);
     const standard = $("fitEngine").querySelector('[value="nrv_legacy"]');
     if (standard) standard.textContent = profile ? "Standard Fit (InternetOM)" : "Standard Fit (NRV1)";

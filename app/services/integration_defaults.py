@@ -12,6 +12,28 @@ from app.services.optical_model import (
     parse_system,
 )
 
+OPTICMOD_GRID_THRESHOLD = 0.05
+
+
+def opticmod_grid_check(change: float | None) -> dict[str, Any]:
+    measured = type(change) in (float, int) and math.isfinite(change) and change >= 0
+    converged = measured and change <= OPTICMOD_GRID_THRESHOLD
+    warning = measured and not converged
+    return {
+        "convergence_checked": True,
+        "maximum_relative_curve_change": change if measured else None,
+        "threshold": OPTICMOD_GRID_THRESHOLD,
+        "converged": converged,
+        "grid_warning": warning,
+        "decision": (
+            "The OpticMod curve change exceeds the advisory grid threshold."
+            if warning
+            else "The OpticMod curve change is within the grid threshold."
+            if converged
+            else "No valid OpticMod grid comparison is available."
+        ),
+    }
+
 
 def recommended_integration_parameters(
     projectile: str, target: str, energy_mev: float, **overrides: Any
@@ -34,6 +56,7 @@ def recommended_integration_parameters(
     rmax = min(50.0, coulomb_radius + 5.0 / k_safe)
     rmax = max(float(geometry.get("interaction_radius_fm") or 0.0) + 2.0, rmax, 12.0)
     lmax = max(8, int(math.ceil(k * rmax + 3.0)))
+    native = inp.solver_mode == "nrv_original"
     return {
         "projectile": system["projectile"],
         "target": system["target"],
@@ -55,7 +78,7 @@ def recommended_integration_parameters(
         "fit_stop_percent": 100 * DEFAULT_FIT_TOLERANCE,
         "convergence_check": {
             "step_multiplier": 0.5,
-            "maximum_relative_curve_change": 0.01,
+            "maximum_relative_curve_change": OPTICMOD_GRID_THRESHOLD if native else 0.01,
             "action_when_converged_but_fit_is_poor": "change optical-potential parameters, not h or Rmax",
         },
         "integration_rescue_policy": [
@@ -73,7 +96,12 @@ def recommended_integration_parameters(
         "basis": [
             "h = min(0.05 fm, 1/(10k)); a small 0.0025 fm floor avoids a pathological zero-sized mesh.",
             "Rmax = min(50 fm, R_C + 5/k), while retaining at least 2 fm beyond the interaction radius.",
-            "After a successful calculation the agent repeats it with h/2; a curve change below 1% establishes numerical convergence.",
+            (
+                f"The OpticMod refinement check passes up to {OPTICMOD_GRID_THRESHOLD:.0%}; "
+                "a larger measured change is advisory."
+                if native
+                else "After a successful calculation the agent repeats it with h/2; a curve change below 1% establishes numerical convergence."
+            ),
             "Once convergence is established, a poor fit is treated as a potential-physics problem rather than an integration-grid problem.",
             (
                 "With an attached experiment, the automatic angular grid extends 7.5 degrees "

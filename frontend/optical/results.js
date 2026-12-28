@@ -1,5 +1,5 @@
 import { state } from "../core/state.js";
-import { $, esc, localizedText, setOpticalField } from "../core/controls.js";
+import { $, esc, localizedText, setOpticalField, setExactField, toast } from "../core/controls.js";
 import { localText, tr } from "../core/language.js";
 import { fitModes } from "../fit-modes.js";
 import { fmt, opticalNumber } from "../charts/axes.js";
@@ -27,6 +27,7 @@ import {
   renderParameterComparison,
   seriesQualityHtml,
 } from "./summary.js";
+import { calculationJournalHtml, opticalInputMap, selectedGridJournalHtml } from "./trials.js";
 import { opticalFitTrial, refreshOmpCurvesButton } from "./comparison.js";
 import {
   describeOpticalExperiment,
@@ -332,7 +333,7 @@ function renderOpticalTables(r) {
     {
       yLabel,
       experimentalAngles: s.experimental_angles_deg || s.angles_deg,
-      measurements: r.experimental_measurements,
+      measurements: r.experimental_series ? r.experimental_measurements : undefined,
       experimentalSeries: r.experimental_series,
     },
   );
@@ -353,7 +354,23 @@ function renderOpticalTables(r) {
     : describeOpticalExperiment(r, selectedDatasetForCalculation() || state.hub.opticalRun?.dataset);
   const experiment = experimentDescriptionHtml(dataset);
   const outcome = opticalOutcome(r);
-  const resultText = opticalOutcomeHtml(outcome);
+  const rc = r.smart_fit;
+  const branch =
+    rc?.winner === "auto" ? localText("автоматический подбор", "automatic selection") : "Standard";
+  const warning = rc?.early
+    ? (rc.early === "numerical"
+        ? localText("Численная ошибка", "Numerical error")
+        : localText("Ошибка решателя", "Solver error")) +
+      ". " +
+      localText("Подбор остановлен досрочно", "Fit stopped early") +
+      ". " +
+      (rc.recovered
+        ? localText("Восстановление подтверждено", "Recovery verified")
+        : localText("Выбран Standard", "Standard selected"))
+    : "";
+  const resultText = rc
+    ? `<p>${rc.mode === "Smart" ? "Smart Fit (" + branch + ")" : "Standard"}, ${localText("решений", "solutions")} ${rc.solves}</p>${warning ? `<p>${esc(warning)}</p>` : ""}`
+    : opticalOutcomeHtml(outcome);
   const protocol = physicalDecisionHtml(r.physical_fit_decision, r.physical_omp_decision);
   const overview =
     experiment || resultText || protocol
@@ -366,8 +383,14 @@ function renderOpticalTables(r) {
     }
     ${experiment ? `<section class="es-experiment-description"><h3>${esc(tr("results_experimental_data"))}</h3>${experiment}</section>` : ""}</div>`
       : "";
+  if (warning) toast(warning);
   const reason = r.fit?.quality_decision?.reason || r.fit?.message;
   const warnings = [...(r.curve_diagnostics?.warnings || []), ...(r.curve_diagnostics_after?.warnings || [])];
+  const notices =
+    driftNoticeHtml(r) +
+    physicalNoticeHtml(r) +
+    normalizationNoticeHtml(r) +
+    warnings.map((w) => `<p>${esc(localizedText(w))}</p>`).join("");
   const solver = opticalSolverLabel(r);
   const adjustments = (r.integration_adjustments || []).map(({ field, requested, used }) => {
     const digits = field === "rmax" ? 3 : 2;
@@ -378,14 +401,19 @@ function renderOpticalTables(r) {
     outputAngles?.length === 2
       ? `θ (CM) ${opticalNumber(outputAngles[0])}-${opticalNumber(outputAngles[1])}°`
       : "";
+  const gridJournal = state.ompComparisonRun?.result === r ? selectedGridJournalHtml(state.workflow) : "";
+  const journalOpen = $("opticalSummary").querySelector(".es-result-diagnostics")?.open;
   const diagnostics =
-    solver || q.available || reason || warnings.length
-      ? `<details class="es-result-diagnostics"><summary>${esc(solver || tr("results_calculation_and_checks"))}</summary>
-    ${angularRange ? `<p>${esc(angularRange)}</p>` : ""}${adjustments.length ? `<p>${esc(adjustments.join(", "))}</p>` : ""}${qualityMetrics(q)}
-    ${reason ? `<p>${esc(localizedText(reason))}</p>` : ""}${driftNoticeHtml(r)}${physicalNoticeHtml(r)}${normalizationNoticeHtml(r)}
-    ${warnings.map((w) => `<p>${esc(localizedText(w))}</p>`).join("")}</details>`
+    solver || q.available || reason || warnings.length || gridJournal
+      ? calculationJournalHtml(
+          solver || tr("results_calculation_and_checks"),
+          `${gridJournal}${angularRange ? `<p>${esc(angularRange)}</p>` : ""}${adjustments.length ? `<p>${esc(adjustments.join(", "))}</p>` : ""}${qualityMetrics(q)}
+          ${reason ? `<p>${esc(localizedText(reason))}</p>` : ""}`,
+          journalOpen,
+        )
       : "";
-  $("opticalSummary").innerHTML = overview + seriesQualityHtml(r, q) + diagnostics;
+  const solverName = solver ? `<strong class="es-solver-name">${esc(solver)}</strong>` : "";
+  $("opticalSummary").innerHTML = overview + seriesQualityHtml(r, q) + solverName + notices + diagnostics;
   renderParameterComparison(r);
   renderLegacyResultTable(r);
   updateComponentStates();
@@ -406,6 +434,11 @@ function renderOpticalResult(result) {
   if (hubRun?.results.includes(result)) state.autofitTrials = hubRun.trials;
   else if (state.ompComparisonRun?.result === result) state.autofitTrials = state.ompComparisonRun.trials;
   else if (state.comparisonContext !== context) state.autofitTrials = [];
+  if (result.smart_fit && state.opticalResult === result && state.staleOpticalResult !== result) {
+    for (const [key, id] of Object.entries(opticalInputMap())) {
+      if (Object.hasOwn(result.fit.parameters, key)) setExactField(id, result.fit.parameters[key]);
+    }
+  }
   state.comparisonContext = context;
   state.ompComparisonResult = result;
   renderOpticalTables(result);

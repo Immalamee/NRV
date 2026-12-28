@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, model_validator
 
 class FitOptions(BaseModel):
     fit_strategy: Literal["standard", "smart"] | None = None
-    fit_kernel: Literal["native_legacy", "portable_standard", "scipy_trf"] | None = None
+    fit_kernel: Literal["native_legacy", "portable_standard", "scipy_trf", "smart_fit_rc"] | None = None
     fit_budget_calls: int | None = Field(None, gt=0, strict=True)
     fit_policy: Literal["math", "model"] | None = None
     fit_model_version: str | None = None
@@ -39,6 +39,10 @@ class FitOptions(BaseModel):
         mode = data.get("solver_mode") or "nrv_original"
         smart = data["fit_strategy"] == "smart"
         kernel = "scipy_trf" if smart else ("portable_standard" if external else "native_legacy")
+        if data.get("fit_kernel") == "smart_fit_rc":
+            if external or mode != "nrv_original" or data.get("fit_budget_calls") is not None:
+                raise ValueError("Smart Fit RC requires OpticMod and its own budget")
+            kernel = "smart_fit_rc"
         engine = "nrv_ai" if smart else "nrv_legacy"
         if data.get("fit_kernel") not in (None, kernel) or data.get("fit_engine") not in (None, engine):
             raise ValueError("Conflicting fitting strategy, kernel or engine")

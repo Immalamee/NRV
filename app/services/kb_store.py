@@ -3,10 +3,12 @@ from __future__ import annotations
 import hashlib
 import json
 import time
+from contextvars import ContextVar
 from pathlib import Path
 from threading import Lock
 from typing import Any
 
+from app.sessions import SERVER, private
 from app.config import KB_ROOT
 from app.services.dataset_frame import canonical_dataset_frame, normalize_dataset_observable
 from app.services.json_files import records
@@ -43,9 +45,11 @@ PATHS = {
 
 _COUNT_CACHE: dict[str, tuple[int, int, int]] = {}
 _DATASET_WRITE_LOCK = Lock()
+frozen_series = ContextVar("frozen_series", default=None)
 
 
 def _count_records(path: Path) -> int:
+    path = private(path)
     if not path.is_file():
         return 0
     stat = path.stat()
@@ -65,6 +69,7 @@ def _count_records(path: Path) -> int:
 
 
 def _append(path: Path, record: dict[str, Any]) -> dict[str, Any]:
+    path = private(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     stored = {"saved_at": int(time.time()), **record}
     with path.open("a", encoding="utf-8") as stream:
@@ -73,12 +78,25 @@ def _append(path: Path, record: dict[str, Any]) -> dict[str, Any]:
 
 
 def _read(path: Path, limit: int = 100) -> list[dict[str, Any]]:
-    if not path.exists():
-        return []
-    lines = path.read_text(encoding="utf-8").splitlines()
+    sources = [private(path)]
+    if SERVER and path == PATHS["datasets"]:
+        sources.insert(0, KB_ROOT / "published" / "dataset_frames.jsonl")
+    lines = [
+        line
+        for source in sources
+        if source.exists()
+        for line in source.read_text(encoding="utf-8").splitlines()
+    ]
     if limit > 0:
         lines = lines[-limit:]
-    return list(records(reversed(lines)))
+    rows = list(records(reversed(lines)))
+    snapshot = frozen_series.get()
+    if snapshot and path in (PATHS["datasets"], PATHS["dataset_events"]):
+        frames = path == PATHS["datasets"]
+        key = "id" if frames else "dataset_id"
+        fixed = snapshot["datasets"] if frames else snapshot["events"]
+        rows = fixed + [row for row in rows if row.get(key) not in snapshot["ids"]]
+    return rows
 
 
 def _contains_id(path: Path, record_id: str) -> bool:
@@ -157,6 +175,8 @@ def read_rules(limit: int = 100) -> list[dict[str, Any]]:
 
 def append_dataset_frame(record: dict[str, Any], source: str = "manual") -> dict[str, Any]:
     frame = canonical_dataset_frame(record, source=source)
+    if SERVER and source == "user_csv":
+        frame["id"] = _stable_id("DS", frame["id"], json.dumps(frame["points"], sort_keys=True))
     with _DATASET_WRITE_LOCK:
         existing = {str(item.get("id")): item for item in _read(PATHS["datasets"], 0)}
         previous = existing.get(str(frame["id"]))
@@ -418,7 +438,7 @@ def accept_article_extractions(limit: int = 20) -> dict[str, Any]:
 
 
 def overview(*, synchronize: bool = True) -> dict[str, Any]:
-    sync_result = sync_article_extractions_to_kb(0) if synchronize else None
+    sync_result = sync_article_extractions_to_kb(0) if synchronize and not SERVER else None
     return {
         "storage": "SQL-free YAML + JSONL",
         "counts": {

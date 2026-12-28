@@ -1,5 +1,6 @@
+import { attachHubCalculations } from "../hub-research.js";
 import { state } from "../core/state.js";
-import { $, setOpticalField, toast } from "../core/controls.js";
+import { $, setExactField, toast } from "../core/controls.js";
 import { api } from "../core/api.js";
 import { showPage } from "../core/navigation.js";
 import { tr } from "../core/language.js";
@@ -96,11 +97,14 @@ async function resumeHubCheckpoint(source, checkpoint, changes = {}) {
 async function confirmHubPlan(message, continuation = null) {
   const hub = state.hub,
     plan = message.plan;
+  const restoring = Boolean(
+    plan?.job_id &&
+      message.calculationJob === plan.job_id &&
+      ["queued", "running"].includes(message.planStatus),
+  );
   if (
-    !plan?.ready ||
-    plan.job_id ||
-    message.planDismissed ||
-    message.planSuperseded ||
+    !plan ||
+    (!restoring && (!plan.ready || plan.job_id || message.planDismissed || message.planSuperseded)) ||
     confirmingHubPlans.has(message) ||
     hub.activeRequest
   )
@@ -109,7 +113,7 @@ async function confirmHubPlan(message, continuation = null) {
   if (opticalPlan && (state.activeOpticalJob || state.opticalSubmitting || state.managedAgentSubmitting))
     return toast(tr("workflow_running"));
   const generation = hub.generation;
-  if (plan.uses_workspace && message.planSnapshot !== JSON.stringify(hubPotentialSnapshot())) {
+  if (!restoring && plan.uses_workspace && message.planSnapshot !== JSON.stringify(hubPotentialSnapshot())) {
     message.planError = tr("execution_calculator_inputs_changed_revise_the_plan");
     renderHubMessages();
     return;
@@ -119,7 +123,9 @@ async function confirmHubPlan(message, continuation = null) {
   let lastStatus = "";
   try {
     let confirmed, frame;
-    if (continuation) {
+    if (restoring) {
+      confirmed = plan;
+    } else if (continuation) {
       const { source, checkpoint, changes } = continuation;
       const started = await api(
         `/hub/jobs/${encodeURIComponent(source.plan.job_id)}/resume/${encodeURIComponent(checkpoint.id)}`,
@@ -144,8 +150,9 @@ async function confirmHubPlan(message, continuation = null) {
       ]);
     }
     if (generation !== hub.generation) return;
+    if (message.plan !== plan || confirmed.id !== plan.id || confirmed.revision !== plan.revision) return;
     message.plan = confirmed;
-    hub.presentedPlanJob = confirmed.job_id;
+    if (!message.planSuperseded) hub.presentedPlanJob = confirmed.job_id;
     if (!state.activeOpticalJob) {
       state.activeOpticalJob = ownedJob = confirmed.job_id;
       updateScientificFitAvailability();
@@ -154,10 +161,15 @@ async function confirmHubPlan(message, continuation = null) {
     const optical = first?.input?.solver_mode;
     const decay = ["alpha", "beta", "ec"].includes(first?.action);
     if (optical) {
-      openHubSection("elastic");
+      message.calculationJob = confirmed.job_id;
+      message.planStatus = "queued";
+      saveHubMessages();
+      renderHubMessages();
+    }
+    if (optical && !message.planSuperseded && !restoring) {
       $("wsProjectile").value = first.input.projectile;
       $("wsTarget").value = first.input.target;
-      setOpticalField("wsEnergy", first.input.energy_mev);
+      setExactField("wsEnergy", first.input.energy_mev);
       $("wsEnergyFrame").value = first.input.energy_frame;
       const dataset = frame || datasetById(first.input.dataset_frame_id);
       state.hub.opticalRun = null;
@@ -180,17 +192,25 @@ async function confirmHubPlan(message, continuation = null) {
       });
       $(first.action === "alpha" ? "alphaResult" : "betaResult").textContent = confirmed.job_id;
     }
-    const snapshot = optical ? opticalInputSnapshot() : null;
+    const snapshot = optical && !restoring ? opticalInputSnapshot() : null;
     const id = encodeURIComponent(confirmed.job_id);
     const deadline = Date.now() + 15 * 60 * 1000;
     while (generation === hub.generation && Date.now() < deadline) {
       const job = await api(`/jobs/${id}?summary=true`);
       if (generation !== hub.generation) return;
-      message.planStatus = job.status;
+      if (
+        message.plan !== confirmed ||
+        (message.calculationJob && message.calculationJob !== confirmed.job_id)
+      )
+        return;
+      if (job.status !== "completed") message.planStatus = job.status;
+      if (optical) message.standardProgress = { progress: job.progress, stage: job.stage };
       lastStatus = job.status;
       if (
         hub.presentedPlanJob === confirmed.job_id &&
         optical &&
+        !message.planSuperseded &&
+        snapshot === opticalInputSnapshot() &&
         ["queued", "running"].includes(job.status)
       ) {
         consumeOpticalJobPreview(job.result_preview || { stage: job.stage }, job);
@@ -201,7 +221,10 @@ async function confirmHubPlan(message, continuation = null) {
         const result = (await api(`/jobs/${id}`)).result;
         if (generation !== hub.generation) return;
         if (continuation) continuation.checkpoint.resumedJob = confirmed.job_id;
+        if (message.plan !== confirmed) return;
+        message.planStatus = job.status;
         const steps = result.steps || [];
+        if (optical) attachHubCalculations(message, confirmed.job_id, steps, frame);
         message.planStepResults = steps.map(({ action, branch, energy, status }) => ({
           action,
           branch,
@@ -246,6 +269,10 @@ async function confirmHubPlan(message, continuation = null) {
         else if (message.checkpoints.length) message.planStatus = "paused";
         const completed = steps.find((step) => step.action === first.action)?.result;
         if (hub.presentedPlanJob !== confirmed.job_id) return;
+        if (message.planSuperseded) {
+          if (optical) updateAgentProgress({ status: "idle" });
+          return;
+        }
         if (optical)
           updateAgentProgress({
             status: result.partial ? "failed" : message.checkpoints.length ? "paused" : "completed",
@@ -255,7 +282,9 @@ async function confirmHubPlan(message, continuation = null) {
           const matching = steps.filter(
             (step) => step.branch === first.branch && step.energy === first.energy,
           );
-          const opticalResults = matching.flatMap((step) => (step.result ? [step.result] : []));
+          const opticalResults = matching.flatMap((step) =>
+            step.result?.series?.calculated_before?.length ? [step.result] : [],
+          );
           state.trace = steps.flatMap((step) =>
             (step.trace || step.result?.adaptive_trace || []).map((node) => ({
               ...node,
@@ -288,7 +317,9 @@ async function confirmHubPlan(message, continuation = null) {
               matching.find((step) => step.action === "fit" && step.status !== "completed")?.error ||
               confirmed.warnings.find((line) => line.startsWith("No compatible fit dataset"));
             hub.opticalRun = { dataset: state.currentDataset, results: opticalResults, trials, fitIssue };
-            presentHubOpticalResult(opticalResults.at(-1));
+            const selected = message.standardVariants.find((row) => row.id === message.standardSelection);
+            const calculation = selected && steps[selected.step].result;
+            presentHubOpticalResult(opticalResults.includes(calculation) ? calculation : opticalResults[0]);
           }
           if (message.checkpoints.length) {
             const link = document.createElement("button");
@@ -321,8 +352,9 @@ async function confirmHubPlan(message, continuation = null) {
   } catch (error) {
     if (generation === hub.generation) {
       message.planError = error.message;
+      if (ownedJob && lastStatus !== "cancelled") message.planStatus = "failed";
       if (continuation && !message.plan.job_id) message.planDismissed = true;
-      if (opticalPlan && ownedJob && hub.presentedPlanJob === ownedJob) {
+      if (opticalPlan && ownedJob && !message.planSuperseded && hub.presentedPlanJob === ownedJob) {
         updateAgentProgress({ status: lastStatus === "cancelled" ? "cancelled" : "failed" });
         $("opticalSummary").textContent = lastStatus === "cancelled" ? tr("workflow_stopped") : error.message;
       }

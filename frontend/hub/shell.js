@@ -1,6 +1,7 @@
 import { state } from "../core/state.js";
 import { $, esc, toast } from "../core/controls.js";
 import { api } from "../core/api.js";
+import { cancelOpticalJob } from "../optical/jobs.js";
 import { showPage } from "../core/navigation.js";
 import { toggleLanguage, tr } from "../core/language.js";
 import { nrvNuclidePanel } from "../nuclide-panel.js";
@@ -11,11 +12,11 @@ import {
   continueHubResearch,
   openHubResearchCalculator,
   paintHubPlanDataset,
-  restoreHubResearch,
+  watchHubResearch,
   showHubPlanOmpPreview,
   updateHubResearchChoice,
 } from "../hub-research.js";
-import { closeHubNuclide, openHubNuclide } from "../nuclides/map.js";
+import { collapseHubMap, closeHubNuclide, openHubNuclide } from "../nuclides/map.js";
 import { openAlphaFromNuclide } from "../decay/alpha.js";
 import { openBetaFromNuclide } from "../decay/beta.js";
 import { renderHubMessages, restoreHubMessages, saveHubMessages } from "./messages.js";
@@ -27,6 +28,7 @@ import {
   sendHubMessage,
   uploadHubAttachment,
   useHubDataset,
+  watchHubCalculation,
 } from "./chat.js";
 import { loadHubSections, openHubSection } from "./sections.js";
 
@@ -105,6 +107,24 @@ function initMainHub() {
   restoreHubResearch();
 }
 
+function restoreHubResearch() {
+  for (const message of state.hub.messages) {
+    if (message.calculationJob && ["queued", "running"].includes(message.planStatus)) {
+      if (!message.plan) void watchHubCalculation(message.calculationJob, message);
+      else if (message.calculationJob === message.plan.job_id) void confirmHubPlan(message);
+      continue;
+    }
+    if (!message.plan?.standard) continue;
+    if (
+      message.plan.job_id &&
+      !message.standardVariants &&
+      !["failed", "cancelled"].includes(message.planStatus)
+    ) {
+      void watchHubResearch(message);
+    }
+  }
+}
+
 function hubShellHtml() {
   const backButton =
     `<button class="hub-soft-btn" type="button" data-click="hubBackHome">` +
@@ -180,7 +200,7 @@ function bindHubEvents() {
   });
   feed.addEventListener("change", (event) => {
     const message = state.hub.messages[Number(event.target.closest("[data-hub-index]")?.dataset.hubIndex)];
-    if (message?.plan?.standard) changeHubResearchControl(message, event.target);
+    if (message?.standardVariants?.length) changeHubResearchControl(message, event.target);
   });
   $("hubMessages")?.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-hub-action]");
@@ -230,6 +250,11 @@ function bindHubEvents() {
         void openHubResearchCalculator(message, button);
         break;
       case "research-cancel": {
+        if (message.calculationJob) {
+          if (message.calculationJob === state.activeOpticalJob)
+            void cancelOpticalJob(message.calculationJob);
+          break;
+        }
         const plan = message.plan;
         button.disabled = true;
         void api(`/hub/plans/${encodeURIComponent(plan.id)}/jobs/${encodeURIComponent(plan.job_id)}/cancel`, {
@@ -328,6 +353,7 @@ function hubBackHome() {
   state.betaDecay.controller?.abort();
   state.betaDecay.sequence++;
   closeHubDrawer();
+  collapseHubMap(false);
   closeHubNuclide();
   $("hub").dataset.view = "home";
   $("hubStage")?.classList.remove("active");

@@ -102,6 +102,10 @@ async function main() {
     const response = await confirmation;
     assert.equal(response.status(), 200, await response.text());
     const confirmed = await response.json();
+    assert.equal(await page.locator(".page.active").getAttribute("id"), "hub");
+    await page.locator(".hub-plan").last().locator(".hub-research .chart svg").waitFor({ timeout: 60000 });
+    await screenshot("hub-plan-inline");
+    await page.locator(".hub-plan").last().locator('[data-hub-action="research-calculator"]').click();
     await page.locator("#optical.active").waitFor();
     assert.equal(Number(await page.locator("#wsEnergy").inputValue()), 136);
     assert.equal(await page.locator("#solverMode").inputValue(), "nrv_original");
@@ -191,13 +195,13 @@ async function main() {
       assert.equal(started.status(), 200, await started.text());
       const { job_id } = await started.json();
       if (verifyOptical) {
-        await page.locator("#optical.active").waitFor();
+        await page.locator("#hub.active").waitFor();
         assert.equal(
           await page.locator("#wsDataset").inputValue(),
           plan.steps.find((step) => step.action === "fit").input.dataset_frame_id,
         );
-        await page.locator('#opticalSummary [data-click="cancelOpticalJob"]').waitFor();
-        assert.ok(await page.locator("#agentProgress").isVisible());
+        await page.locator(".hub-plan").last().locator('[data-hub-action="research-cancel"]').waitFor();
+        assert.ok(await page.locator(".hub-research-progress").last().isVisible());
       }
       let job;
       const stages = new Set();
@@ -211,6 +215,14 @@ async function main() {
       job = await (await page.request.get(`${base}/api/jobs/${job_id}`)).json();
       await page.waitForFunction(() => !state.activeOpticalJob);
       if (verifyOptical) {
+        const variants = page.locator(".hub-plan").last().locator("[data-research-selection]");
+        const selected = await page.evaluate(() =>
+          state.hub.messages.findLast((m) => m.plan).standardVariants.find((v) => v.action === "fit"),
+        );
+        await variants.selectOption(selected.id);
+        await page.locator(".hub-plan").last().locator('[data-hub-action="research-calculator"]').click();
+        await page.locator('[data-es-mode="professional"]').click();
+        await page.locator("#optical.active").waitFor();
         assert.ok(stages.has("fit"), JSON.stringify([...stages]));
         assert.equal(await page.locator("#agentProgressPercent").innerText(), "100%");
         await verifyOptical(job.result.steps);
@@ -759,8 +771,10 @@ async function standardResearch() {
     const available = page.locator("[data-research-curve]:enabled");
     await available.nth(1).check();
     await page.locator(".hub-research-head").scrollIntoViewIfNeeded();
+    await graph.locator("svg").waitFor();
     await shot("06-curves-fit-ru");
     await lang("en");
+    await graph.locator("svg").waitFor();
     await shot("07-curves-fit-en");
     const picked = await ask("show first potential");
     assert.equal(picked.variant_reference.job_id, run.plan.job_id);

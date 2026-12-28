@@ -143,7 +143,10 @@ async def modules_run_upload(module_id: str, request: Request):
 
 @router.get("/modules/runs/{run_id}/files/{relative_path:path}")
 def modules_run_file(run_id: str, relative_path: str, request: Request):
-    _require_local_module_access(request)
+    from app.sessions import SERVER
+
+    if not SERVER:
+        _require_local_module_access(request)
     try:
         path = resolve_run_artifact(run_id, relative_path)
         return FileResponse(

@@ -289,11 +289,19 @@ def _card_mode(mode):
     return {**mode, "category": color, "status": status}
 
 
-def card_branches(nuclide):
+def card_branches(nuclide, *, z=None, a=None):
+    palette, _ = nrv1_map()
+    bands = (palette or {}).get(f"{z}:{a}")
+    segments = (
+        [dict(category=color, weight=weight) for color, weight in bands]
+        if bands
+        else nuclide.get("decay_segments", [])
+    )
     modes = [mode if "status" in mode else _card_mode(mode) for mode in nuclide.get("decay_modes", [])]
     source = nuclide.get("decay_source", {})
     return {
         "modes": modes,
+        "segments": segments,
         "source": source.get("name", "NUBASE2020"),
         "available": source.get("available", False),
     }

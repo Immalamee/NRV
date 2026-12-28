@@ -6,6 +6,7 @@ import re
 from time import time
 from uuid import uuid4
 
+from app.sessions import private
 from app.config import STORAGE_ROOT
 from app.services.workflow_store import _json_safe
 
@@ -18,7 +19,7 @@ _last_cleanup = 0.0
 def _path(owner, name):
     if not re.fullmatch(r"[0-9a-f]{64}", owner) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name):
         raise ValueError("Invalid plan reference.")
-    return ROOT / owner / (name + ".json")
+    return private(ROOT) / owner / (name + ".json")
 
 
 def read(owner, name):
@@ -49,7 +50,7 @@ def write(owner, name, data):
     now = time()
     if now - _last_cleanup >= 3600:
         _last_cleanup = now
-        for expired in ROOT.glob("*/*.json"):
+        for expired in private(ROOT).glob("*/*.json"):
             try:
                 if now - expired.stat().st_mtime > TTL:
                     expired.unlink()

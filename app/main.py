@@ -1,6 +1,8 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 import re
+import asyncio
+from app.sessions import SERVER
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
@@ -21,13 +23,27 @@ if not re.fullmatch(r"\d+\.\d+\.\d+(?:\.\d+)?", FRONTEND_BUILD):
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     # В старых запусках статьи сохранялись отдельно от базы знаний
-    sync_article_extractions_to_kb(0)
+    if not SERVER:
+        sync_article_extractions_to_kb(0)
     from app.services import job_queue
 
+    async def maintenance():
+        while True:
+            await asyncio.sleep(2)
+            try:
+                await asyncio.to_thread(job_queue.expire)
+            except OSError:
+                import logging
+
+                logging.getLogger("uvicorn.error").exception("Session cleanup will retry")
+
     job_queue.start()
+    cleanup = asyncio.create_task(maintenance()) if SERVER else None
     try:
         yield
     finally:
+        if cleanup:
+            cleanup.cancel()
         job_queue.shutdown()
 
 
@@ -49,7 +65,11 @@ async def disable_frontend_cache(request: Request, call_next):
     """У файлов интерфейса постоянные имена, поэтому после обновления браузер может смешать две версии"""
     response = await call_next(request)
     path = request.url.path
-    if path == "/" and not re.fullmatch(r"[A-Za-z0-9_-]{43}", request.cookies.get("nrv_hub_session", "")):
+    if (
+        not SERVER
+        and path == "/"
+        and not re.fullmatch(r"[A-Za-z0-9_-]{43}", request.cookies.get("nrv_hub_session", ""))
+    ):
         from secrets import token_urlsafe
 
         response.set_cookie(
@@ -67,10 +87,18 @@ async def disable_frontend_cache(request: Request, call_next):
     return response
 
 
+if SERVER:
+    from app.server_access import server_access
+
+    app.middleware("http")(server_access)
+
+
 @app.get("/", response_class=HTMLResponse)
-def index():
+def index(request: Request = None):
     index_path = Path(FRONTEND_ROOT) / "index.html"
     html = index_path.read_text(encoding="utf-8")
+    if SERVER:
+        html = html.replace("<head>", f'<head><meta name="nrv-session" content="{request.state.tag}">', 1)
 
     html = re.sub(
         r"""(?P<asset>/static/[^"'?\s]+\.(?:css|js))(?:\?v=[^"'\s]*)?(?=["'])""",

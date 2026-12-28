@@ -211,7 +211,15 @@ def normalize_points(points: Any) -> list[dict[str, float]]:
         direct_error = _num(item.get("uncertainty", item.get("error")))
         direct_percent = _num(item.get("uncertainty_percent", item.get("error_percent")))
         declared_mode = _declared_uncertainty_mode(item)
-        if direct_percent is not None:
+        # Повторная нормализация готовой абсолютной ошибки не должна терять последний разряд.
+        if (
+            direct_error is not None
+            and declared_mode == "absolute"
+            and abs(value) > 1e-300
+            and direct_percent == 100.0 * abs(direct_error) / abs(value)
+        ):
+            error = abs(direct_error)
+        elif direct_percent is not None:
             error = abs(value) * abs(direct_percent) / 100.0
         elif direct_error is not None and declared_mode == "percent":
             direct_percent = abs(direct_error)
@@ -253,12 +261,13 @@ def normalize_points(points: Any) -> list[dict[str, float]]:
         out.append(point)
     out.sort(key=lambda p: (p["angle_deg"], p["value"], p.get("uncertainty", -1.0)))
     deduped: list[dict[str, float]] = []
-    seen: set[tuple[float, float, float | None]] = set()
+    seen: set[tuple[float, float, float | None, str | None]] = set()
     for point in out:
         key = (
             round(point["angle_deg"], 10),
             round(point["value"], 12),
             round(point["uncertainty"], 12) if "uncertainty" in point else None,
+            point.get("id"),
         )
         if key in seen:
             continue
@@ -590,6 +599,10 @@ def canonical_dataset_frame(
     )
     if converted_points:
         points = normalize_points(converted_points)
+    if source == "merged_catalog" and metadata.get("merge_policy") == "preserve_source_series":
+        # Already validated CM points. Generic import normalization coalesces equal rows
+        # and drops series IDs, which would lose independent observations on readback.
+        points = [dict(point) for point in raw["points"]]
     previous_audit = metadata.get("coordinate_conversion") or {}
     metadata["coordinate_conversion"] = (
         previous_audit

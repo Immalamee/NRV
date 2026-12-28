@@ -9,6 +9,7 @@ import sqlite3
 import time
 from uuid import uuid4
 
+from app.sessions import private
 from app.config import STORAGE_ROOT
 from . import metrics
 
@@ -33,7 +34,7 @@ def digest(value):
 
 @contextmanager
 def database(root=None):
-    path = root or ROOT
+    path = root or private(ROOT)
     path.mkdir(exist_ok=True, parents=True)
     with closing(sqlite3.connect(path / "events.sqlite", timeout=30)) as db, db:
         db.execute("""CREATE TABLE IF NOT EXISTS events (
@@ -338,6 +339,7 @@ def complete(log, result, workflow, options):
             after=calc.get("quality_after"),
             dataset_sha256=digest(dataset.get("points")),
             points=measurements(calc, dataset),
+            **({"smart_fit": calc["smart_fit"]} if calc.get("smart_fit") else {}),
         ),
     )
     log.terminal("session_finished")
@@ -374,7 +376,11 @@ def recording(options, previous, workflow):
         external = options.get("external_calculator") or {}
         version = external.get("profile_revision")
         solver = external.get("calculator_id") or options.get("solver_mode") or "nrv_original"
-        if solver == "nrv_original":
+        if options.get("fit_kernel") == "smart_fit_rc":
+            from app.services.smart_fit import VERSION
+
+            version = VERSION
+        elif solver == "nrv_original":
             from nrv_opticmod.runner import status
 
             version = status().get("binary_sha256")
@@ -419,7 +425,7 @@ def recording(options, previous, workflow):
 
 
 def import_legacy(records):
-    root = ROOT / "imported"
+    root = private(ROOT) / "imported"
     for row in records:
         key = digest(row)
         log = Journal(sid=key, root=root)

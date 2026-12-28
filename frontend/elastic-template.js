@@ -1,11 +1,33 @@
 import { state } from "./core/state.js";
 import { $, nrvNumberValue, setOpticalField } from "./core/controls.js";
 import { tr } from "./core/language.js";
+import { mountRules, syncRules } from "./optical/constraints.js";
 import { fitModes } from "./fit-modes.js";
 import { opticalNumber } from "./charts/axes.js";
 import { scheduleScientificRefresh } from "./charts/interaction.js";
 import { FIT_PARAMS } from "./optical/parameters.js";
 import { updateScientificFitAvailability } from "./optical/availability.js";
+
+function setElasticMode(value) {
+  const mode = value === "professional" ? value : "advanced";
+  const root = $("optical");
+  root.dataset.elasticMode = mode;
+  for (const button of root.querySelectorAll("[data-es-mode]"))
+    button.setAttribute("aria-pressed", String(button.dataset.esMode === mode));
+  try {
+    sessionStorage.setItem("nrv.elastic.mode", mode);
+  } catch {
+    // The active page still owns its mode when storage is unavailable.
+  }
+}
+
+function focusOpticalField(control) {
+  if (!control) return;
+  if (!control.getClientRects().length) setElasticMode("professional");
+  for (let parent = control.parentElement; parent && parent.id !== "optical"; parent = parent.parentElement)
+    if (parent.tagName === "DETAILS") parent.open = true;
+  control.focus();
+}
 
 /* Переносим сами элементы формы, чтобы сохранить введённые значения и обработчики */
 function initElasticTemplate() {
@@ -56,6 +78,7 @@ function initElasticTemplate() {
     "Max steps": "Макс. шагов",
     "Stop Δχ²/χ²": "Порог Δχ²/χ²",
     "Fit settings": "Настройки подгонки",
+    "Standard settings": "Настройки Standard",
     "Fitted parameters": "Варьируемые параметры",
     "Real part of Optical Potential": "Действительная часть потенциала",
     "Imaginary part of Optical Potential": "Мнимая часть потенциала",
@@ -64,6 +87,8 @@ function initElasticTemplate() {
     "Folding potential": "Фолдинг-потенциал",
     "More controls": "Дополнительные команды",
     Solver: "Решатель",
+    Advanced: "Расширенный",
+    Professional: "Профессиональный",
     "Limit (fraction)": "Предел (доля)",
     "Folding - unavailable": "Folding - недоступен",
     "Auto Fit details": "Детали подбора",
@@ -151,12 +176,7 @@ function initElasticTemplate() {
   }
   reaction.append(reactionGrid);
   const datasetRow = el("div", "es-dataset-row");
-  append(
-    datasetRow,
-    field("wsDataset", "Dataset"),
-    nodes.get("combineSeries"),
-    find('[data-click="clearWorkspaceDataset"]'),
-  );
+  append(datasetRow, field("wsDataset", "Dataset"), find('[data-click="clearWorkspaceDataset"]'));
   append(
     dataset,
     datasetRow,
@@ -164,13 +184,24 @@ function initElasticTemplate() {
     nodes.get("experimentSeriesPopover"),
     nodes.get("experimentSeriesStatus"),
   );
-  const solverPanel = panel("es-solver-panel");
-  append(solverPanel, field("solverMode", "Solver"), nodes.get("calculatorImport"));
-  append(top, reaction, solverPanel, dataset);
+  const modePanel = panel("es-mode-panel");
+  const modeSwitch = el("div", "es-mode-switch");
+  modeSwitch.setAttribute("role", "group");
+  modeSwitch.setAttribute("data-hub-label", "elastic_mode");
+  modeSwitch.setAttribute("aria-label", tr("elastic_mode"));
+  for (const title of ["Advanced", "Professional"]) {
+    const button = mark(el("button", ""), title);
+    button.type = "button";
+    button.dataset.esMode = title.toLowerCase();
+    button.onclick = () => setElasticMode(button.dataset.esMode);
+    modeSwitch.append(button);
+  }
+  modePanel.append(modeSwitch);
+  append(top, reaction, modePanel, dataset);
   const preset = el("p", "es-starting-potential");
   preset.id = "opticalStartingPotential";
   preset.setAttribute("role", "status");
-  append(workspace, top, preset, nodes.get("calculatorFields"), parameters);
+  append(workspace, top, preset, parameters);
 
   const forms = el("div", "es-form-pair");
   for (const real of [true, false]) {
@@ -280,7 +311,14 @@ function initElasticTemplate() {
   const potentialSource = nodes.get("sourceMode").closest("label");
   potentialSource.classList.add("es-field", "es-potential-source");
   const autoGrid = nodes.get("autoIntegrationGrid").closest("label");
-  append(extraBody, potentialSource, autoGrid, keep.files, keep.file, keep.context, keep.hint);
+  const solverPanel = el("div", "es-solver-panel");
+  append(
+    solverPanel,
+    field("solverMode", "Solver"),
+    nodes.get("calculatorImport"),
+    nodes.get("calculatorFields"),
+  );
+  append(extraBody, solverPanel, potentialSource, autoGrid, keep.files, keep.file, keep.context, keep.hint);
   extra.append(extraBody);
 
   const actions = panel("es-actions"),
@@ -293,7 +331,7 @@ function initElasticTemplate() {
   cancel.type = "button";
   cancel.hidden = true;
   cancel.dataset.click = "cancelOpticalJob";
-  actions.append(cancel);
+  controls.append(cancel);
   const fit = keep.fitPanel,
     fitHeader = el("div", "es-fit-heading");
   append(fitHeader, heading("Fitted parameters", "fitted_parameters"), nodes.get("fitCount"));
@@ -320,12 +358,14 @@ function initElasticTemplate() {
   fitModes.mount(fitFooter);
   const fitSettings = el("section", "es-fit-settings");
   const fitSettingsHeading = el("div", "es-fit-settings-heading");
-  append(fitSettingsHeading, heading("Fit settings"), nodes.get("fitLimitDrift").closest("label"));
+  const settingsTitle = heading("Fit settings");
+  append(fitSettingsHeading, settingsTitle, nodes.get("fitLimitDrift").closest("label"));
   const fitControls = el("div", "es-fit-controls");
   append(fitControls, fittingControls, legacyControls, field("fitDrift", "Limit (fraction)"));
   append(fitSettings, fitSettingsHeading, fitControls, keep.fitOptions, fitFooter);
   fit.replaceChildren();
   append(fit, fitHeader, nodes.get("fitChecks"), fitSettings);
+  mountRules(fitHeader, fitSettings);
   middle.append(fit);
   const charts = keep.charts;
   charts.classList.add("es-chart-col");
@@ -337,6 +377,13 @@ function initElasticTemplate() {
   append(parameters, left, middle);
   append(layout, workspace, charts, extra, results);
   root.replaceChildren(layout, nodes.get("solverComparisonPanel"));
+  let savedMode;
+  try {
+    savedMode = sessionStorage.getItem("nrv.elastic.mode");
+  } catch {
+    savedMode = "advanced";
+  }
+  setElasticMode(savedMode);
 
   const nativeNumberInputs = new Set(layout.querySelectorAll('input[type="number"]'));
   const lastRoundedValues = new WeakMap();
@@ -344,7 +391,7 @@ function initElasticTemplate() {
     "input",
     (event) => {
       const input = event.target;
-      if (!nativeNumberInputs.has(input)) return;
+      if (!nativeNumberInputs.has(input) || input.closest("#fitBounds")) return;
       const lastRounded = lastRoundedValues.get(input);
       // Округляем только по 4-й цифре
       if (
@@ -368,7 +415,12 @@ function initElasticTemplate() {
     "change",
     (event) => {
       const input = event.target;
-      if (!nativeNumberInputs.has(input) || !Number.isFinite(input.valueAsNumber)) return;
+      if (
+        !nativeNumberInputs.has(input) ||
+        input.closest("#fitBounds") ||
+        !Number.isFinite(input.valueAsNumber)
+      )
+        return;
       lastRoundedValues.delete(input);
       setOpticalField(input.id, input.value);
     },
@@ -437,6 +489,8 @@ function initElasticTemplate() {
     const fragment = document.createDocumentFragment();
     for (const [title, keys] of groups) {
       const section = el("section", "es-fit-section" + (keys.length === 1 ? " es-fit-inline" : ""));
+      if (keys.includes("spin_orbit_v0") || keys.includes("coulomb_r0"))
+        section.classList.add("es-professional");
       section.append(mark(el("h3", ""), title));
       const grid = el("div", "es-fit-grid");
       // Решатель берёт параметры в порядке DOM
@@ -470,8 +524,13 @@ function initElasticTemplate() {
   }
   nodes.get("fitChecks").addEventListener("nrv:fit-rendered", arrangeFitChecks);
   arrangeFitChecks();
+  syncRules();
 
   function refreshReadouts() {
+    const standardBranch =
+      nodes.get("solverMode").value === "nrv_original" && nodes.get("fitEngine").value === "smart";
+    const title = standardBranch ? "Standard settings" : "Fit settings";
+    if (settingsTitle.firstElementChild.dataset.esEn !== title) mark(settingsTitle.firstElementChild, title);
     const spinLabel = state.lang === "ru" ? "Спин" : "Spin";
     spinChoices.setAttribute("aria-label", spinLabel);
     for (const button of spinChoices.children)
@@ -492,9 +551,12 @@ function initElasticTemplate() {
       nrvNumberValue(input.r0) === nodes.get("r0").value;
     set("esPartialWaves", matching ? result.solver_meta?.s_matrix_diagnostics?.partial_waves : undefined);
     cancel.hidden = !state.activeOpticalJob;
+    controls.classList.toggle("running", !cancel.hidden);
     const cancelLabel = tr("cancel_run");
     if (cancel.textContent !== cancelLabel) cancel.textContent = cancelLabel;
     const selector = nodes.get("wsDataset");
+    if (selector.options[0]?.value === "" && selector.options[0].text !== tr("none"))
+      selector.options[0].text = tr("none");
     selector.title = selector.selectedOptions[0]?.textContent || "";
   }
   for (const event of ["input", "change", "focusout", "optical-parameters-updated"]) {
@@ -553,4 +615,4 @@ function prepareElasticPanels() {
   document.querySelector(".elastic-layout")?.append(resultParameters);
 }
 
-export { initElasticTemplate, prepareElasticPanels };
+export { focusOpticalField, initElasticTemplate, prepareElasticPanels };

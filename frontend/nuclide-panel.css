@@ -192,6 +192,7 @@
   color: #4a6057;
 }
 .ncp-number {
+  text-wrap: balance;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -257,7 +258,7 @@
   margin-inline-start: 0;
 }
 [data-section="levels"] th:first-child {
-  width: 34%;
+  width: 39%;
 }
 [data-section="levels"] th:nth-child(2) {
   width: 16%;
@@ -275,13 +276,13 @@
   font-size: 12px;
 }
 [data-section="decays"] th:first-child {
-  width: 32%;
+  width: 27%;
 }
 [data-section="decays"] th:nth-child(2) {
   width: 21%;
 }
 [data-section="decays"] th:last-child {
-  width: 22%;
+  width: 27%;
 }
 .hub-nuclide-panel summary {
   cursor: pointer;

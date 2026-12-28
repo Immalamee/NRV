@@ -173,18 +173,29 @@ function chartMode(mode) {
 function chartPaint() {
   const root = $("hubMapSurface");
   if (!root) return;
-  if (root.dataset.paint !== overview.dataMode || root.dataset.selection !== String(overview.selected)) {
+  if (
+    root.dataset.paint !== overview.dataMode ||
+    root.dataset.selection !== String(overview.selected) ||
+    root.dataset.language !== state.lang
+  ) {
+    const updateNumbers = root.dataset.language !== state.lang;
+    const compactMass = new Intl.NumberFormat(state.lang, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
     for (let i = 0; i < root.children.length; i++) {
       const e = root.children[i],
         x = state.hub.nuclides[i],
         mass = massInfo(x);
       e.classList.toggle("chart-selected", x.label === overview.selected);
-      if (!e.querySelector(".chart-mass")) {
-        const s = document.createElement("small");
-        s.className = "chart-mass";
-        e.append(s);
+      let label = e.querySelector(".chart-mass");
+      if (!label) {
+        label = document.createElement("small");
+        label.className = "chart-mass";
+        e.append(label);
       }
-      e.querySelector(".chart-mass").textContent = mass.value === null ? "?" : mass.value.toFixed(2);
+      if (updateNumbers || !label.textContent)
+        label.textContent = mass.value === null ? "?" : compactMass.format(mass.value);
       e.classList.toggle("mass-mode", overview.dataMode === "mass");
       e.querySelectorAll(".nuclide-paint").forEach(
         (s) => (s.style.display = overview.dataMode === "mass" ? "none" : ""),
@@ -199,6 +210,7 @@ function chartPaint() {
       } else e.style.removeProperty("color");
       e.setAttribute("aria-label", overview.dataMode === "mass" ? nuclideDescription(x) : x.label);
     }
+    root.dataset.language = state.lang;
     root.dataset.paint = overview.dataMode;
     root.dataset.selection = String(overview.selected);
   }
@@ -212,10 +224,10 @@ function chartPaint() {
   if (legend)
     legend.innerHTML =
       overview.dataMode === "mass"
-        ? `<b>${esc(tr("hub_legend"))}</b>` +
+        ? `<b>${esc(tr("decay_colors_mass_excess"))}, ${tr("hub_research_mev")}</b>` +
           MASS_COLORS.map(
             (c, i) =>
-              `<div class="hub-leg"><i style="background:${c}"></i>${-100 + i * 25} … ${-75 + i * 25}</div>`,
+              `<div class="hub-leg"><i style="background:${c}"></i>${i === 0 ? "&lt; −75" : i === MASS_COLORS.length - 1 ? "≥ 175" : `${-100 + i * 25} … ${-75 + i * 25}`}</div>`,
           ).join("") +
           `<div class="hub-leg"><i style="background:#808080"></i>${tr("chart_navigation_unknown")}</div>`
         : nuclideLegend();
@@ -291,6 +303,7 @@ function chartSelectNuclide(label) {
   root.querySelector(`[data-nuclide="${CSS.escape(label)}"]`)?.classList.add("chart-selected");
   root.dataset.selection = String(label);
   chartMiniSelection();
+  chartFrame();
 }
 
 function chartRelabel() {
@@ -301,7 +314,8 @@ function chartRelabel() {
   const [find, reset, fullscreen] = toolbar.querySelectorAll("button");
   find.textContent = tr("hub_map_search");
   reset.textContent = tr("hub_map_reset");
-  fullscreen.textContent = "⛶ " + tr("map_fullscreen");
+  fullscreen.textContent =
+    "⛶ " + tr(fullscreen.getAttribute("aria-pressed") === "true" ? "map_collapse" : "map_fullscreen");
   $("chartMini")?.setAttribute("aria-label", tr("map_chart_overview"));
   const root = $("hubMapSurface");
   if (root) delete root.dataset.paint;
@@ -376,6 +390,16 @@ function chartFrame() {
     a = overview.mini;
   if (!f || !v || !a) return;
   const m = state.hub.map;
+  // Move the outline separately so a selection doesn't repaint thousands of cells.
+  const marker = $("hubMapSelection");
+  const selected = state.hub.nuclides.find((item) => item.label === overview.selected);
+  marker.hidden = !selected;
+  if (selected) {
+    const point = chartPoint(selected, overview.blend);
+    const x = m.x + (point.x - 12) * m.scale,
+      y = m.y + (point.y - 12) * m.scale;
+    marker.style.transform = `translate(${x}px, ${y}px) scale(${m.scale})`;
+  }
   Object.assign(f.style, {
     left: a.ox - (m.x / m.scale) * a.s + "px",
     top: a.oy - (m.y / m.scale) * a.s + "px",

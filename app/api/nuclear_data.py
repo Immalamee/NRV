@@ -7,6 +7,8 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query
 
+from app.config import STORAGE_ROOT
+from app.sessions import SERVER
 from app.services.alpha_decay import calculate_alpha_decay
 from app.services.chart_decay import metadata as chart_metadata
 from app.services.decay_data import evaluated_decay_card
@@ -40,7 +42,11 @@ _HUB_CHART_LOCK = threading.Lock()
 
 _HUB_CHART_CACHE: dict[str, object] = {"payload": None, "building": False, "error": None}
 
-_HUB_CHART_PATH = Path(__file__).resolve().parents[2] / "data" / "cache" / "hub_chart_measured_v266.json"
+_HUB_CHART_PATH = (
+    (STORAGE_ROOT if SERVER else Path(__file__).resolve().parents[2] / "data")
+    / "cache"
+    / "hub_chart_measured_v266.json"
+)
 
 
 def invalidate_chart_cache() -> None:

@@ -1,4 +1,4 @@
-import { state } from "./core/state.js";
+import { serverSession, state } from "./core/state.js";
 import { $, toast, val } from "./core/controls.js";
 import { api } from "./core/api.js";
 import { bindModalControls } from "./core/navigation.js";
@@ -47,7 +47,7 @@ import { bindActions } from "./core/actions.js";
 
 function saveSolverSetting(id, value) {
   try {
-    localStorage.setItem("nrv.solver." + id, value);
+    localStorage.setItem(serverSession + "nrv.solver." + id, value);
   } catch (error) {
     console.debug("Сохранение настроек решателя", error);
   }
@@ -59,7 +59,7 @@ function bindSolverSettings() {
     const control = $(id);
     if (!control) continue;
     try {
-      const saved = localStorage.getItem("nrv.solver." + id);
+      const saved = localStorage.getItem(serverSession + "nrv.solver." + id);
       if (id === "solverMode") {
         control.value = manualSolverMode(saved);
         if (saved?.startsWith("external:")) savedExternalSolver = saved;
@@ -100,20 +100,16 @@ function bindWorkspaceControls() {
   seriesPopover?.addEventListener("toggle", positionSeriesPopover);
   window.addEventListener("resize", positionSeriesPopover);
   document.addEventListener("scroll", positionSeriesPopover, true);
-  $("combineSeries")?.addEventListener("click", () => {
-    state.stitchSeries = !state.stitchSeries;
-    state.opticalInputRevision = (state.opticalInputRevision || 0) + 1;
-    refreshSeriesSelection();
-    void applyWorkspace({ quiet: true });
-  });
   $("experimentSeriesChoices")?.addEventListener("change", (event) => {
     const control = event.target;
     if (!control.matches('input[type="checkbox"]')) return;
     if (control.checked && !val("wsDataset")) {
       setCurrentDatasetLocal(datasetById(control.value), { syncSystem: true });
     } else {
-      if (control.checked) additionalSeriesIds.add(control.value);
-      else additionalSeriesIds.delete(control.value);
+      if (control.checked) {
+        additionalSeriesIds.add(control.value);
+        state.stitchSeries = true;
+      } else additionalSeriesIds.delete(control.value);
       refreshSeriesSelection();
     }
     void applyWorkspace({ quiet: true });
@@ -186,6 +182,12 @@ async function loadOpticalWorkspace(savedExternalSolver, opticalUntouched) {
 }
 
 async function init() {
+  if (serverSession) {
+    for (const node of document.querySelectorAll(
+      '[data-page="modules"],[data-click="syncSavedArticleResults"],#calculatorImport',
+    ))
+      node.hidden = true;
+  }
   initMainHub();
   applyTranslations();
   renderFitChecks();
@@ -212,7 +214,7 @@ async function init() {
   scheduleCalculatorReadiness();
   renderCurrentDatasetState();
   updateGeometryReadout();
-  loadModules();
+  if (!serverSession) loadModules();
   updateWorkflowStatus(null);
   $("interventionJson")?.addEventListener("input", () => ($("interventionJson").dataset.touched = "1"));
   schedulePotentialPreview(0);

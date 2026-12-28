@@ -1,3 +1,4 @@
+import { focusOpticalField } from "../elastic-template.js";
 import { AUTO_ANGLE_PADDING_DEG } from "../core/state.js";
 import { $, num, setOpticalField, toast, val } from "../core/controls.js";
 import { tr } from "../core/language.js";
@@ -160,7 +161,7 @@ function buildOpticalRequest(fit = false) {
     dataset_frame_id: ds?.id || null,
     experimental_observable: ds?.observable || null,
     fit,
-    ...fittingPreferences(fit),
+    ...fitModes.options(fit, true),
     experimental_energy_mev: ds?.energy_mev ?? null,
     experimental_energy_frame: ds?.energy_frame || null,
     fit_parameters: selectedFitParams(),
@@ -168,13 +169,21 @@ function buildOpticalRequest(fit = false) {
     fit_relative_tolerance: num("fitStop"),
     fit_max_relative_change: Math.max(0, num("fitDrift")),
     fit_parameter_limit: 5,
-    fit_limit_parameter_drift: Boolean($("fitLimitDrift")?.checked),
+    fit_limit_parameter_drift: val("solverMode") !== "nrv_original" && Boolean($("fitLimitDrift")?.checked),
     fit_enforce_physical_bounds: Boolean($("fitPhysicalBounds")?.checked),
     fit_protocol: "auto",
   };
 }
 
-function opticalPayload(fit) {
+function opticalPayload(fit, { interactive = false } = {}) {
+  const invalid =
+    interactive &&
+    selectedCalculator() &&
+    document.querySelector("#calculatorFields :is(input, select):invalid");
+  if (invalid) {
+    focusOpticalField(invalid);
+    throw new Error(invalid.validationMessage);
+  }
   const required = [
     "wsEnergy",
     "v0",
@@ -199,14 +208,19 @@ function opticalPayload(fit) {
     "fitSteps",
     "fitStop",
   ];
+  if (!selectedCalculator()) required.push("projectileRadiusR0", "targetRadiusR0", "soV0", "soW0");
+  if (fit && val("solverMode") === "nrv_original") required.push("legacyFitSteps", "legacyFitAccuracy");
   for (const id of required) {
     if (!Number.isFinite(num(id))) {
-      $(id)?.focus();
+      if (interactive) focusOpticalField($(id));
       throw new Error(`${$(id)?.closest("label")?.textContent.trim() || id}: enter a finite number`);
     }
   }
   for (const id of ["wsEnergy", "rmax", "radialStep", "angleStep"])
-    if (num(id) <= 0) throw new Error(`${id}: value must be greater than zero`);
+    if (num(id) <= 0) {
+      if (interactive) focusOpticalField($(id));
+      throw new Error(`${id}: value must be greater than zero`);
+    }
   return buildOpticalRequest(fit);
 }
 

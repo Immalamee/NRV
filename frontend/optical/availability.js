@@ -12,7 +12,8 @@ function updateScientificFitAvailability() {
   const selected = selectedDatasetForCalculation(),
     busy = Boolean(state.opticalSubmitting || state.managedAgentSubmitting || state.activeOpticalJob);
   fitModes.busy(busy);
-  const legacy = !selectedCalculator() && $("fitEngine")?.value === "nrv_legacy";
+  const native = $("solverMode").value === "nrv_original";
+  const legacy = native || (!selectedCalculator() && $("fitEngine")?.value === "nrv_legacy");
   const incompatible = legacy && $("solverMode")?.value !== "nrv_original";
   const external = Boolean(selectedCalculator()),
     available = state.calculatorReadiness;
@@ -31,23 +32,23 @@ function updateScientificFitAvailability() {
         ? tr("no_fit_data")
         : external && available?.fit_reason === "The profile declares no numerical fitting parameters."
           ? localText("В профиле нет подгоняемых параметров", available.fit_reason)
-          : !external && !selectedFitParams().length
-            ? tr("availability_select_at_least_one_fitting_parameter")
-            : "";
+          : native && !$("fitEngine").value
+            ? localText("Выберите метод", "Select a method")
+            : !external && !native && !selectedFitParams().length
+              ? tr("availability_select_at_least_one_fitting_parameter")
+              : "";
   document.querySelectorAll('[data-click="runOptical:true"]').forEach((b) => {
     b.disabled = Boolean(reason);
     b.title = reason;
   });
   document.querySelectorAll('[data-click="runOptical:false"]').forEach((b) => (b.disabled = busy));
-  const combine = $("combineSeries");
-  if (combine) combine.disabled = busy || !grouped;
   if ($("manualFitStatus")) $("manualFitStatus").textContent = reason;
   document.querySelectorAll('[data-click="runOMPWorkflow:false"]').forEach((b) => {
     b.disabled = busy || (external && !available?.compare);
     b.title = external ? available?.compare_reason || "" : "";
   });
   document.querySelectorAll('[data-click="runOMPWorkflow:true"]').forEach((b) => {
-    b.disabled = busy || incompatible || (external && !available?.fit);
+    b.disabled = busy || incompatible || (native && !$("fitEngine").value) || (external && !available?.fit);
     b.title = incompatible ? tr("legacy_fit_incompatible") : external ? available?.fit_reason || "" : "";
   });
   let hint = $("fitAvailability");
@@ -64,7 +65,7 @@ function bindOpticalUpdates() {
   document.getElementById("optical")?.addEventListener("input", (e) => {
     if (!e.target.matches("input:not([type=file]),select")) return;
     state.opticalInputRevision = (state.opticalInputRevision || 0) + 1;
-    if (state.opticalResult) {
+    if (state.opticalResult && !(state.opticalResult.smart_fit && e.target.closest(".fit-panel"))) {
       state.staleOpticalResult = state.opticalResult;
       let note = $("opticalStale");
       if (!note) {

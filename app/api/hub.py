@@ -38,6 +38,18 @@ def _hub_scope(request, conversation_id, response=None):
     from re import fullmatch
     from secrets import token_urlsafe
 
+    from app.sessions import SERVER, current
+
+    if SERVER:
+        scope = current(), conversation_id
+        if plan_id := request.path_params.get("plan_id"):
+            from app.services.hub_plans import _scope_key
+            from app.services.hub_plan_store import read
+
+            plan = read(_scope_key(scope), plan_id)
+            if not plan or plan.get("id") != plan_id:
+                raise HTTPException(404, "Not found")
+        return scope
     session = request.cookies.get("nrv_hub_session", "")
     if not fullmatch(r"[A-Za-z0-9_-]{43}", session):
         if response is None:
@@ -339,6 +351,8 @@ async def hub_upload(
 
     try:
         data = await file.read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES:
+            raise HTTPException(413, "File too large")
         return await run_in_threadpool(
             import_chat_file,
             file.filename or "",

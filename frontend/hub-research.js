@@ -6,6 +6,7 @@ import { localText, tr } from "./core/language.js";
 import { fmt } from "./charts/axes.js";
 import { drawPotentialPreview } from "./charts/potential.js";
 import { drawLinearSeries } from "./charts/series.js";
+import { datasetById } from "./experiments/datasets.js";
 import { drawExperimentOnly, setCurrentDatasetLocal } from "./experiments/workspace.js";
 import { pointUncertainty } from "./experiments/search.js";
 import { opticalSeriesForDisplay } from "./optical/request.js";
@@ -161,7 +162,7 @@ async function watchHubResearch(message) {
       const disconnected = Boolean(message.standardDisconnected);
       try {
         const job = await api(hubResearchUrl(message));
-        if (generation !== state.hub.generation) return;
+        if (generation !== state.hub.generation || message.plan.job_id !== jobId) return;
         unavailable = 0;
         if (["completed", "failed"].includes(job.status)) {
           const result = await api(hubResearchUrl(message, { summary: false }));
@@ -193,7 +194,7 @@ async function watchHubResearch(message) {
           }));
           const dataset = hubPlanDataset(message.plan);
           const frame = dataset ? await optionalPlanFrame(message, dataset.dataset_key) : null;
-          if (generation !== state.hub.generation) return;
+          if (generation !== state.hub.generation || message.plan.job_id !== jobId) return;
           message.planOutcomes = report.map(({ action, branch, energy, status, result: calc }) => ({
             action,
             branch,
@@ -256,19 +257,6 @@ async function watchHubResearch(message) {
     }
   } finally {
     if (cache.watching === jobId) delete cache.watching;
-  }
-}
-
-function restoreHubResearch() {
-  for (const message of state.hub.messages) {
-    if (!message.plan?.standard) continue;
-    if (
-      message.plan.job_id &&
-      !message.standardVariants &&
-      !["failed", "cancelled"].includes(message.planStatus)
-    ) {
-      void watchHubResearch(message);
-    }
   }
 }
 
@@ -348,7 +336,7 @@ function bindHubPlanDatasetViews(message, node) {
 }
 
 function clearHubPlanDatasetCharts(node) {
-  for (const chart of node.querySelectorAll("[data-dataset-chart]")) {
+  for (const chart of node.querySelectorAll("[data-dataset-chart], .hub-research .chart")) {
     chartRenderers.delete(chart.id);
     chartExports.delete(chart.id);
   }
@@ -438,12 +426,59 @@ async function chooseHubResearchDataset(message, choice) {
   }
 }
 
+// Ordinary jobs return the curves with the result. Persist only step references in chat.
+function attachHubCalculations(message, jobId, steps, dataset) {
+  const cache = hubResearchState(message);
+  cache.steps = steps;
+  cache.dataset = dataset;
+  message.calculationJob = jobId;
+  message.standardVariants = steps.flatMap(({ result, action }, step) => {
+    const input = result?.input;
+    const series = result?.series;
+    if (!input || !series?.angles_deg?.length || !series.calculated_before?.length) return [];
+    return [
+      {
+        id: jobId + ":" + step,
+        step,
+        action,
+        kind: result.fit ? "fit" : "calculation",
+        name: [input.projectile + " + " + input.target, result.omp_selection?.name]
+          .filter(Boolean)
+          .join(" · "),
+        energy: input.energy_mev,
+        frame: input.energy_frame,
+        status: "available",
+        has_curve: true,
+      },
+    ];
+  });
+  const fit = message.standardVariants.find(
+    (row) => row.kind === "fit" && steps[row.step].result.fit.accepted,
+  );
+  if (fit) message.standardSelection = fit.id;
+}
+
+async function savedCalculation(message, row) {
+  const cache = hubResearchState(message);
+  if (!cache.steps) {
+    const job = await api("/jobs/" + encodeURIComponent(message.calculationJob));
+    cache.steps = job.result.steps || [{ result: job.result }];
+  }
+  return cache.steps[row.step].result;
+}
+
 function loadHubResearchCurve(message, id) {
   const cache = hubResearchState(message).curves;
   if (!cache.has(id))
     cache.set(
       id,
-      api(hubResearchUrl(message, { variant: id, curve_only: true })).catch((error) => {
+      (message.calculationJob
+        ? savedCalculation(
+            message,
+            message.standardVariants.find((row) => row.id === id),
+          )
+        : api(hubResearchUrl(message, { variant: id, curve_only: true }))
+      ).catch((error) => {
         cache.delete(id);
         throw error;
       }),
@@ -478,6 +513,8 @@ async function paintHubResearch(message, node, index) {
       const curve = opticalSeriesForDisplay(saved),
         number = group.indexOf(row);
       const color = hubResearchColor(row, number);
+      if (row.kind === "calculation")
+        return [{ r: curve.angles_deg, y: curve.calculated_before, label: tr("calculated_current"), color }];
       if (row.kind === "omp")
         return [{ r: curve.angles_deg, y: curve.calculated_before, label: "OMP " + (number + 1), color }];
       const suffix = number ? " (" + (number + 1) + ")" : "";
@@ -512,7 +549,7 @@ async function paintHubResearch(message, node, index) {
       });
     else chart.innerHTML = '<div class="empty">' + esc(tr("hub_research_select_curves")) + "</div>";
     const params = root.querySelector("[data-research-parameters]");
-    if (selected.kind === "fit" && !selected.recommended && reference.parameters) {
+    if (params && selected.kind === "fit" && !selected.recommended && reference.parameters) {
       params.innerHTML = fitParameterDescription(
         fitParameterRows({
           input: reference.input,
@@ -538,7 +575,7 @@ function selectHubResearchVariant(message, id, showCurve = false) {
 }
 
 function changeHubResearchControl(message, control) {
-  if (control.matches("[data-research-selection]")) selectHubResearchVariant(message, control.value);
+  if (control.matches("[data-research-selection]")) selectHubResearchVariant(message, control.value, true);
   if (control.matches("[data-research-curve]")) {
     const selected = hubResearchSelected(message);
     const visible = new Set(hubResearchVisible(message, selected));
@@ -560,11 +597,39 @@ async function openHubResearchCalculator(message, button) {
   if (!selected) return;
   button.disabled = true;
   try {
-    const { calculation, dataset } = await api(hubResearchUrl(message, { variant: selected.id }));
-    if (generation !== state.hub.generation) return;
+    const cache = hubResearchState(message);
+    const plan = message.plan;
+    const jobId = plan?.job_id;
+    const revision = plan?.revision;
+    const inputs = state.opticalInputRevision;
+    const opening = Symbol();
+    state.hub.openingResult = opening;
+    let calculation, dataset;
+    if (message.calculationJob) {
+      calculation = await savedCalculation(message, selected);
+      const id = calculation.input.dataset_frame_id;
+      dataset = id ? (cache.dataset?.id === id ? cache.dataset : datasetById(id)) : null;
+      if (id && !dataset && plan) {
+        const candidate = hubPlanDataset(plan, plan.steps[selected.step]);
+        if (candidate) dataset = await getHubPlanFrame(message, candidate.dataset_key);
+      }
+    } else {
+      ({ calculation, dataset } = await api(hubResearchUrl(message, { variant: selected.id })));
+    }
+    if (
+      generation !== state.hub.generation ||
+      state.hub.openingResult !== opening ||
+      !button.isConnected ||
+      message.plan !== plan ||
+      plan?.job_id !== jobId ||
+      plan?.revision !== revision ||
+      hubResearchSelected(message)?.id !== selected.id ||
+      state.opticalInputRevision !== inputs
+    )
+      return;
     setCurrentDatasetLocal(dataset || null, { syncSystem: false, renderCharts: false, preview: false });
     showPage("optical");
-    state.hub.opticalRun = null;
+    if (!state.hub.opticalRun?.results.includes(calculation)) state.hub.opticalRun = null;
     presentHubOpticalResult(calculation);
     updateScientificFitAvailability();
   } catch (error) {
@@ -737,6 +802,7 @@ async function paintHubOmpPreview(host, row, conditions) {
 }
 
 export {
+  attachHubCalculations,
   bindHubPlanDatasetViews,
   changeHubResearchControl,
   chooseHubResearchDataset,
@@ -750,7 +816,7 @@ export {
   openHubResearchCalculator,
   paintHubPlanDataset,
   paintHubResearch,
-  restoreHubResearch,
+  watchHubResearch,
   selectHubResearchVariant,
   showHubPlanOmpPreview,
   updateHubResearchChoice,

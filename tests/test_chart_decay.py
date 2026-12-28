@@ -230,6 +230,12 @@ class ChartTests(unittest.TestCase):
             self.assertFalse(r._HUB_CHART_CACHE["building"])
             self.assertEqual(r._HUB_CHART_CACHE["error"], "failure")
 
+    def test_card_colors_match_main_chart(self):
+        for row in nuclide_chart(nrv1_display=True)["items"]:
+            z, a = row["z"], row["a"]
+            branches = d.card_branches(d.enrich(z, a), z=z, a=a)
+            self.assertEqual(branches["segments"], row["decay_segments"], (z, a))
+
     def test_reference_chart_unknowns(self):
         chart = nuclide_chart(nrv1_display=True)["items"]
         reference = d.nrv1_map()[0]

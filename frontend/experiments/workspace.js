@@ -1,4 +1,4 @@
-import { state } from "../core/state.js";
+import { state, serverSession } from "../core/state.js";
 import { $, esc, num, setOpticalField, toast, val } from "../core/controls.js";
 import { api } from "../core/api.js";
 import { tr } from "../core/language.js";
@@ -9,6 +9,7 @@ import {
   additionalSeriesIds,
   renderSeriesPicker,
   selectedSeriesIds,
+  validatedPreview,
   validateSelectedSeries,
 } from "./series.js";
 import { pointUncertainty } from "./search.js";
@@ -99,6 +100,10 @@ function drawWorkspaceMeasurements(d) {
 function workspacePlotSeries() {
   const ids = selectedSeriesIds();
   if (ids.length < 2) return null;
+  if (state.stitchSeries) {
+    const preview = validatedPreview();
+    return preview ? [preview] : null;
+  }
   const rows = ids.map(datasetById);
   const primary = rows[0]?.calculation_series;
   if (!primary) return null;
@@ -109,7 +114,7 @@ function workspacePlotSeries() {
   const labEnergy =
     frame === "cm" && at ? (energy * (ap + at)) / at : frame === "per_nucleon" && ap ? energy * ap : energy;
   const energyMatches = (value, expected) =>
-    state.stitchSeries || Math.abs(value - expected) <= Math.max(0.025, 0.005 * Math.max(value, expected));
+    Math.abs(value - expected) <= Math.max(0.025, 0.005 * Math.max(value, expected));
   const projectile = normalizedParticle(val("wsProjectile")),
     target = normalizedParticle(val("wsTarget"));
   const absolute = "differential_cross_section",
@@ -157,31 +162,7 @@ function workspacePlotSeries() {
       },
     ];
   });
-  if (!state.stitchSeries || series.length < 2) return series;
-  const observations = series
-    .flatMap((row, index) => row.points.map((point) => ({ index, point })))
-    .sort((a, b) => a.point.angle_deg - b.point.angle_deg);
-  const retained = series.map(() => []);
-  for (let start = 0; start < observations.length; ) {
-    let stop = start + 1;
-    while (
-      stop < observations.length &&
-      observations[stop].point.angle_deg - observations[start].point.angle_deg <= 1e-8
-    )
-      stop++;
-    const group = observations.slice(start, stop);
-    const score = (index) => series[index].quality_summary?.score ?? 0;
-    const chosen = group.reduce(
-      (best, row) =>
-        score(row.index) > score(best) || (score(row.index) === score(best) && row.index < best)
-          ? row.index
-          : best,
-      group[0].index,
-    );
-    retained[chosen].push(...group.filter((row) => row.index === chosen).map((row) => row.point));
-    start = stop;
-  }
-  return series.map((row, index) => ({ ...row, points: retained[index] }));
+  return series;
 }
 
 function drawExperimentOnly(chartId, dataset, series = null) {
@@ -206,7 +187,9 @@ function drawExperimentOnly(chartId, dataset, series = null) {
     xLabel: `θ (${String(dataset?.angle_frame || "?").toUpperCase()}), ${dataset?.x_unit || "deg"}`,
     angleUnit: dataset?.x_unit,
     measurements: series ? points : null,
-    experimentalSeries: series?.map((d) => ({ series_id: d.id, source_id: d.source_id, title: d.title })),
+    experimentalSeries:
+      series?.[0]?.display_series ||
+      series?.map((d) => ({ series_id: d.id, source_id: d.source_id, title: d.title })),
   });
 }
 
@@ -254,20 +237,48 @@ function clearWorkspaceDataset() {
   applyWorkspace({ quiet: true });
 }
 
+let previousWorkspace;
+let visibleWorkspace;
+let pendingSave = Promise.resolve();
+
+function workspaceFields() {
+  return { ...workspace(), series_ids: [...additionalSeriesIds], stitch_series: Boolean(state.stitchSeries) };
+}
+
+async function saveChanges(ws) {
+  if (!previousWorkspace) previousWorkspace = await api("/workspace");
+  const changes = { base: {} };
+  for (const [key, value] of Object.entries(ws)) {
+    if (JSON.stringify(value) === JSON.stringify(visibleWorkspace?.[key])) continue;
+    changes[key] = value;
+    changes.base[key] = previousWorkspace[key];
+  }
+  if (!Object.keys(changes.base).length) return;
+  const saved = await api("/workspace", { method: "PUT", body: JSON.stringify(changes) });
+  for (const key of Object.keys(changes.base)) previousWorkspace[key] = saved[key];
+  visibleWorkspace = ws;
+}
+
 async function applyWorkspace({ quiet = false } = {}) {
   try {
     const selected = datasetById(val("wsDataset"));
     if (selected) state.currentDataset = selected;
     const ws = workspace();
-    try {
-      localStorage.setItem(
-        "nrv.optical.workspace",
-        JSON.stringify({ ...ws, series_ids: [...additionalSeriesIds], stitch_series: state.stitchSeries }),
-      );
-    } catch (error) {
-      console.debug("Восстановление набора", error);
+    if (serverSession) {
+      const fields = workspaceFields();
+      pendingSave = pendingSave.catch(() => {}).then(() => saveChanges(fields));
+      await pendingSave;
+    } else {
+      try {
+        localStorage.setItem(
+          "nrv.optical.workspace",
+          JSON.stringify({ ...ws, series_ids: [...additionalSeriesIds], stitch_series: state.stitchSeries }),
+        );
+      } catch (error) {
+        console.debug("Восстановление набора", error);
+      }
+      await api("/workspace", { method: "PUT", body: JSON.stringify(ws) });
     }
-    await api("/workspace", { method: "PUT", body: JSON.stringify(ws) });
     syncWorkspaceFields();
     renderCurrentDatasetState();
     updateElasticContext();
@@ -282,10 +293,11 @@ async function applyWorkspace({ quiet = false } = {}) {
 
 async function restoreOpticalWorkspace(canRestore) {
   try {
-    const local = JSON.parse(localStorage.getItem("nrv.optical.workspace") || "null");
+    const local = !serverSession && JSON.parse(localStorage.getItem("nrv.optical.workspace") || "null");
     const saved = local || (await api("/workspace"));
     if (!canRestore()) return;
-    if (!local && !saved?.dataset_frame_id) return;
+    if (serverSession) previousWorkspace = saved;
+    if (!local && !saved?.dataset_frame_id && !serverSession) return;
     for (const [field, key] of [
       ["wsProjectile", "projectile"],
       ["wsTarget", "target"],
@@ -299,6 +311,7 @@ async function restoreOpticalWorkspace(canRestore) {
       saved.series_ids.forEach((id) => additionalSeriesIds.add(id));
     state.stitchSeries = Boolean(saved.stitch_series);
     setCurrentDatasetLocal(selected, { preview: false });
+    if (serverSession) visibleWorkspace = workspaceFields();
     if (!selected && saved.dataset_frame_id) {
       const option = new Option(saved.dataset_frame_id, saved.dataset_frame_id);
       $("wsDataset").append(option);

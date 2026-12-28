@@ -1,6 +1,10 @@
 from __future__ import annotations
 
 import logging
+import time
+import os
+import threading
+from functools import wraps
 import ast
 import json
 import re
@@ -25,9 +29,67 @@ def _model_names(payload: dict[str, Any]) -> list[str]:
     return [str(item.get("name") or item.get("model") or "") for item in payload.get("models", []) if item]
 
 
-def status() -> dict[str, Any]:
+_generation = threading.Lock()
+_probe = threading.Lock()
+_cache = None
+_deadline = threading.local()
+ENABLED = os.getenv("NRV_LLM_ENABLED", "1") != "0"
+MAX_SECONDS = float(os.getenv("NRV_GENERATION_SECONDS", "90"))
+CACHE_SECONDS = float(os.getenv("NRV_PROBE_CACHE_SECONDS", "10"))
+
+
+def status():
+    global _cache
+    info = dict(available=False, configured_model=OLLAMA_MODEL, configured_model_installed=False)
+    if not ENABLED:
+        return dict(info, status="OFFLINE", reason="disabled")
+    if _generation.locked():
+        return dict(info, status="BUSY", reason="busy")
+    with _probe:
+        if _cache and time.monotonic() < _cache[0]:
+            return _cache[1].copy()
+        result = _status()
+        if result.get("configured_model_installed"):
+            result.update(status="READY")
+        elif result.get("available"):
+            result.update(status="ERROR", reason="model_missing")
+        else:
+            result.setdefault("status", "ERROR")
+        result.pop("base_url", None)
+        _cache = time.monotonic() + (1 if result["status"] == "READY" else CACHE_SECONDS), result
+        return result.copy()
+
+
+def _exclusive(function):
+    @wraps(function)
+    def generate(*args, **kwargs):
+        if not ENABLED:
+            raise LocalLLMError("OFFLINE")
+        if not _generation.acquire(False):
+            raise LocalLLMError("BUSY")
+        try:
+            _deadline.end = time.monotonic() + min(
+                MAX_SECONDS, float(kwargs.get("timeout") or OLLAMA_TIMEOUT)
+            )
+            return function(*args, **kwargs)
+        finally:
+            _generation.release()
+
+    return generate
+
+
+def _remaining(timeout):
+    seconds = min(
+        float(timeout or OLLAMA_TIMEOUT), getattr(_deadline, "end", float("inf")) - time.monotonic()
+    )
+    if seconds <= 0:
+        raise LocalLLMError("Generation timed out")
+    return seconds
+
+
+def _status() -> dict[str, Any]:
     try:
-        response = requests.get(f"{OLLAMA_BASE_URL}/api/tags", timeout=5)
+        response = requests.get(f"{OLLAMA_BASE_URL}/api/tags", timeout=2)
         if not response.ok:
             return {
                 "available": False,
@@ -52,7 +114,12 @@ def status() -> dict[str, Any]:
             "available": False,
             "configured_model": OLLAMA_MODEL,
             "base_url": OLLAMA_BASE_URL,
-            "error": str(exc),
+            "status": "OFFLINE" if isinstance(exc, requests.ConnectionError) else "ERROR",
+            "reason": "timeout"
+            if isinstance(exc, requests.Timeout)
+            else "offline"
+            if isinstance(exc, requests.ConnectionError)
+            else "invalid_response",
         }
 
 
@@ -164,6 +231,8 @@ def _request_generate(
         },
         "keep_alive": keep_alive,
     }
+    if os.getenv("NRV_LLM_CPU") == "1":
+        payload["options"]["num_gpu"] = 0
     if num_predict is not None:
         payload["options"]["num_predict"] = max(64, int(num_predict))
     if format_spec:
@@ -175,7 +244,7 @@ def _request_generate(
         response = requests.post(
             f"{OLLAMA_BASE_URL}/api/generate",
             json=payload,
-            timeout=float(request_timeout or OLLAMA_TIMEOUT),
+            timeout=_remaining(request_timeout),
         )
         # Старые версии Ollama могут принимать JSON, но отклонять запрос со схемой
         if response.status_code == 400 and isinstance(format_spec, dict):
@@ -183,7 +252,7 @@ def _request_generate(
             response = requests.post(
                 f"{OLLAMA_BASE_URL}/api/generate",
                 json=payload,
-                timeout=float(request_timeout or OLLAMA_TIMEOUT),
+                timeout=_remaining(request_timeout),
             )
         response.raise_for_status()
         body = response.json()
@@ -195,9 +264,13 @@ def _request_generate(
             )
         return str(body.get("response") or "").strip()
     except Exception as exc:
-        raise LocalLLMError(f"Ollama request failed for model {selected_model}: {exc}") from exc
+        logging.getLogger(__name__).debug("Ollama generation", exc_info=True)
+        raise LocalLLMError(
+            "Generation timed out" if isinstance(exc, requests.Timeout) else "Generation failed"
+        ) from exc
 
 
+@_exclusive
 def generate_text(
     prompt: str,
     system: str | None = None,
@@ -223,6 +296,7 @@ def generate_text(
     ).strip()
 
 
+@_exclusive
 def generate_json(
     prompt: str,
     system: str | None = None,

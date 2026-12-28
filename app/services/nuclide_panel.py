@@ -486,7 +486,7 @@ def compact_card(card, bundle=None):
         actions=_actions(action_notation),
         levels=levels,
         decays=_collection(decays, bundle, "decays"),
-        decay_branches=card_branches(nubase),
+        decay_branches=card_branches(nubase, z=summary.get("z"), a=summary.get("a")),
         q_values=_collection(q_values, bundle, "q_values"),
         local_sources=local_sources,
         tunl_version=_text(tunl.get("version")) if tunl.get("available") else None,

@@ -1,0 +1,149 @@
+[
+  {
+    "case": "smart66",
+    "mode": "Smart",
+    "q": 223.08055144611566,
+    "solves": 502,
+    "winner": "standard",
+    "reason": "lower_Q",
+    "status": "standard",
+    "seconds": 0.8089078000048175,
+    "direct_seconds": 0.57943,
+    "sha256": {
+      "answer.txt": "ee2ec0dc12c7797e8ee22012c6d7c19f320e765b968f3e5e6987552fcca2e542",
+      "elastic.txt": "193256d4402544fe31849f460702c78db91c2e63122b6123b2e9abb7a6e4fac5",
+      "curve.dat": "7824a5baeb49e547e933f8836d316321854dd9ca1dccbef7f92e7f7c48a4b896"
+    }
+  },
+  {
+    "case": "std66",
+    "mode": "Standard",
+    "q": 223.08055144611566,
+    "solves": 41,
+    "winner": "standard",
+    "reason": "sole_valid",
+    "status": "standard",
+    "seconds": 0.22356309997849166,
+    "direct_seconds": 0.19548,
+    "sha256": {
+      "answer.txt": "adca5f4330087a10d051d65e469a248d716831c8b00969a596115f60609ffddb",
+      "elastic.txt": "193256d4402544fe31849f460702c78db91c2e63122b6123b2e9abb7a6e4fac5",
+      "curve.dat": "7824a5baeb49e547e933f8836d316321854dd9ca1dccbef7f92e7f7c48a4b896",
+      "fitpar1.txt": "44c7727f12c08901423ab92f381be8a7aa2a301322f95265cad687219908fdc4"
+    }
+  },
+  {
+    "case": "smart60",
+    "mode": "Smart",
+    "q": 4.703553730239837,
+    "solves": 326,
+    "winner": "auto",
+    "reason": "lower_Q",
+    "status": "recovered_numerical",
+    "seconds": 1.1085146000841632,
+    "direct_seconds": 0.67102,
+    "sha256": {
+      "answer.txt": "4af436774b0936ec4c0e3be6ede81cb4f4c6b2a7f1fdc1587fab8901d5be57f9",
+      "elastic.txt": "d39df4d7324628a5149ed04f50980db332c6b327592bea000be0e21a8b26f7ec",
+      "curve.dat": "11aef82496f30a77b947d44e52a8ea468065839bbcbcbd90f60ab64b54c30ac2"
+    }
+  },
+  {
+    "case": "jobtrue",
+    "mode": "Smart",
+    "q": 9.474519545668034,
+    "solves": 472,
+    "winner": "auto",
+    "reason": "lower_Q",
+    "status": "budget",
+    "seconds": 1.2532404999947175,
+    "direct_seconds": 1.24395,
+    "sha256": {
+      "answer.txt": "febb3c06714f7b5e4da65c91e6b6a50036806d601942f829b2926b39b01501b6",
+      "elastic.txt": "9eb331fc16bc2cf28184e8c0b8327d3d68407af39259e48728aaec768a8433e0",
+      "curve.dat": "16707ffdbef2e068858d9d89e5da2cbb73a691af14226781a8732a30f6a4881c"
+    }
+  },
+  {
+    "case": "caStd",
+    "mode": "Standard",
+    "q": 69.73369986605539,
+    "solves": 25,
+    "winner": "standard",
+    "reason": "sole_valid",
+    "status": "standard",
+    "seconds": 0.31882700009737164,
+    "direct_seconds": 0.29079,
+    "sha256": {
+      "answer.txt": "d31dcfd7a9d138f4d301dbd62b2462a12046b6b006f20c604298851c6205a651",
+      "elastic.txt": "a145932742adfd485cb05c1ac8004e59845229335c4c614f963e0ec235a61671",
+      "curve.dat": "694902a11f935689b59fa4d1235499e42bac2276e8d74d0fd7ae612fc4cb9c4e",
+      "fitpar1.txt": "8942948023c12a19150889bffd4722f9085e90c122b48529b6bde41e4ccf6004"
+    }
+  },
+  {
+    "case": "caFixed",
+    "mode": "Smart",
+    "q": 35.81314203306737,
+    "solves": 228,
+    "winner": "auto",
+    "reason": "lower_Q",
+    "status": "converged",
+    "seconds": 0.8542703998973593,
+    "direct_seconds": 0.71755,
+    "sha256": {
+      "answer.txt": "5ca0426210c68ea311d1c01ffd519aa27fb04f3e082ffe218746f6e4bd233113",
+      "elastic.txt": "7923564f6d292b0e19ba081794ff230b5b36525afe4aff7cc657779f7a1e756c",
+      "curve.dat": "536835b9bbc174ba98901144069d1027c76a075aee591b58caf14c6a12d7e402"
+    }
+  },
+  {
+    "case": "compareSmart",
+    "mode": "Smart",
+    "q": 9.474519545668034,
+    "solves": 472,
+    "winner": "auto",
+    "reason": "lower_Q",
+    "status": "budget",
+    "seconds": 1.625027499976568,
+    "direct_seconds": 1.32075,
+    "sha256": {
+      "answer.txt": "febb3c06714f7b5e4da65c91e6b6a50036806d601942f829b2926b39b01501b6",
+      "elastic.txt": "9eb331fc16bc2cf28184e8c0b8327d3d68407af39259e48728aaec768a8433e0",
+      "curve.dat": "16707ffdbef2e068858d9d89e5da2cbb73a691af14226781a8732a30f6a4881c"
+    }
+  },
+  {
+    "case": "compareStandard",
+    "mode": "Standard",
+    "q": 8.905692645131953,
+    "solves": 15,
+    "winner": "standard",
+    "reason": "sole_valid",
+    "status": "standard",
+    "seconds": 0.26591960003133863,
+    "direct_seconds": 0.24865,
+    "sha256": {
+      "answer.txt": "2d5b900a78929cc7481f436858b4369ae681657179cf800705e6b5a04aea0033",
+      "elastic.txt": "d7e4444eccd1b9297c4c171e4c7564835ee293cc067c8aaddb81b2b102295f6d",
+      "curve.dat": "0e20ff0be1a0a1fce51e3b2c2816c73f6cca068da4191d8abb5fc33c8f11002e",
+      "fitpar1.txt": "47a634bb6892df522e8a4da46e203112896da69a1f7dba83fccb1d60ce48a364"
+    }
+  },
+  {
+    "case": "group",
+    "mode": "Smart",
+    "q": 223.05335605775758,
+    "solves": 502,
+    "winner": "standard",
+    "reason": "lower_Q",
+    "status": "standard",
+    "seconds": 0.7174985999008641,
+    "direct_seconds": 0.65273,
+    "sha256": {
+      "answer.txt": "22299e977bcde2a6fac4a419a1c701a2d57027be550cbef069b3e2fbf4b1c178",
+      "elastic.txt": "9da1a8e6eeb87f2b9c7bc57149bf4295280c4f0dc71bbfbc862f381348fe586e",
+      "curve.dat": "4a8d05402f8888d5f2792607a3e563ffa4c8bd42dcd777ea6ec71097d8c93e50"
+    }
+  }
+]

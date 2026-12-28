@@ -1,4 +1,8 @@
-import { state } from "../core/state.js";
+import { presentHubOpticalResult } from "../hub/plan-workspace.js";
+import { showPage } from "../core/navigation.js";
+import { datasetById } from "../experiments/datasets.js";
+import { applyWorkspace, setCurrentDatasetLocal } from "../experiments/workspace.js";
+import { serverSession, state } from "../core/state.js";
 import { $, esc, localizedText, toast, val } from "../core/controls.js";
 import { api } from "../core/api.js";
 import { tr } from "../core/language.js";
@@ -166,6 +170,13 @@ async function loadSavedWorkflows() {
         `${projectile || "?"} + ${target || "?"} · ${energy_mev ?? "?"} MeV · ${workflow.workflow_id}`,
       ]);
     }
+    if (serverSession) {
+      const jobs = await api("/jobs?limit=100");
+      for (const job of jobs.items) {
+        if (job.kind === "optical_calculation" && job.status === "completed")
+          entries.push([job.id, job.title + " · " + new Date(job.created_at * 1000).toLocaleString()]);
+      }
+    }
     select.replaceChildren(
       new Option(tr("select_workflow"), ""),
       ...entries.map(([id, label]) => new Option(label, id)),
@@ -187,8 +198,38 @@ async function openSavedWorkflow(id) {
   if (!id) return;
   $("traceRunStatus").textContent = "";
   try {
+    const revision = state.opticalInputRevision;
+    if (serverSession && id.startsWith("JOB-")) {
+      const { result } = await api("/jobs/" + encodeURIComponent(id));
+      if (
+        $("savedWorkflow").value !== id ||
+        revision !== state.opticalInputRevision ||
+        state.activeOpticalJob
+      )
+        return;
+      setCurrentDatasetLocal(datasetById(result.input.dataset_frame_id) || null, {
+        syncSystem: false,
+        renderCharts: false,
+        preview: false,
+      });
+      showPage("optical");
+      presentHubOpticalResult(result);
+      await applyWorkspace({ quiet: true });
+      return;
+    }
     const workflow = await api(`/optical/workflows/${encodeURIComponent(id)}`);
     if ($("savedWorkflow").value !== id) return;
+    if (workflow.workflow_id !== id) throw Error(tr("controls_calculation_failed"));
+    if (
+      workflow.status === "completed" &&
+      workflow.final_calculation?.smart_fit &&
+      revision === state.opticalInputRevision &&
+      !state.activeOpticalJob &&
+      !state.opticalSubmitting
+    ) {
+      consumeWorkflow(workflow);
+      return;
+    }
     state.workflow = workflow;
     state.workflowId = id;
     state.trace = workflow.execution_trace || [];

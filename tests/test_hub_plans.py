@@ -640,6 +640,45 @@ def test_standard_exfor_timeout_preserves_local_and_reports_incomplete(monkeypat
     assert not any(line.startswith("No confirmed experiment") for line in plan["warnings"])
 
 
+def test_timeout_keeps_local_selection_without_repeating_exfor(monkeypatch):
+    from app.services import exfor, kb_store
+
+    local = dict(
+        projectile="p",
+        target="Ca-40",
+        reaction_type="elastic",
+        source="local",
+        energy_frame="lab",
+        angle_frame="cm",
+        observable="absolute_mb_sr",
+        y_unit="mb/sr",
+        points=[dict(angle_deg=a, value=1, uncertainty=0.1) for a in range(10, 60, 10)],
+    )
+    frames = [dict(local, id=str(e), source_id=str(e), energy_mev=e) for e in (135, 136)]
+    calls = []
+
+    def timeout(*args, **kwargs):
+        calls.append(kwargs)
+        return {"dataset_frames": [], "list_result": {"errors": [{"error": "timeout"}]}}
+
+    monkeypatch.setattr(kb_store, "read_dataset_frames", lambda limit: frames)
+    monkeypatch.setattr(exfor.ExforClient, "search_angular_distribution", timeout)
+    monkeypatch.setattr(hub_plans, "_potential", lambda *args, **kwargs: ({"v0": 48}, {"name": "OMP A"}))
+    scope = ("owner", "tab")
+    plan = _choose_mode(scope, hub_plans.prepare(scope, "Elastic p + Ca40 at 136 MeV", False))
+    assert "EXFOR search incomplete; available records retained." in plan["warnings"]
+    initial = len(calls)
+    assert initial
+    choice = next(c for c in plan["steps"][0]["output"]["candidates"] if c["id"] == "135")
+    revised = hub_plans.prepare(
+        scope, "", False, dataset_edit=(plan["id"], plan["revision"], choice["dataset_key"])
+    )
+    assert len(calls) == initial
+    assert revised["steps"][0]["output"]["selected"]["id"] == "135"
+    assert next(s for s in revised["steps"] if s["action"] == "fit")["input"]["dataset_frame_id"] == "135"
+    assert not revised["job_id"]
+
+
 def test_standard_job_and_variant_are_scoped(monkeypatch):
     client = TestClient(app)
     scope = ("S" * 43, "dialog")

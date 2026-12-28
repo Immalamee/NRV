@@ -1,8 +1,7 @@
 import { chartRenderers, state } from "./state.js";
 import { $ } from "./controls.js";
 import { loadPresentationCases } from "../experiments/files.js";
-import { cancelOpticalJob } from "../optical/jobs.js";
-import { closeHubNuclide } from "../nuclides/map.js";
+import { collapseHubMap, closeHubNuclide } from "../nuclides/map.js";
 import { loadSavedWorkflows } from "../history/workflows.js";
 import { loadModules } from "../modules/catalog.js";
 import { loadKnowledge } from "../knowledge/library.js";
@@ -10,6 +9,7 @@ import { loadKnowledge } from "../knowledge/library.js";
 function activatePage(id) {
   if (!$(id)?.classList.contains("page")) id = "hub";
   if (id !== "hub") {
+    collapseHubMap(false);
     closeHubNuclide(false);
     state.alphaDecay.controller?.abort();
     state.alphaDecay.sequence = (state.alphaDecay.sequence || 0) + 1;
@@ -27,10 +27,6 @@ function activatePage(id) {
 }
 
 function showPage(id) {
-  if (document.querySelector("#optical.page.active") && id !== "optical") {
-    state.opticalInputRevision = (state.opticalInputRevision || 0) + 1;
-    if (state.activeOpticalJob) cancelOpticalJob();
-  }
   activatePage(id);
   if (id === "optical" && $("opticalCrossChart").dataset.redrawOnShow) {
     requestAnimationFrame(() => {

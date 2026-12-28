@@ -10,6 +10,7 @@ import { updateAgentProgress, updateElasticContext } from "../optical/workflow.j
 import { localizeCalculatorFields } from "../optical/calculators.js";
 import {
   renderFitChecks,
+  updateComponentStates,
   renderInitialPotential,
   selectedFitParams,
   updateGeometryReadout,
@@ -76,6 +77,7 @@ function toggleLanguage() {
   if (state.opticalResult) renderOpticalResult(state.opticalResult);
   else if (state.stitchSeries) drawWorkspaceMeasurements(datasetById(val("wsDataset")));
   renderFitChecks(selectedFitParams());
+  updateComponentStates();
   if (state.modules.length) loadModules();
   if (state.knowledgeRules.length || state.articleExtractions.length) renderKnowledgeView();
   if (state.hub?.sections) renderHubDrawer();

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>NRV</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <style>
+      body { display: grid; min-height: 100dvh; place-items: center; }
+      main { text-align: center; }
+      #ru:not(:target), #ru:target + section { display: none; }
+      a { display: inline-block; background: #0d3a35; color: white; padding: 10px 16px; border-radius: 8px; text-decoration: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section id="ru" lang="ru">
+        <h1>Срок сессии истёк</h1>
+        <a href="/">Начать новую сессию</a>
+      </section>
+      <section>
+        <h1>Your session has ended</h1>
+        <a href="/">Start a new session</a>
+      </section>
+    </main>
+  </body>
+</html>

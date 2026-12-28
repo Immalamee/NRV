@@ -218,7 +218,7 @@ const compactEnergy = (row) =>
 function variantOption(row, selected, recommended) {
   const name = hubPotentialDisplayName(row.name) || row.name;
   const text = [
-    row.kind === "fit" && row !== recommended
+    row.kind === "fit" && row.attempt_id != null && row !== recommended
       ? tr("hub_research_attempt") + " " + row.attempt_id + " - " + name
       : name,
     compactEnergy(row),
@@ -284,7 +284,7 @@ function comparisonChart(message, index, selected) {
 }
 
 function hubResearchHtml(message, index) {
-  if (!message.plan.standard) return "";
+  if (!message.plan?.standard && !message.calculationJob) return "";
   if (["queued", "running"].includes(message.planStatus)) return progressHtml(message);
   const rows = message.standardVariants || [];
   const comparisons = message.ompComparisons || [];
@@ -299,6 +299,8 @@ function hubResearchHtml(message, index) {
   const available = rows.filter((row) => row.has_curve);
   if (!available.length) return `<section class="hub-research">${counts}${failures}</section>`;
   const selected = hubResearchSelected(message, available);
+  if (message.calculationJob && available.length === 1)
+    return `<section class="hub-research"><div class="chart" id="hubResearchChart${index}"></div></section>`;
   const attempts = failedRows(
     label("Неудачные попытки", "Failed attempts"),
     rows.filter((row) => row.kind === "fit" && !row.has_curve),
@@ -308,7 +310,7 @@ function hubResearchHtml(message, index) {
     '<section class="hub-research"><div class="hub-research-head">' +
     `<h4>${label("Сохранённые варианты", "Saved variants")}</h4>${selectionHtml(available, selected)}</div>` +
     counts +
-    selectedSummary(selected, baseline) +
+    (message.calculationJob ? "" : selectedSummary(selected, baseline)) +
     comparisonChart(message, index, selected) +
     failures +
     `<div data-research-parameters></div>${attempts}</section>`

@@ -1,9 +1,14 @@
 import { state } from "../core/state.js";
 import { $, esc, val } from "../core/controls.js";
 import { api } from "../core/api.js";
-import { tr } from "../core/language.js";
+import { localText, tr } from "../core/language.js";
 import { datasetById, normalizedParticle } from "./datasets.js";
-import { renderCurrentDatasetState, renderSelectedDatasetCharts, workspace } from "./workspace.js";
+import {
+  drawWorkspaceMeasurements,
+  renderCurrentDatasetState,
+  renderSelectedDatasetCharts,
+  workspace,
+} from "./workspace.js";
 import { scheduleCalculatorReadiness, selectedCalculator } from "../optical/calculators.js";
 import { applyAutoAngularWindow } from "../optical/request.js";
 import { updateScientificFitAvailability } from "../optical/availability.js";
@@ -65,26 +70,34 @@ function renderSeriesPicker() {
   $("experimentSeriesCount").textContent = selected.length ? `(${selected.length})` : "";
   $("experimentSeriesPicker").hidden = !primary && !candidates.length;
   if (selected.length < 2) state.stitchSeries = false;
-  $("combineSeries").disabled =
-    selected.length < 2 ||
-    Boolean(state.opticalSubmitting || state.activeOpticalJob || state.managedAgentSubmitting);
-  $("combineSeries").setAttribute("aria-pressed", String(Boolean(state.stitchSeries)));
 }
 
 let seriesValidationRequest;
+let preview;
+
+function selectionKey() {
+  return JSON.stringify([workspace(), selectedSeriesIds(), state.stitchSeries]);
+}
+
+function validatedPreview() {
+  return preview?.key === selectionKey() ? preview.data : null;
+}
 
 async function validateSelectedSeries() {
   seriesValidationRequest?.abort();
+  if (preview?.key !== selectionKey()) preview = null;
   const ids = selectedSeriesIds(),
     status = $("experimentSeriesStatus");
   if (ids.length < 2) {
     status.textContent = "";
     return;
   }
+  const key = selectionKey();
   const controller = (seriesValidationRequest = new AbortController());
   const { projectile, target, energy_mev, energy_frame } = workspace();
   try {
-    await api("/datasets/validate-series", {
+    status.textContent = "";
+    const result = await api("/datasets/validate-series", {
       method: "POST",
       signal: controller.signal,
       body: JSON.stringify({
@@ -97,10 +110,22 @@ async function validateSelectedSeries() {
         stitch_series: Boolean(state.stitchSeries),
       }),
     });
-    if (controller.signal.aborted) return;
-    status.textContent = "";
+    if (controller.signal.aborted || key !== selectionKey()) return;
+    if (state.stitchSeries && result.preview) {
+      preview = { key, data: result.preview };
+      if (!state.opticalResult) {
+        drawWorkspaceMeasurements(datasetById(ids[0]));
+        applyAutoAngularWindow();
+      }
+      status.textContent = localText(
+        `Объединено для расчёта. Точек осталось ${result.selected_points} из ${result.original_points}.`,
+        `Combined for calculation. Kept ${result.selected_points} of ${result.original_points} points.`,
+      );
+    }
   } catch (error) {
     if (controller.signal.aborted) return;
+    preview = null;
+    if (!state.opticalResult) drawWorkspaceMeasurements(datasetById(ids[0]));
     status.textContent = error.message;
   }
 }
@@ -122,5 +147,6 @@ export {
   renderSeriesPicker,
   selectedSeriesIds,
   seriesSelection,
+  validatedPreview,
   validateSelectedSeries,
 };

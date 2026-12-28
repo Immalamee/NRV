@@ -1426,7 +1426,8 @@ main {
 .fit-drift-normal {
   border-left: 4px solid var(--green);
 }
-.fit-drift-moderate {
+.fit-drift-moderate,
+.notice.optical-grid-warning {
   border-left: 4px solid #8f7d3d;
 }
 .fit-drift-large,

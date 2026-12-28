@@ -1,11 +1,12 @@
 import { state } from "../core/state.js";
-import { $, localizedText, num, setOpticalField, toast, val } from "../core/controls.js";
+import { $, localizedText, num, setExactField, toast, val } from "../core/controls.js";
 import { api } from "../core/api.js";
 import { tr } from "../core/language.js";
 import { hubResearchState } from "../hub-research.js";
 import { scientificLabel } from "../charts/interaction.js";
 import { renderCurrentDatasetState, syncWorkspaceFields } from "../experiments/workspace.js";
 import { updateElasticContext } from "../optical/workflow.js";
+import { renderCalculatorFields } from "../optical/calculators.js";
 import { renderOpticalResult } from "../optical/results.js";
 import { applyOpticalPayloadToCalculator, opticalInputMap } from "../optical/trials.js";
 import { hubMessageNodes, renderHubMessages, saveHubMessages } from "./messages.js";
@@ -47,8 +48,7 @@ async function optionalPlanFrame(message, key) {
   }
 }
 
-function hubPlanDataset(plan) {
-  const first = plan.steps.find((step) => step.input);
+function hubPlanDataset(plan, first = plan.steps.find((step) => step.input)) {
   const steps = first
     ? plan.steps.filter((step) => step.branch === first.branch && step.energy === first.energy)
     : plan.steps;
@@ -106,10 +106,12 @@ function presentHubOpticalResult(result) {
   const values = result.input;
   $("wsProjectile").value = values.projectile;
   $("wsTarget").value = values.target;
-  setOpticalField("wsEnergy", values.energy_mev);
+  setExactField("wsEnergy", values.energy_mev);
   $("wsEnergyFrame").value = values.energy_frame;
   const parameters = result.adaptive_final_parameters || (result.fit?.accepted ? result.fit.parameters : {});
-  applyOpticalPayloadToCalculator({ ...values, ...parameters }, { preview: false });
+  const previous = $("solverMode").value;
+  applyOpticalPayloadToCalculator({ ...values, ...parameters }, { preview: false, exact: true });
+  if (!values.external_calculator && previous !== $("solverMode").value) renderCalculatorFields();
   syncWorkspaceFields();
   updateElasticContext();
   renderCurrentDatasetState();

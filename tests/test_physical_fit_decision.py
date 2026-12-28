@@ -3,6 +3,7 @@ import pytest
 
 from app.services import physical_fit_decision as decision
 from app.services.optical_model import OpticalModelInput
+from app.services.integration_defaults import opticmod_grid_check
 
 
 ANGLES = list(range(15, 156, 10))
@@ -30,7 +31,7 @@ def calculation(prediction, fields=None, reported=None):
             "calculated_before_at_experiment": list(prediction),
         },
         "validation_before": {"ok": True},
-        "numerical_protocol": {"converged": True, "refined_step_fm": 0.04},
+        "numerical_protocol": {**opticmod_grid_check(0.0), "refined_step_fm": 0.04},
     }
 
 
@@ -43,6 +44,37 @@ def row(key, prediction, scope="declared_range"):
         "quality": decision.quality(calc),
         "applicability": {"applicability_match": scope},
     }
+
+
+@pytest.mark.parametrize(
+    "change,expected,warning",
+    [
+        (0.05, True, False),
+        (np.nextafter(0.05, 1.0).item(), True, True),
+        (None, False, False),
+        (float("nan"), False, False),
+        (-0.01, False, False),
+    ],
+)
+def test_opticmod_grid_admission(change, expected, warning):
+    candidate = row("A", OBSERVED)
+    calc = candidate["calculation"]
+    assert calc["input"]["solver_mode"] == "nrv_original"
+    protocol = calc["numerical_protocol"] = opticmod_grid_check(change)
+    assert protocol["grid_warning"] is warning
+    assert protocol["converged"] is (expected and not warning)
+    assert decision.baseline_usable(candidate) is expected
+    protocol["convergence_error"] = "refinement failed"
+    assert not decision.baseline_usable(candidate)
+
+
+def test_opticmod_rejects_unmeasured_or_inconsistent_protocol():
+    candidate = row("A", OBSERVED)
+    calc = candidate["calculation"]
+    calc["numerical_protocol"] = {"converged": True, "refined_step_fm": 0.04}
+    assert not decision.baseline_usable(candidate)
+    calc["numerical_protocol"] = dict(opticmod_grid_check(0.06), converged=True, grid_warning=False)
+    assert not decision.baseline_usable(candidate)
 
 
 def trial():

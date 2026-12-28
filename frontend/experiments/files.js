@@ -1,5 +1,5 @@
 import { state } from "../core/state.js";
-import { $, setOpticalField, toast, val } from "../core/controls.js";
+import { $, setExactField, setOpticalField, toast, val } from "../core/controls.js";
 import { api } from "../core/api.js";
 import { localText, tr } from "../core/language.js";
 import { fmt } from "../charts/axes.js";
@@ -25,6 +25,10 @@ import {
 } from "../optical/parameters.js";
 import { applyAutoAngularWindow, opticalPayload } from "../optical/request.js";
 import { updateScientificFitAvailability } from "../optical/availability.js";
+import { constraints } from "../optical/constraints.js";
+import { fitModes } from "../fit-modes.js";
+import { renderOpticalResult } from "../optical/results.js";
+import { additionalSeriesIds, seriesSelection, renderSeriesPicker } from "./series.js";
 import { renderTrace } from "../history/workflows.js";
 
 function applySampleProfile(profile, select = true) {
@@ -79,7 +83,9 @@ function applySampleProfile(profile, select = true) {
   };
   Object.entries(map).forEach(([id, key]) => {
     if (p[key] !== undefined && $(id))
-      setOpticalField(id, id === "solverMode" ? manualSolverMode(p[key]) : p[key]);
+      if (p.solver_mode === "nrv_original" && $(id).type === "number" && p[key] != null)
+        setExactField(id, p[key]);
+      else setOpticalField(id, id === "solverMode" ? manualSolverMode(p[key]) : p[key]);
   });
   if (
     p.coulomb_r0 === undefined &&
@@ -125,7 +131,22 @@ function saveWorkspaceFile() {
     format: "nrv-workspace-v2.5.11",
     saved_at: new Date().toISOString(),
     workspace: workspace(),
-    optical_parameters: opticalPayload(false),
+    optical_parameters: {
+      ...opticalPayload(false),
+      ...seriesSelection(),
+      ...(val("solverMode") === "nrv_original"
+        ? {
+            ...constraints(),
+            legacy_fit_steps: Number(val("legacyFitSteps")),
+            legacy_fit_accuracy: Number(val("legacyFitAccuracy")),
+          }
+        : {}),
+    },
+    fit_mode: val("fitEngine"),
+    optical_result:
+      state.opticalResult?.smart_fit && state.staleOpticalResult !== state.opticalResult
+        ? state.opticalResult
+        : undefined,
     selected_dataset_id: val("wsDataset") || null,
     execution_trace: state.trace || [],
     workflow_id: state.workflowId || null,
@@ -153,6 +174,32 @@ async function loadWorkspaceFile(event) {
     const snapshot = JSON.parse(await file.text());
     if (!snapshot || typeof snapshot !== "object" || !snapshot.workspace || !snapshot.optical_parameters)
       throw new Error(tr("invalid_workspace"));
+    const saved = snapshot.optical_result;
+    const profile = snapshot.optical_parameters;
+    if (saved?.smart_fit) {
+      const id = saved.smart_fit.job_id;
+      if (!/^JOB-\d+-[0-9a-f]{8}$/.test(id)) throw Error(tr("invalid_workspace"));
+      const job = await api("/jobs/" + id);
+      const result = job.result?.final_calculation || job.result;
+      if (
+        job.id !== id ||
+        job.status !== "completed" ||
+        result?.smart_fit?.id !== saved.smart_fit.id ||
+        result?.smart_fit?.job_id !== id ||
+        (result.input.dataset_series_ids?.[0] || result.input.dataset_frame_id) !==
+          snapshot.selected_dataset_id ||
+        JSON.stringify(result.input.dataset_series_ids || []) !==
+          JSON.stringify(profile.dataset_series_ids || [])
+      )
+        throw Error(tr("invalid_workspace"));
+      snapshot.optical_result = result;
+    }
+    state.opticalInputRevision = (state.opticalInputRevision || 0) + 1;
+    state.opticalResult = null;
+    additionalSeriesIds.clear();
+    for (const id of profile.dataset_series_ids || [])
+      if (id !== snapshot.selected_dataset_id) additionalSeriesIds.add(id);
+    state.stitchSeries = Boolean(profile.stitch_series);
     applySampleProfile(
       { workspace: snapshot.workspace, optical_parameters: snapshot.optical_parameters },
       false,
@@ -163,6 +210,10 @@ async function loadWorkspaceFile(event) {
       if (selected) setCurrentDatasetLocal(selected, { syncSystem: true, initialPotential: false });
       else setCurrentDatasetLocal(null);
     }
+    if (profile.solver_mode === "nrv_original" && !profile.external_calculator) {
+      fitModes.restoreProfile({ ...profile, fit_engine: snapshot.fit_mode || profile.fit_engine });
+      renderSeriesPicker();
+    }
     state.trace = Array.isArray(snapshot.execution_trace) ? snapshot.execution_trace : [];
     state.workflow = snapshot.workflow_state || null;
     state.workflowId = snapshot.workflow_id || snapshot.workflow_state?.workflow_id || null;
@@ -171,6 +222,11 @@ async function loadWorkspaceFile(event) {
     );
     renderTrace();
     await applyWorkspace();
+    if (saved?.smart_fit) {
+      state.staleOpticalResult = null;
+      state.opticalResult = snapshot.optical_result;
+      renderOpticalResult(state.opticalResult);
+    }
     updateScientificFitAvailability();
     toast(
       tr("workspace_opened") +

@@ -7,6 +7,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from app.sessions import SERVER, private
 from app.config import RESEARCH_RUNS_ROOT
 from app.services.json_files import read_object
 from app.services.workspace import get_workspace
@@ -33,6 +34,8 @@ def _write(path: Path, data: dict[str, Any]) -> None:
 
 
 def _next_id() -> str:
+    if SERVER:
+        return f"RUN-{time.time_ns()}{uuid.uuid4().int % 10**8:08d}"
     with _LOCK:
         value = 0
         if COUNTER.exists():
@@ -58,6 +61,15 @@ def create_run(
     ident = _next_id()
     now = int(time.time())
     ws = workspace or get_workspace()
+    if SERVER:
+        ws = {
+            **ws,
+            **{
+                k: inputs[k]
+                for k in ("projectile", "target", "energy_mev", "energy_frame", "dataset_frame_id")
+                if k in inputs
+            },
+        }
     safe_inputs = json.loads(json.dumps(inputs, ensure_ascii=False, default=str))
     safe_result = (
         json.loads(json.dumps(result, ensure_ascii=False, default=str)) if result is not None else None
@@ -76,7 +88,7 @@ def create_run(
         "created_at": now,
         "updated_at": now,
     }
-    _write(RESEARCH_RUNS_ROOT / f"{ident}.json", record)
+    _write(private(RESEARCH_RUNS_ROOT) / f"{ident}.json", record)
     return record
 
 
@@ -114,14 +126,16 @@ def summarize(value: Any) -> dict[str, Any]:
 
 
 def get_run(run_id: str) -> dict[str, Any] | None:
-    path = RESEARCH_RUNS_ROOT / f"{run_id}.json"
+    if SERVER and not (run_id.startswith("RUN-") and run_id[4:].isdigit()):
+        return None
+    path = private(RESEARCH_RUNS_ROOT) / f"{run_id}.json"
     return read_object(path)
 
 
 def list_runs(limit: int = 100) -> list[dict[str, Any]]:
     items = []
-    if RESEARCH_RUNS_ROOT.exists():
-        paths = [p for p in RESEARCH_RUNS_ROOT.glob("RUN-*.json") if p.stem[4:].isdigit()]
+    if private(RESEARCH_RUNS_ROOT).exists():
+        paths = [p for p in private(RESEARCH_RUNS_ROOT).glob("RUN-*.json") if p.stem[4:].isdigit()]
         paths.sort(key=lambda p: int(p.stem[4:]), reverse=True)
         for p in paths[: max(0, limit)]:
             try:
@@ -188,7 +202,7 @@ def export_run(run_id: str) -> Path:
     record = get_run(run_id)
     if not record:
         raise FileNotFoundError(run_id)
-    path = RESEARCH_RUNS_ROOT / f"{run_id}_export.json"
+    path = private(RESEARCH_RUNS_ROOT) / f"{run_id}_export.json"
     _write(path, record)
     return path
 
@@ -207,6 +221,8 @@ def repeat_run(run_id: str) -> dict[str, Any]:
 
 
 def _repeat_run(run_id, original):
+    from app.services.job_queue import wait_result
+
     kind = original.get("kind")
     if kind == "agent":
         raise LegacyAgentRepeatRetired(
@@ -229,7 +245,11 @@ def _repeat_run(run_id, original):
                 "solver_mode"
             ) or "numerov"
         inputs.setdefault("fit_engine", (original.get("result") or {}).get("fit_engine") or "nrv_ai")
-        result = calculate_elastic_scattering(OpticalModelInput(**inputs))
+        result = (
+            wait_result("optical_calculation", inputs)
+            if SERVER
+            else calculate_elastic_scattering(OpticalModelInput(**inputs))
+        )
     elif kind == "systematics":
         from app.services.systematics import benchmark_systematics
 
@@ -251,7 +271,9 @@ def _repeat_run(run_id, original):
             interventions={},
             solver_mode=request.solver_mode or "numerov",
         )
-        result = run_adaptive_optical_workflow(**inputs)
+        result = (
+            wait_result("optical_workflow", inputs) if SERVER else run_adaptive_optical_workflow(**inputs)
+        )
     else:
         raise ValueError(f"Повтор для типа {kind} пока не поддержан.")
     return create_run(

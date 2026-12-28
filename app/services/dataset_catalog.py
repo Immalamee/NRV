@@ -1,11 +1,15 @@
 from __future__ import annotations
 
-import logging
 import hashlib
 import json
+import logging
 import math
+import re
+from collections import Counter
+from decimal import Decimal, ROUND_HALF_UP
 from typing import Any
 
+from app.sessions import SERVER
 from app.config import EXFOR_ENERGY_ABS_TOL_MEV, EXFOR_ENERGY_REL_TOL, KB_ROOT
 from app.services.coordinate_systems import (
     canonicalize_angular_points,
@@ -14,6 +18,7 @@ from app.services.coordinate_systems import (
     normalize_reference_frame,
 )
 from app.services.dataset_frame import (
+    ERROR_ALIASES,
     _legacy_exfor_absolute_scale,
     angular_cross_section_scale,
     angular_unit_scale,
@@ -21,6 +26,7 @@ from app.services.dataset_frame import (
     infer_dataset_observable,
     normalize_dataset_observable,
     normalize_dataset_uncertainties,
+    particle_identity,
 )
 from app.services.kb_store import PATHS, _append, _read, append_dataset_frame
 from app.services.workspace import select_dataset
@@ -40,7 +46,7 @@ def _states() -> dict[str, dict[str, Any]]:
     for event in _read(EVENTS, 0):
         ident = str(event.get("dataset_id") or "")
         if ident:
-            out.setdefault(ident, {}).update(event)
+            out.setdefault(ident, event)
     return out
 
 
@@ -106,16 +112,35 @@ def quality_score(frame: dict[str, Any]) -> dict[str, Any]:
 
 
 def fingerprint(frame: dict[str, Any]) -> str:
-    points = frame.get("points") or []
-    compact = [
-        _particle(frame, "projectile").lower(),
-        _particle(frame, "target").lower(),
-        str(frame.get("reaction_type") or ""),
-        str(round(float(frame.get("energy_mev") or 0), 4)),
-        str(frame.get("observable") or ""),
-        ";".join(f"{float(p.get('angle_deg', 0)):.4g}:{float(p.get('value', 0)):.6g}" for p in points),
-    ]
-    return hashlib.sha1("|".join(compact).encode()).hexdigest()
+    """Compare published measurements independently of local IDs and row order."""
+    meta = frame.get("metadata") or {}
+    fields = (
+        "source",
+        "source_id",
+        "reference",
+        "authors",
+        "author",
+        "doi",
+        "reaction",
+        "reaction_type",
+        "energy_mev",
+        "energy_frame",
+        "angle_frame",
+        "value_frame",
+        "observable",
+        "x_unit",
+        "y_unit",
+        "normalization",
+        "published_normalization",
+    )
+    identity = {key: frame.get(key, meta.get(key)) for key in fields}
+    for role in ("projectile", "target"):
+        identity[role] = _particle(frame, role).lower()
+    identity["points"] = sorted(
+        json.dumps({k: v for k, v in point.items() if k not in {"id", "point_id"}}, sort_keys=True)
+        for point in frame.get("points") or []
+    )
+    return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
 
 
 def provenance(frame: dict[str, Any]) -> list[dict[str, Any]]:
@@ -198,12 +223,28 @@ def list_datasets(
         items.append(item)
     groups: dict[str, list[str]] = {}
     for item in items:
-        groups.setdefault(item["fingerprint"], []).append(item["id"])
+        if item.get("points"):
+            groups.setdefault(item["fingerprint"], []).append(item["id"])
     duplicates = [ids for ids in groups.values() if len(ids) > 1]
     return {"items": items[:limit], "total": len(items), "duplicate_groups": duplicates}
 
 
+def require_series(ids):
+    if SERVER and ids:
+        from fastapi import HTTPException
+
+        if not all(isinstance(item, str) for item in ids):
+            raise ValueError("Invalid series")
+        selected = set(ids)
+        rows = [row for row in _read(PATHS["datasets"], 0) if row["id"] in selected]
+        if selected != {row["id"] for row in rows}:
+            raise HTTPException(404, "Not found")
+        states = _states()
+        return dict(ids=ids, datasets=rows, events=[states[key] for key in selected if key in states])
+
+
 def set_status(dataset_id: str, status: str, note: str = "") -> dict[str, Any]:
+    require_series([dataset_id])
     if status not in {"active", "archived", "deleted"}:
         raise ValueError("Неподдерживаемый статус набора данных.")
     event = _append(
@@ -223,10 +264,11 @@ def set_status(dataset_id: str, status: str, note: str = "") -> dict[str, Any]:
 
 
 def select(dataset_id: str | None) -> dict[str, Any]:
+    require_series([dataset_id] if dataset_id else [])
     return select_dataset(dataset_id)
 
 
-def _assemble(frames, dataset_ids, *, title=None, working=False):
+def _assemble(frames, dataset_ids, *, title=None, working=False, preserve_order=False):
     base = dict(frames[0])
     points: list[dict[str, Any]] = []
     series: list[dict[str, Any]] = []
@@ -262,7 +304,11 @@ def _assemble(frames, dataset_ids, *, title=None, working=False):
                 )
             points.append(entry)
     base.pop("id", None)
-    base["points"] = sorted(points, key=lambda x: (str(x.get("series_id")), float(x.get("angle_deg", 0))))
+    base["points"] = (
+        points
+        if preserve_order
+        else sorted(points, key=lambda x: (str(x.get("series_id")), float(x.get("angle_deg", 0))))
+    )
     base["source"] = "merged_catalog"
     base["source_id"] = "+".join(dataset_ids)
     base["reference"] = title or "Объединённый набор NRV"
@@ -289,9 +335,15 @@ def merge(dataset_ids: list[str], *, title: str | None = None) -> dict[str, Any]
         locale="ru",
         stitch_series=False,
     )
+    prepared, duplicates = unique_series(frames, prepared)
+    if len(prepared) < 2:
+        raise ValueError("Выбраны копии одного набора.")
+    ids = [row["id"] for row in prepared]
     for series in prepared:
         series.pop("absolute_points", None)
-    result = append_dataset_frame(_assemble(prepared, ids, title=title), source="merged_catalog")
+    merged = _assemble(prepared, ids, title=title)
+    merged["metadata"]["duplicates"] = duplicates
+    result = append_dataset_frame(merged, source="merged_catalog")
     for ident in ids:
         set_status(ident, "archived", "Объединён в новый набор")
     return result
@@ -301,7 +353,162 @@ ELASTIC_CHANNELS = {"elastic", "elastic_scattering"}
 ABSOLUTE = "differential_cross_section"
 RUTHERFORD_RATIO = "differential_cross_section_ratio_to_rutherford"
 RATIOS = {RUTHERFORD_RATIO, "differential_cross_section_ratio_to_mott"}
-OVERLAP_TOL_DEG = 1e-8
+
+
+def _four_places(value):
+    return int(Decimal(str(value)).scaleb(4).to_integral_value(rounding=ROUND_HALF_UP))
+
+
+def _text(value):
+    return " ".join(str(value or "").casefold().split())
+
+
+def _citation(value):
+    text = _text(value)
+    if not any(c.isalnum() for c in text) or text in {
+        "unknown",
+        "none",
+        "null",
+        "n/a",
+        "na",
+        "not available",
+        "not specified",
+        "не указан",
+        "неизвестно",
+        "нет данных",
+        "anonymous",
+        "0",
+    }:
+        return ""
+    if re.match(r"^(?:file:|[a-z]:[\\/]|[./\\]|(?:upload|import|ds)[_-])", text):
+        return ""
+    if re.search(r"\.(?:csv|tsv|txt|dat|xlsx?)$", text):
+        return ""
+    return text
+
+
+def _canonical(value):
+    if isinstance(value, dict):
+        return tuple(sorted((k, _canonical(v)) for k, v in value.items() if v is not None))
+    if isinstance(value, list):
+        return tuple(map(_canonical, value))
+    return _text(value) if isinstance(value, str) else value
+
+
+def _original_observable(frame):
+    observable = infer_dataset_observable(frame)[0].lower() if frame.get("observable") else ""
+    return ABSOLUTE if observable in {"dsigma_domega", "absolute_mb_sr"} else observable
+
+
+def _measurement_key(frame):
+    """Use stored measurements before unit conversion, uncertainty repair or Rutherford scaling."""
+    meta = frame.get("metadata") or {}
+    provenance = frame.get("provenance") or {}
+    record = meta.get("exfor_record")
+    if not isinstance(record, dict):
+        record = {}
+
+    def field(*keys):
+        for row in (frame, meta, provenance, record):
+            if not isinstance(row, dict):
+                continue
+            for key in keys:
+                if row.get(key) not in (None, "", []):
+                    return row[key]
+        return None
+
+    source = _text(field("source"))
+    source_id = _citation(field("source_id"))
+    local_ids = {_text(meta.get(k)) for k in ("upload_id", "import_id", "import_filename")}
+    if source_id in local_ids or re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", source_id):
+        source_id = ""
+    entry = _citation(field("exfor_entry", "exfor_dataset_id"))
+    subentry = _citation(field("exfor_subentry", "subentry", "subent"))
+    dataset_id = ""
+    if "exfor" in source or record:
+        dataset_id = _citation(meta.get("dataset_id") or record.get("id") or record.get("DatasetID"))
+    doi = _citation(re.sub(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", "", _text(field("doi", "DOI"))))
+    reference = _citation(field("reference", "ref"))
+    names = field("authors", "author", "A1")
+    authors = tuple(map(_citation, names if isinstance(names, list) else [names]))
+    if not any(authors):
+        authors = ()
+    origin = (source_id, entry, subentry, dataset_id, doi, reference, authors)
+    if not any(origin):
+        return None
+
+    observable = _original_observable(frame)
+    unit = _text(frame["y_unit"])
+    if observable == ABSOLUTE:
+        y_scale = angular_cross_section_scale(unit)
+    else:
+        y_scale = 0.01 if unit in {"%", "percent"} else 1
+    conditions = (
+        particle_identity(frame["projectile"]),
+        particle_identity(frame["target"]),
+        _text(field("reaction", "RC")),
+        _text(field("channel")),
+        frame["energy_mev"],
+        *(normalize_reference_frame(frame[k]) for k in ("energy_frame", "angle_frame", "value_frame")),
+        observable,
+        angular_unit_scale(frame["x_unit"]),
+        y_scale,
+        *(
+            _canonical(field(k))
+            for k in (
+                "source_angle_frame",
+                "source_value_frame",
+                "source_energy_frame",
+                "source_x_unit",
+                "source_y_unit",
+                "normalization",
+                "published_normalization",
+                "uncertainty_schema",
+                "uncertainty_mode",
+                "uncertainty_kind",
+                "uncertainty_unit",
+                "error_kind",
+                "error_unit",
+            )
+        ),
+    )
+    measurements = Counter()
+    for point in frame["points"]:
+        errors = _canonical(
+            {
+                k: v
+                for k, v in point.items()
+                if k.lower() in ERROR_ALIASES
+                or "uncert" in k
+                or "err" in k
+                or "normalization" in k
+                or k
+                in {
+                    "dx",
+                    "source_angle_unit",
+                    "source_value_unit",
+                    "source_angle_frame",
+                    "source_value_frame",
+                }
+            }
+        )
+        measurements[_four_places(point["angle_deg"]), _four_places(point["value"]), errors] += 1
+    return source, origin, conditions, frozenset(measurements.items())
+
+
+def unique_series(frames, prepared):
+    """Run only after every requested row has passed compatibility checks."""
+    representatives, duplicates, selected = {}, {}, []
+    for row in prepared:
+        ident = row["id"]
+        key = _measurement_key(frames[ident])
+        if key is not None:
+            first = representatives.setdefault(key, ident)
+            if first != ident:
+                duplicates[ident] = first
+                continue
+        selected.append(row)
+    return selected, duplicates
 
 
 def _from_rutherford(points, projectile, target, energy_cm):
@@ -371,9 +578,7 @@ def prepare_calculation_series(frame, locale="en"):
     x_scale = angular_unit_scale(frame.get("x_unit"))
     if x_scale is None:
         fail("unknown angular unit", "неизвестны единицы углов")
-    observable = infer_dataset_observable(frame)[0].lower() if frame.get("observable") else ""
-    if observable in {"dsigma_domega", "absolute_mb_sr"}:
-        observable = ABSOLUTE
+    observable = _original_observable(frame)
     if observable not in {ABSOLUTE, *RATIOS}:
         fail("unknown or unsupported observable", "неизвестная или неподдерживаемая наблюдаемая величина")
     unit = str(frame.get("y_unit") or "").strip().lower()
@@ -461,13 +666,17 @@ def prepare_calculation_series(frame, locale="en"):
     }
 
 
-def _load_series(dataset_ids, locale):
+def _load_series(dataset_ids, locale, *, single=False):
     ru = locale == "ru"
     ids = list(dict.fromkeys(dataset_ids))
-    if len(ids) < 2:
+    if len(ids) < (1 if single else 2):
         raise ValueError("Выберите минимум две серии." if ru else "Select at least two series.")
     frames = {str(f.get("id")): f for f in _read(PATHS["datasets"], 0) if str(f.get("id")) in ids}
     if not all(ident in frames for ident in ids):
+        if SERVER:
+            from fastapi import HTTPException
+
+            raise HTTPException(404, "Not found")
         raise ValueError("Серия не найдена" if ru else "Series not found")
     return ids, frames
 
@@ -550,6 +759,10 @@ def working_dataset(
         locale=locale,
         stitch_series=stitch_series,
     )
+    if stitch_series:
+        original_count = sum(len(row["points"]) for row in prepared)
+        prepared, duplicates = unique_series(frames, prepared)
+        ids = [row["id"] for row in prepared]
     result = _assemble(prepared, ids, title=" / ".join(ids), working=True)
     result.pop("absolute_points", None)
     result.update(
@@ -561,27 +774,62 @@ def working_dataset(
     )
     if stitch_series:
         result["points"] = stitched_points(result)
+        meta = result["metadata"]
+        meta["duplicates"] = duplicates
+        meta["original_points"] = original_count
+        meta["source_series"] = meta["series"]
+        meta["series"] = [
+            {
+                "series_id": "combined",
+                "display_series": [
+                    {"series_id": row["series_id"], "source_id": row["source_id"], "title": row["title"]}
+                    for row in meta["source_series"]
+                ],
+                "source_id": " + ".join(
+                    row["source_id"] or row["series_id"] for row in meta["source_series"]
+                ),
+                "points_count": len(result["points"]),
+            }
+        ]
     result["metadata"]["combined"] = stitch_series
     result["points_count"] = len(result["points"])
     return result
 
 
 def stitched_points(dataset):
-    scores = {row["series_id"]: row["quality_score"] for row in dataset["metadata"]["series"]}
-    original_order = {sid: index for index, sid in enumerate(scores)}
-    points = sorted(dataset["points"], key=lambda row: row["angle_deg"])
+    """Average the validated representatives in selection order."""
+    if len(dataset["metadata"]["series"]) == 1:
+        return [
+            {
+                **point,
+                "series_id": "combined",
+                "display_series_id": point["series_id"],
+                "id": f"combined:{index}",
+            }
+            for index, point in enumerate(dataset["points"], 1)
+        ]
+    by_series = {row["series_id"]: [] for row in dataset["metadata"]["series"]}
+    for point in dataset["points"]:
+        by_series[point["series_id"]].append(point)
+    groups = {}
+    for points in by_series.values():
+        for point in points:
+            groups.setdefault(_four_places(point["angle_deg"]), []).append(point)
+
     result = []
-    start = 0
-    while start < len(points):
-        stop = start + 1
-        while (
-            stop < len(points) and points[stop]["angle_deg"] - points[start]["angle_deg"] <= OVERLAP_TOL_DEG
-        ):
-            stop += 1
-        group = points[start:stop]
-        preferred = max(
-            (row["series_id"] for row in group), key=lambda sid: (scores[sid], -original_order[sid])
-        )
-        result.extend(row for row in group if row["series_id"] == preferred)
-        start = stop
+    for angle, group in sorted(groups.items()):
+        if len(group) == 1:
+            point = dict(group[0])
+        else:
+            point = {
+                "angle_deg": group[0]["angle_deg"],
+                "value": math.fsum(p["value"] for p in group) / len(group),
+                "contributors": group,
+            }
+            errors = [p.get("uncertainty") for p in group]
+            if all(isinstance(e, (int, float)) and e > 0 for e in errors):
+                point["uncertainty"] = math.hypot(*errors) / len(group)
+        point["display_series_id"] = group[0]["series_id"]
+        point.update(id=f"combined:{angle}", series_id="combined")
+        result.append(point)
     return result

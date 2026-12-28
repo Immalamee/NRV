@@ -172,16 +172,19 @@ function openOmpComparison() {
   }
   const s = external ? result.series : opticalSeriesForDisplay(result);
   if (result.experimental_series && result.experimental_measurements) {
-    for (const row of result.experimental_series) {
-      const points = result.experimental_measurements.filter((point) => point.series_id === row.series_id);
+    const sources = result.experimental_series[0]?.display_series || result.experimental_series;
+    for (const [index, row] of sources.entries()) {
+      const points = result.experimental_measurements.filter(
+        (point) => (point.display_series_id ?? point.series_id) === row.series_id,
+      );
       if (points.length)
         series.push({
           r: points.map((point) => point.angle_deg),
           y: points.map((point) => point.value),
           errors: points.map(pointUncertainty),
-          label: experimentSeriesLabel(row, result.experimental_series),
+          label: experimentSeriesLabel(row, sources),
           pointsOnly: true,
-          color: experimentColor(row.series_id),
+          color: index === 0 ? palette.deep : experimentColor(row.series_id),
         });
     }
   } else if (s.experimental?.length)

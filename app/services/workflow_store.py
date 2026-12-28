@@ -7,6 +7,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from app.sessions import private
 from app.config import STORAGE_ROOT
 from app.services.json_files import read_object
 
@@ -34,7 +35,7 @@ def _path(workflow_id: str) -> Path:
     safe = "".join(ch for ch in str(workflow_id) if ch.isalnum() or ch in "-_")
     if not safe or safe != str(workflow_id):
         raise WorkflowStateError("Invalid workflow id")
-    return WORKFLOW_ROOT / f"{safe}.json"
+    return private(WORKFLOW_ROOT) / f"{safe}.json"
 
 
 def new_workflow(inputs: dict[str, Any], *, locale: str = "en") -> dict[str, Any]:
@@ -68,7 +69,8 @@ def save_workflow(state: dict[str, Any]) -> dict[str, Any]:
     state = dict(state)
     state["updated_at"] = time.time()
     path = _path(str(state["workflow_id"]))
-    temp = path.with_suffix(".tmp")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(f".{uuid.uuid4().hex}.tmp")
     temp.write_text(
         json.dumps(_json_safe(state), ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8"
     )
@@ -98,7 +100,9 @@ def mark_cancelled(workflow_id: str) -> None:
 
 def list_workflows(limit: int = 50) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    for path in sorted(WORKFLOW_ROOT.glob("WF-*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
+    for path in sorted(
+        private(WORKFLOW_ROOT).glob("WF-*.json"), key=lambda p: p.stat().st_mtime, reverse=True
+    ):
         item = read_object(path)
         if item is None:
             continue

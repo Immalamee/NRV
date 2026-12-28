@@ -45,10 +45,11 @@ async function main() {
       await page.locator('#optical .preset-buttons, #optical [data-click="applyWorkspace"]').count(),
       0,
     );
-    const solverPanel = page.locator(".es-solver-panel");
+    await page.locator('[data-es-mode="professional"]').click();
+    const solverPanel = page.locator(".es-mode-panel");
     const datasetPanel = page.locator(".es-dataset-panel");
     assert.equal(await selector.count(), 1);
-    assert.equal(await extra.locator("#solverMode").count(), 0);
+    assert.equal(await extra.locator("#solverMode").count(), 1);
     assert.equal(await solverPanel.locator("#yourSolver").count(), 0);
     assert.equal(await page.locator("#calculatorFields").isVisible(), false);
     for (const locale of ["en", "ru"]) {
@@ -64,7 +65,7 @@ async function main() {
       ]) {
         await page.setViewportSize({ width, height });
         const sideBySide = width >= 1181;
-        assert.ok(await selector.isVisible());
+        assert.ok(await selector.isHidden());
         const datasetBox = await datasetPanel.boundingBox();
         const solverBox = await solverPanel.boundingBox();
         const actionBox = await page.locator(".es-actions").boundingBox();
@@ -92,6 +93,10 @@ async function main() {
           .locator("#optical")
           .evaluate((node) => node.getBoundingClientRect().left);
         assert.ok(Math.abs(reactionBox.x - contentLeft) <= 1);
+        const mainLeft = await page.locator("main").evaluate((node) => {
+          return node.getBoundingClientRect().left + parseFloat(getComputedStyle(node).paddingLeft);
+        });
+        assert.ok(Math.abs(contentLeft - mainLeft) <= 1);
         assert.equal(solverBox.y, reactionBox.y);
         if (width > 660)
           assert.ok(Math.abs(datasetBox.y + datasetBox.height - reactionBox.y - reactionBox.height) <= 1);
@@ -167,6 +172,27 @@ async function main() {
         assert.ok(fitTicks.every((tick) => tick.gap >= 0 && tick.gap <= 8));
         const fitColumns = [...new Set(fitTicks.map((tick) => tick.x))].sort((a, b) => a - b);
         assert.ok(fitColumns[1] - fitColumns[0] < 160);
+        assert.deepEqual(
+          await fittingModule
+            .locator("option:enabled")
+            .evaluateAll((options) => options.map((o) => o.value).sort()),
+          ["nrv_legacy", "smart"],
+        );
+        assert.ok(await page.locator("#fitLimitDrift").isHidden());
+        for (const mode of ["smart", "nrv_legacy"]) {
+          await fittingModule.selectOption(mode);
+          assert.equal(await page.locator("#fitRule").isVisible(), mode === "smart");
+          assert.equal(await page.locator("#fitBounds").isVisible(), mode === "smart");
+          assert.ok(await page.locator("#fitCalls").isHidden());
+          const [steps, accuracy] = await Promise.all(
+            ["#legacyFitSteps", "#legacyFitAccuracy"].map((id) => page.locator(id).boundingBox()),
+          );
+          assert.ok(steps.width > 0 && Math.abs(steps.width - accuracy.width) < 1);
+          assert.ok(Math.abs(steps.y + steps.height - accuracy.y - accuracy.height) <= 1);
+        }
+        await extra.locator(":scope > summary").click();
+        assert.ok(await selector.isVisible());
+        await selector.selectOption("numerov");
         const [fitHeading, driftCheck, settingsRow] = await Promise.all(
           [".es-fit-settings-heading h2", "#fitLimitDrift", ".es-fit-controls"].map((id) =>
             page.locator(id).boundingBox(),
@@ -194,6 +220,7 @@ async function main() {
             assert.ok(Math.abs(field.y + field.height - (steps.y + steps.height)) <= 1);
           }
         }
+        await selector.selectOption("nrv_original");
         const resetBox = await integration.locator('[data-click="applyIntegrationDefaults"]').boundingBox();
         const radialBox = await integration.locator("#radialStep").boundingBox();
         assert.ok(Math.abs(resetBox.y + resetBox.height - radialBox.y - radialBox.height) < 1);
@@ -215,8 +242,9 @@ async function main() {
               return [box.top - top, box.height];
             });
           });
+        await extra.locator(":scope > summary").click();
         const closed = await placement();
-        await extra.locator("summary").first().click();
+        await extra.locator(":scope > summary").click();
         assert.ok(await potentialSource.isVisible());
         assert.doesNotMatch(await extra.innerText(), /Method \/ constraints|Метод и ограничения/);
         assert.ok(await extra.evaluate((panel) => panel.scrollWidth <= panel.clientWidth));
@@ -227,7 +255,7 @@ async function main() {
         const expandedSolver = await solverPanel.boundingBox();
         if (width > 660) assert.equal(expandedDataset.x, expandedSolver.x);
         assert.ok(expandedDataset.y >= expandedSolver.y + expandedSolver.height);
-        await extra.locator("summary").first().click();
+        await extra.locator(":scope > summary").click();
       }
     }
     await page.evaluate(() => {
@@ -288,6 +316,8 @@ async function main() {
       previousPotential,
     );
 
+    await extra.locator(":scope > summary").click();
+    await selector.selectOption("numerov");
     await fittingModule.selectOption("nrv_ai");
     const tolerance = page.locator("#fitStop");
     assert.equal(await tolerance.inputValue(), "0.001");
@@ -311,6 +341,8 @@ async function main() {
     await limitDrift.check();
     assert.ok(await drift.isEnabled());
     await drift.fill("0.15");
+    assert.equal(await page.evaluate(() => opticalPayload().fit_max_relative_change), 0.15);
+    await selector.selectOption("nrv_original");
     assert.equal(await page.locator('#optical button[data-click="runOMPWorkflow:true"]').count(), 1);
 
     const submitted = page.waitForResponse(
@@ -342,11 +374,17 @@ async function main() {
           energy_mev: input.energy_mev,
           energy_frame: input.energy_frame,
           observable: "absolute_mb_sr",
-          points: result.series.angles_deg.map((angle, i) => ({
-            angle_deg: angle,
-            value: result.series.total_mb_sr[i],
-            uncertainty: result.series.total_mb_sr[i] * 0.04,
-          })),
+          points: result.series.angles_deg.flatMap((angle, i) =>
+            i % 2 || angle < 1 || angle > 179
+              ? []
+              : [
+                  {
+                    angle_deg: angle,
+                    value: result.series.total_mb_sr[i],
+                    uncertainty: result.series.total_mb_sr[i] * 0.04,
+                  },
+                ],
+          ),
         },
       },
     });
@@ -390,21 +428,25 @@ async function main() {
     const fitResponse = await fitSubmitted;
     const fitPayload = fitResponse.request().postDataJSON().payload;
     assert.equal(fitPayload.fit_engine, "nrv_legacy");
-    assert.equal(fitPayload.fit_limit_parameter_drift, true);
-    assert.equal(fitPayload.fit_max_relative_change, 0.15);
+    assert.equal(fitPayload.fit_limit_parameter_drift, false);
+    assert.equal(fitPayload.fit_kernel, "smart_fit_rc");
+    assert.deepEqual(fitPayload.fit_parameters, ["v0", "r0"]);
     const fitJob = await fitResponse.json();
-    await page.waitForFunction(() => state.opticalResult?.fit?.native_trials?.length > 0, null, {
+    await page.waitForFunction(() => state.opticalResult?.smart_fit?.solves > 0, null, {
       timeout: 60000,
     });
     await page.locator("#opticalResults #opticalResultParameters").waitFor();
     assert.equal(await extra.locator("#opticalResultParameters,.result-details-button").count(), 0);
     const fit = await page.evaluate(() => state.opticalResult);
     assert.equal(fit.backend_id, "nrv_original");
-    assert.equal(fit.solver_meta_after.native_calls[0].parent_job_id, fitJob.id);
+    assert.equal(fit.smart_fit.job_id, fitJob.id);
+    assert.equal(fit.smart_fit.mode, "Standard");
+    assert.equal(fit.smart_fit.q, fit.quality_after.chi2_per_point);
+    assert.equal(fit.series.calculated_after.length, 179);
 
     const engine = fittingModule;
     assert.equal(await engine.inputValue(), "nrv_legacy");
-    await extra.locator("summary").first().click();
+    if (!(await selector.isVisible())) await extra.locator(":scope > summary").click();
     await page.locator("#sourceMode").selectOption("manual");
     const startComparison = async (autoFit) => {
       const submitted = page.waitForResponse(
@@ -416,9 +458,13 @@ async function main() {
       const request = response.request().postDataJSON();
       assert.equal(request.kind, "optical_workflow");
       assert.equal(request.payload.auto_fit, autoFit);
-      assert.equal(request.payload.fit_engine, await engine.inputValue());
-      assert.equal(request.payload.limit_parameter_drift, true);
-      assert.equal(request.payload.max_parameter_change, 0.15);
+      const smart = (await engine.inputValue()) === "smart";
+      assert.equal(request.payload.fit_engine, smart ? "nrv_ai" : "nrv_legacy");
+      assert.equal(request.payload.limit_parameter_drift, false);
+      if (autoFit) {
+        assert.equal(request.payload.fit_kernel, "smart_fit_rc");
+        assert.equal(request.payload.fit_strategy, smart ? "smart" : "standard");
+      }
       return (await response.json()).id;
     };
     const comparisonJob = await startComparison(false);
@@ -441,12 +487,12 @@ async function main() {
     assert.ok(adaptive.result.result.intermediate_results.fit_trials.length);
     assert.equal(adaptive.result.inputs.fit_engine, "nrv_legacy");
     const legacyTrial = adaptive.result.fit_trials.find(
-      (trial) => trial.calculation?.fit?.native_summary_after,
+      (trial) => trial.calculation?.smart_fit?.mode === "Standard",
     );
     assert.ok(legacyTrial, JSON.stringify(adaptive.result.fit_trials.map((trial) => trial.error)));
     const cancelComparison = async () => {
       const id = await startComparison(true);
-      await page.locator('#opticalSummary [data-click="cancelOpticalJob"]').click();
+      await page.locator('.es-top-controls .es-cancel[data-click="cancelOpticalJob"]').click();
       await page.waitForFunction(() => !state.activeOpticalJob);
       await page.waitForFunction(
         async (jobId) => {
@@ -465,13 +511,14 @@ async function main() {
       assert.equal(stopped.result, null);
     };
     await cancelComparison();
-    await engine.selectOption("nrv_ai");
+    await engine.selectOption("smart");
     const aiFitSubmitted = page.waitForResponse(
       (r) => r.url().endsWith("/api/jobs") && r.request().method() === "POST",
     );
     await page.locator('button[data-click="runOptical:true"]').click();
     const aiFitResponse = await aiFitSubmitted;
     assert.equal(aiFitResponse.request().postDataJSON().payload.fit_engine, "nrv_ai");
+    assert.equal(aiFitResponse.request().postDataJSON().payload.fit_strategy, "smart");
     await page.waitForFunction(() => state.opticalResult?.fit_engine === "nrv_ai" && !state.activeOpticalJob);
     const aiAdaptiveJob = await startComparison(true);
     await page.waitForFunction(
@@ -482,9 +529,35 @@ async function main() {
     const aiAdaptive = await (await page.request.get(`${base}/api/jobs/${aiAdaptiveJob}`)).json();
     assert.equal(aiAdaptive.result.inputs.fit_engine, "nrv_ai");
     assert.ok(
-      aiAdaptive.result.fit_trials.some((trial) => trial.calculation?.fit?.native_trials?.length > 1),
+      aiAdaptive.result.fit_trials.length === 1 &&
+        aiAdaptive.result.final_calculation.smart_fit.mode === "Smart" &&
+        aiAdaptive.result.final_calculation.smart_fit.solves > 1,
     );
     await cancelComparison();
+    const historyRuns = [];
+    const countJob = (request) => {
+      if (request.method() === "POST" && request.url().endsWith("/api/jobs")) historyRuns.push(request);
+    };
+    page.on("request", countJob);
+    await page.locator('[data-page="trace"]').click();
+    for (const saved of [adaptive.result, aiAdaptive.result]) {
+      await page.locator("#savedWorkflow").selectOption(saved.workflow_id);
+      await page.waitForFunction(
+        (id) => state.opticalResult?.smart_fit?.id === id,
+        saved.final_calculation.smart_fit.id,
+      );
+      assert.equal(
+        await engine.inputValue(),
+        saved.final_calculation.smart_fit.mode === "Smart" ? "smart" : "nrv_legacy",
+      );
+      assert.deepEqual(
+        await page.evaluate(() => state.opticalResult.series.calculated_after),
+        saved.final_calculation.series.calculated_after,
+      );
+    }
+    await page.locator('[data-page="optical"]').click();
+    assert.equal(historyRuns.length, 0);
+    page.off("request", countJob);
 
     await selector.selectOption("numerov");
     assert.ok(await page.locator('button[data-click="runOptical:true"]').isEnabled());
@@ -618,7 +691,7 @@ async function main() {
       );
     }
     await page.locator("#wsDataset").selectOption("");
-    if (!(await extra.evaluate((node) => node.open))) await extra.locator("summary").click();
+    if (!(await extra.evaluate((node) => node.open))) await extra.locator(":scope > summary").click();
     await potentialSource.selectOption("manual");
     await page.locator("#autoIntegrationGrid").uncheck();
     for (const [id, value] of Object.entries({
@@ -657,7 +730,7 @@ async function main() {
         postArchiveJob,
         postExternalJob,
         archive: archive.workflow_id,
-        fitTrials: fit.fit.native_trials.length,
+        solves: fit.smart_fit.solves,
         points: result.series.total_mb_sr.length,
         pageErrors: errors,
       }),

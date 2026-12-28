@@ -21,6 +21,7 @@ from uuid import uuid4
 from jsonschema import Draft202012Validator
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.sessions import SERVER, private
 from app.config import STORAGE_ROOT
 from app.services.calculator_profile_sources import (
     ENERGY_KEYS,
@@ -724,6 +725,10 @@ class CalculatorRegistry:
             for profile in installed_profiles():
                 self.profiles.setdefault(profile.input["id"], profile)
 
+        if SERVER:
+            allowed = set(os.getenv("NRV_ALLOWED_CALCULATORS", "").split(","))
+            self.profiles = {k: v for k, v in self.profiles.items() if k in allowed}
+
     def _read_settings(self, path: Path) -> None:
         settings = RegistrySettings.model_validate(_read_json(path))
         executables = {}
@@ -1129,7 +1134,7 @@ def _points(rows, x: str | int, y: str | int, out: dict, request: dict) -> list[
 
 def _run(profile: Profile, request: dict, native_input: str, cancel: Callable[[], bool] | None) -> dict:
     run_id = f"calculator-{uuid4().hex}"
-    run_dir = RUNS_ROOT / run_id
+    run_dir = private(RUNS_ROOT) / run_id
     work = run_dir / "work"
     launch, out = profile.input["launch"], profile.output
     executable_input = work / launch["filename"] if launch["delivery"] == "file" else run_dir / "stdin.txt"

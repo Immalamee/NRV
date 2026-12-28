@@ -8,6 +8,7 @@ from app.services.dataset_catalog import select as catalog_select
 from app.services.dataset_catalog import set_status as catalog_set_status
 from app.services.dataset_catalog import working_dataset
 from app.services.workspace import get_workspace, update_workspace
+from app.sessions import SERVER
 
 from .schemas import (
     DatasetMergeRequest,
@@ -27,7 +28,10 @@ def workspace_get():
 @router.put("/workspace")
 def workspace_update(req: WorkspaceRequest):
     try:
-        return update_workspace({k: v for k, v in req.model_dump().items() if v is not None})
+        values = req.model_dump(exclude_unset=True, exclude_none=True)
+        if SERVER and "dataset_frame_id" in req.model_fields_set:
+            values["dataset_frame_id"] = req.dataset_frame_id
+        return update_workspace(values)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -82,7 +86,21 @@ def dataset_merge(req: DatasetMergeRequest):
 @router.post("/datasets/validate-series")
 def dataset_validate_series(req: DatasetSeriesRequest):
     try:
-        working_dataset(**req.model_dump())
+        dataset = working_dataset(**req.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    return {"compatible": True}
+    meta = dataset["metadata"]
+    return {
+        "compatible": True,
+        "original_points": meta.get("original_points", dataset["points_count"]),
+        "duplicates": meta.get("duplicates", {}),
+        "preview": {
+            **meta["series"][0],
+            "id": "combined",
+            "points": dataset["points"],
+            **{k: dataset[k] for k in ("observable", "x_unit", "y_unit", "angle_frame")},
+        }
+        if req.stitch_series
+        else None,
+        "selected_points": dataset["points_count"],
+    }

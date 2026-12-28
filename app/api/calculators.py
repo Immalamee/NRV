@@ -4,6 +4,8 @@ import os
 from tempfile import SpooledTemporaryFile
 from typing import Annotated
 
+from app.sessions import SERVER
+from app.services.job_queue import wait_result
 from fastapi import APIRouter, HTTPException, Query, Request
 from starlette.concurrency import run_in_threadpool
 
@@ -30,6 +32,10 @@ router = APIRouter()
 
 def _calculate_optical_http(req: OpticalModelInput) -> dict:
     try:
+        if req.fit_kernel == "smart_fit_rc" and (req.dataset_series_ids or req.stitch_series):
+            from app.services.opticmod_fit import snapshot
+
+            req = OpticalModelInput.model_validate(snapshot(req.model_dump()))
         return calculate_elastic_scattering(req)
     except OriginalBackendError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -96,7 +102,11 @@ def optical_calculator_readiness(req: OpticalWorkflowRequest):
 @router.post("/optical/calculate")
 def optical_calculate(req: OpticalModelInput, save_run: bool = True):
     safe_req = req.model_copy(update={"fit_profile_normalization": False})
-    result = _calculate_optical_http(safe_req)
+    result = (
+        wait_result("optical_calculation", safe_req.model_dump())
+        if SERVER
+        else _calculate_optical_http(safe_req)
+    )
     if save_run:
         result["research_run"] = _run_reference(
             _safe_create_run(kind="optical", inputs=safe_req.model_dump(), result=result)

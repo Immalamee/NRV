@@ -138,6 +138,10 @@ class OpticalModelInput(fit_core.FitOptions):
     output_angle_max_deg: float = Field(179.0, ge=0, le=180)
     output_angle_step_deg: float = Field(2.0, gt=0, le=30)
     fit_parameters: list[str] = ["v0", "r0"]
+    fit_series: list[dict[str, Any]] = Field(default_factory=list)
+    fit_fixed: list[str] = Field(default_factory=list)
+    fit_allowed: list[str] = Field(default_factory=list)
+    fit_required: list[str] = Field(default_factory=list)
     fit_bounds: dict[str, list[float]] | None = None
 
     @field_validator("fit_relative_tolerance")
@@ -207,6 +211,13 @@ class OpticalModelInput(fit_core.FitOptions):
         def check(depth: float, radius: float | None, diffuseness: float | None, label: str) -> None:
             if abs(float(depth)) <= ZERO_EPS:
                 return
+            if (
+                self.fit_kernel == "smart_fit_rc"
+                and label != "Real volume term"
+                and self.real_form != "surface"
+            ):
+                radius = self.r0 if radius == 0 else radius
+                diffuseness = self.a if diffuseness == 0 else diffuseness
             if radius is None or float(radius) <= 0:
                 raise ValueError(f"{label}: radius must be positive when depth is non-zero")
             if diffuseness is None or float(diffuseness) <= 0:
@@ -1559,6 +1570,12 @@ def calculate_elastic_scattering(
     inp: OpticalModelInput, *, cancel: Callable[[], bool] | None = None
 ) -> dict[str, Any]:
     dataset = None
+    if inp.fit_kernel == "smart_fit_rc":
+        from app.services.opticmod_fit import calculate
+
+        calculation = _ElasticCalculation(inp)
+        calculation._prepare_input()
+        return calculate(calculation, cancel)
     if inp.dataset_series_ids or inp.stitch_series:
         from app.services.dataset_catalog import working_dataset
 

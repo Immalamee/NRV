@@ -1,8 +1,8 @@
 import { state } from "../core/state.js";
-import { $, esc, localizedText, setOpticalField, toast } from "../core/controls.js";
+import { $, esc, localizedText, setExactField, setOpticalField, toast } from "../core/controls.js";
 import { closeModal, showPage } from "../core/navigation.js";
 import { tr } from "../core/language.js";
-import { fmt } from "../charts/axes.js";
+import { fmt, opticalNumber } from "../charts/axes.js";
 import { drawCrossSection } from "../charts/cross-section.js";
 import { drawPotential } from "../charts/potential.js";
 import { scheduleScientificRefresh } from "../charts/interaction.js";
@@ -74,6 +74,56 @@ function renderAutofitTrialList() {
     `<div class="empty">${esc(state.activeOpticalJob ? tr("workflow_running") : tr("no_trials"))}</div>`;
 }
 
+function gridCheckHtml(protocol, stage, name = "", outcome = "") {
+  const change = protocol?.maximum_relative_curve_change,
+    threshold = protocol?.threshold;
+  if (
+    !protocol?.convergence_checked ||
+    protocol.convergence_error ||
+    !Number.isFinite(change) ||
+    !Number.isFinite(threshold)
+  )
+    return "";
+  const warning = change > threshold;
+  const description = tr("grid_curve_change")
+    .replace("{change}", opticalNumber(change * 100))
+    .replace("{threshold}", opticalNumber(threshold * 100));
+  const ending = outcome && (warning || outcome !== "grid_fit_continued") ? ` ${tr(outcome)}` : "";
+  const heading = [tr(stage), name].filter(Boolean).join(" · ");
+  return `<p class="${warning ? "notice optical-grid-check optical-grid-warning" : "optical-grid-check"}"><b>${esc(heading)}.</b> ${esc(description + ending)}</p>`;
+}
+
+function selectedGridJournalHtml(workflow) {
+  const selected = workflow?.selected || workflow?.artifacts?.baseline?.selected;
+  if (selected?.calculation?.input?.solver_mode !== "nrv_original") return "";
+  const name = selected.omp_selection?.name || selected.candidate?.name || selected.candidate_id;
+  const fit = workflow.accepted_fit || workflow.artifacts?.fit?.accepted;
+  const decision = workflow.artifacts?.fit?.physical_decision;
+  const fittedName = fit?.omp_selection?.name || fit?.candidate_id || name;
+  const fitted =
+    fit?.numerical_protocol?.fitted_solution_convergence ||
+    decision?.finalists?.find((row) => row.candidate_id === selected.candidate_id && row.numerical_protocol)
+      ?.numerical_protocol.fitted_solution_convergence;
+  const stage = workflow.inputs?.auto_fit === false ? "progress_baseline" : "grid_before_fit";
+  return (
+    gridCheckHtml(selected.calculation.numerical_protocol, stage, name, fit ? "grid_fit_continued" : "") +
+    gridCheckHtml(
+      fitted,
+      "grid_after_fit",
+      fittedName,
+      fit
+        ? "grid_fit_accepted"
+        : decision?.status === "review"
+          ? "grid_fit_review"
+          : "grid_baseline_retained",
+    )
+  );
+}
+
+function calculationJournalHtml(title, contents, open) {
+  return `<details class="es-result-diagnostics"${open ? " open" : ""}><summary>${esc(title)}</summary>${contents}</details>`;
+}
+
 function numericalProtocolHtml(trial) {
   const protocol =
     trial.numerical_protocol ||
@@ -91,8 +141,11 @@ function numericalProtocolHtml(trial) {
     )
     .join("");
   const fitted = protocol.fitted_solution_convergence || {};
+  const native = trial.calculation?.input?.solver_mode === "nrv_original";
+  const baselineGrid = native && gridCheckHtml(convergence, "grid_before_fit");
   const fittedLine = Object.keys(fitted).length
-    ? `<div class="notice"><b>Fitted solution h/2:</b> ${
+    ? (native && gridCheckHtml(fitted, "grid_after_fit")) ||
+      `<div class="notice"><b>Fitted solution h/2:</b> ${
         fitted.convergence_checked ? (fitted.converged ? "converged" : "not converged") : "not checked"
       } · max Δ=${fmt(fitted.maximum_relative_curve_change)} · ${esc(fitted.decision || fitted.convergence_error || "")}</div>`
     : "";
@@ -102,13 +155,15 @@ function numericalProtocolHtml(trial) {
         ? `<table><thead><tr><th>#</th><th>Action</th><th>h, fm</th><th>Rmax, fm</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`
         : ""
     }` +
-    `<div class="notice"><b>Starting OMP h/2:</b> ${
-      convergence.convergence_checked
-        ? convergence.converged
-          ? "converged"
-          : "not converged"
-        : "not checked"
-    } · max Δ=${fmt(convergence.maximum_relative_curve_change)} · ${esc(convergence.decision || "")}</div>${fittedLine}</details>`
+    (baselineGrid ||
+      `<div class="notice"><b>Starting OMP h/2:</b> ${
+        convergence.convergence_checked
+          ? convergence.converged
+            ? "converged"
+            : "not converged"
+          : "not checked"
+      } · max Δ=${fmt(convergence.maximum_relative_curve_change)} · ${esc(convergence.decision || "")}</div>`) +
+    `${fittedLine}</details>`
   );
 }
 
@@ -147,7 +202,7 @@ function opticalInputMap() {
   };
 }
 
-function applyOpticalPayloadToCalculator(payload, { preview = true, initial = false } = {}) {
+function applyOpticalPayloadToCalculator(payload, { preview = true, initial = false, exact = false } = {}) {
   if (!initial) clearInitialPotential();
   if (payload?.external_calculator) {
     const solver = "external:" + payload.external_calculator.calculator_id;
@@ -170,7 +225,8 @@ function applyOpticalPayloadToCalculator(payload, { preview = true, initial = fa
   };
   Object.entries(opticalInputMap()).forEach(([key, id]) => {
     const value = payload?.[key] ?? (fallback[key] ? payload?.[fallback[key]] : payload?.[key]);
-    if (value !== undefined && $(id))
+    if (exact && $(id)?.type === "number" && value != null) setExactField(id, value);
+    else if (value !== undefined && $(id))
       setOpticalField(id, id === "solverMode" ? manualSolverMode(value) : value);
   });
   if (initial && payload.projectile_spin == null) setOpticalField("projectileSpin", "");
@@ -191,7 +247,8 @@ function applyAutofitStartingParameters(index) {
       trial.calculation?.requested_input ||
       trial.calculation?.input;
   if (!starting) return toast(tr("no_data"));
-  applyOpticalPayloadToCalculator(starting);
+  applyOpticalPayloadToCalculator(starting, { exact: Boolean(trial.calculation?.smart_fit) });
+  if (trial.calculation?.smart_fit) $("realForm").dispatchEvent(new Event("input", { bubbles: true }));
   closeModal("autofitModal");
   showPage("optical");
   toast(tr("starting_parameters_loaded"));
@@ -286,9 +343,12 @@ function selectAutofitTrial(index) {
 export {
   applyAutofitStartingParameters,
   applyOpticalPayloadToCalculator,
+  calculationJournalHtml,
+  gridCheckHtml,
   openAutofitDetails,
   opticalInputMap,
   renderAutofitTrialList,
+  selectedGridJournalHtml,
   selectAutofitTrial,
   setAutofitSort,
 };

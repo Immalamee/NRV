@@ -2,7 +2,7 @@ import { state } from "../core/state.js";
 import { $, setOpticalField, toast } from "../core/controls.js";
 import { api } from "../core/api.js";
 import { tr } from "../core/language.js";
-import { selectHubResearchVariant } from "../hub-research.js";
+import { attachHubCalculations, selectHubResearchVariant } from "../hub-research.js";
 import { particleText } from "../experiments/datasets.js";
 import {
   refreshDatasetSelector,
@@ -13,7 +13,6 @@ import {
 import { scheduleInitialPotential } from "../optical/parameters.js";
 import { fittingPreferences } from "../optical/request.js";
 import { cancelOpticalJob } from "../optical/jobs.js";
-import { renderOpticalResult } from "../optical/results.js";
 import { hubDatasets, hubMessageNodes, renderHubMessages, saveHubMessages } from "./messages.js";
 import {
   describeHubPlanRevision,
@@ -159,6 +158,7 @@ async function sendHubMessage(override) {
       }),
     });
     if (state.hub.activeRequest !== request) return;
+    if (data.model_warning && !input.value && typeof override !== "string") input.value = query;
     if (data.variant_reference?.variant_id && current?.plan.job_id === data.variant_reference.job_id) {
       selectHubResearchVariant(current, data.variant_reference.variant_id, true);
       requestAnimationFrame(() =>
@@ -173,7 +173,7 @@ async function sendHubMessage(override) {
       const next = data.plan;
       describeHubPlanRevision(message, previous, next);
       for (const earlier of state.hub.messages) {
-        if (earlier.plan && (!earlier.plan.job_id || earlier.plan.standard)) earlier.planSuperseded = true;
+        if (earlier.plan) earlier.planSuperseded = true;
       }
     }
     const route = data.section || {};
@@ -198,7 +198,7 @@ async function sendHubMessage(override) {
     if (candidate && !data.plan.standard) void optionalPlanFrame(message, candidate.dataset_key);
     saveHubMessages();
     renderHubMessages();
-    if (data.job_id) await watchHubCalculation(data.job_id, message, request);
+    if (data.job_id) await watchHubCalculation(data.job_id, message);
   } catch (e) {
     if (state.hub.activeRequest !== request) return;
     delete message.researchProgress;
@@ -224,48 +224,37 @@ async function sendHubMessage(override) {
   }
 }
 
-async function watchHubCalculation(id, message, request) {
+async function watchHubCalculation(id, message) {
+  const generation = state.hub.generation;
   state.activeOpticalJob = id;
+  message.calculationJob = id;
+  message.planStatus = "queued";
+  saveHubMessages();
+  renderHubMessages();
   const deadline = Date.now() + 15 * 60 * 1000;
   try {
     while (Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 500));
       const job = await api(`/jobs/${encodeURIComponent(id)}?summary=true`);
-      if (state.hub.generation === request.generation) {
+      if (state.hub.generation === generation && job.status !== "completed") {
+        message.planStatus = job.status;
+        message.standardProgress = { progress: job.progress, stage: job.stage };
+        renderHubMessages();
         state.hub.jobStatus = job.message || job.stage || "";
         renderHubStatus();
       }
       if (job.status === "completed") {
         const result = (await api(`/jobs/${encodeURIComponent(id)}`)).result;
-        if (state.activeOpticalJob === id) {
-          state.opticalResult = result;
-          renderOpticalResult(result);
-        }
-        if (state.hub.generation !== request.generation) return;
+        if (state.hub.generation !== generation || message.calculationJob !== id) return;
+        message.planStatus = job.status;
+        attachHubCalculations(message, id, [{ action: "calculate", result }]);
         const integral = result.integral_cross_sections || {};
-        const m = message;
-        m.content +=
+        message.content +=
           "\n" +
           Object.entries(integral)
             .filter(([k, v]) => typeof v === "number")
             .map(([k, v]) => `${k}: ${v} mb`)
             .join("\n");
-        const series = result.series || {};
-        m.content +=
-          "\n" +
-          (series.angles_deg || [])
-            .slice(0, 5)
-            .map(
-              (angle, i) =>
-                `θ=${angle}°: ${series.calculated_before?.[i]} ${String(series.observable || "").includes("ratio") ? "1" : "mb/sr"}`,
-            )
-            .join("\n");
-        m.content +=
-          "\n" +
-          (state.lang === "ru"
-            ? "Расчёт готов. Графики доступны в окне упругого рассеяния."
-            : "Calculation complete. Plots are available in the optical model.");
-        m.route = { id: "elastic", title: state.lang === "ru" ? "Упругое рассеяние" : "Elastic scattering" };
         saveHubMessages();
         renderHubMessages();
         return;
@@ -273,11 +262,20 @@ async function watchHubCalculation(id, message, request) {
       if (job.status === "failed" || job.status === "cancelled")
         throw new Error(job.error || job.message || job.status);
     }
-    if (state.activeOpticalJob === id && state.hub.generation === request.generation)
-      await cancelOpticalJob();
+    if (state.activeOpticalJob === id && state.hub.generation === generation) await cancelOpticalJob();
     throw new Error("Calculation timed out.");
+  } catch (error) {
+    if (state.hub.generation !== generation) return;
+    if (message.planStatus !== "cancelled") message.planStatus = "failed";
+    message.jobError = error.message;
+    saveHubMessages();
+    renderHubMessages();
   } finally {
-    if (state.activeOpticalJob === id) state.activeOpticalJob = null;
+    if (state.activeOpticalJob === id) {
+      state.activeOpticalJob = null;
+      state.hub.jobStatus = "";
+      renderHubStatus();
+    }
   }
 }
 
@@ -393,4 +391,5 @@ export {
   sendHubMessage,
   uploadHubAttachment,
   useHubDataset,
+  watchHubCalculation,
 };

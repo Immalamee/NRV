@@ -4,7 +4,7 @@ import { tr } from "../core/language.js";
 import { experimentSeriesLabel, opticalNumber } from "../charts/axes.js";
 
 function seriesQualityHtml(result, quality) {
-  if (!quality?.by_series) return "";
+  if (!quality?.by_series || !result.experimental_series?.length) return "";
   const rows = result.experimental_series
     .map((series) => {
       const row = quality.by_series[series.series_id];

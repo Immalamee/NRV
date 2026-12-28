@@ -48,7 +48,15 @@ const scientificResize = new ResizeObserver((entries) => {
     const render = chartRenderers.get(target.id);
     if (render)
       requestAnimationFrame(() => {
-        if (target.isConnected && target.clientWidth > 0) render(target.id);
+        if (!target.isConnected || !target.clientWidth || chartRenderers.get(target.id) !== render) return;
+        const svg = target.querySelector("svg");
+        if (
+          target.closest("#optical") &&
+          svg?.dataset.originalViewBox &&
+          svg.getAttribute("viewBox") !== svg.dataset.originalViewBox
+        )
+          return;
+        render(target.id);
       });
   }
 });

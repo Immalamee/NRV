@@ -46,7 +46,8 @@ function plotCrossSection(id, angles, exp, errors, before, after, opts = {}) {
         x: Number(p.angle_deg ?? p.angle),
         y: Number(p.value ?? p.data),
         error: pointUncertainty(p),
-        series: p.series_id,
+        series: p.display_series_id ?? p.series_id,
+        contributors: p.contributors,
         pointId: p.id,
       }))
     : experimentalXs.flatMap((x, i) =>
@@ -176,14 +177,17 @@ function plotCrossSection(id, angles, exp, errors, before, after, opts = {}) {
   if (!linear) for (let e = Math.ceil(logMin / logStep) * logStep; e <= logMax; e += logStep) yTicks.push(e);
   const visible = (x) => Number.isFinite(x.x) && plottable(x.y);
   const visibleMeasurements = measurements.filter(visible);
-  const visibleIds = new Set(visibleMeasurements.map((p) => p.series));
+  const visibleIds = new Set();
+  for (const point of visibleMeasurements) {
+    visibleIds.add(point.series);
+    for (const row of point.contributors || []) visibleIds.add(row.series_id);
+  }
+  const sources = opts.experimentalSeries?.[0]?.display_series || opts.experimentalSeries;
   const experimentStyles = new Map(
-    opts.experimentalSeries?.map((row) => {
-      const color = experimentColor(row.series_id);
-      return [
-        row.series_id,
-        { label: experimentSeriesLabel(row, opts.experimentalSeries), color, fill: color, points: true },
-      ];
+    sources?.map((row, index) => {
+      const color = index === 0 ? palette.deep : experimentColor(row.series_id);
+      const fill = index === 0 ? palette.laurel : color;
+      return [row.series_id, { label: experimentSeriesLabel(row, sources), color, fill, points: true }];
     }),
   );
   const defaultExperiment = {
@@ -192,7 +196,8 @@ function plotCrossSection(id, angles, exp, errors, before, after, opts = {}) {
     fill: palette.laurel,
     points: true,
   };
-  const legendItems = [...visibleIds].map((id) => experimentStyles.get(id) || defaultExperiment);
+  const legendItems = [...experimentStyles].filter(([id]) => visibleIds.has(id)).map(([, style]) => style);
+  if ([...visibleIds].some((id) => !experimentStyles.has(id))) legendItems.push(defaultExperiment);
   const hasBefore = before.some((y, i) => Number.isFinite(beforeXs[i]) && plottable(y));
   const hasAfter = after.some((y, i) => Number.isFinite(theoryXs[i]) && plottable(y));
   const beforeStyle = {

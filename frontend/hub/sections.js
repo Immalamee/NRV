@@ -3,7 +3,7 @@ import { $, esc } from "../core/controls.js";
 import { api } from "../core/api.js";
 import { showPage } from "../core/navigation.js";
 import { tr } from "../core/language.js";
-import { closeHubNuclide, renderHubNuclideMapSection } from "../nuclides/map.js";
+import { collapseHubMap, closeHubNuclide, renderHubNuclideMapSection } from "../nuclides/map.js";
 import { renderAlphaDecaySection } from "../decay/alpha.js";
 import { renderBetaDecaySection } from "../decay/beta.js";
 import { closeHubDrawer } from "./shell.js";
@@ -56,6 +56,7 @@ function hubSection(id) {
 }
 
 function openHubSection(id, options = {}) {
+  collapseHubMap(false);
   closeHubNuclide(false);
   if (id !== "alpha_decay") {
     state.alphaDecay.controller?.abort();
@@ -89,6 +90,8 @@ function openHubSection(id, options = {}) {
     showPage(section.target_page);
     return;
   }
+  const mapNavigation = $("hubStage").querySelector(".hub-map-controls .hub-stage-navigation");
+  if (mapNavigation) $("hubStage").prepend(mapNavigation);
   showPage("hub");
   $("hub").dataset.view = id;
   $("hubHomeView")?.classList.add("hidden");

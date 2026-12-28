@@ -197,7 +197,7 @@ function hubPlanHtml(message, index) {
         : ""
     }
     ${
-      p.standard && p.job_id
+      (p.standard || message.standardVariants?.length) && p.job_id
         ? `<div class="hub-msg-actions">
       ${
         message.planStatus === "review_baseline" && !message.planSuperseded

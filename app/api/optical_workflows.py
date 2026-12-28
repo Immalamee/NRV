@@ -3,6 +3,8 @@ from __future__ import annotations
 from math import isfinite
 from typing import Literal
 
+from app.sessions import SERVER
+from app.services.job_queue import wait_result
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
@@ -139,7 +141,9 @@ def optical_workflow(req: OpticalWorkflowRequest):
         payload["fit_profile_normalization"] = False
         if req.external_calculator is not None:
             return submit_job("optical_workflow", payload)
-        result = run_adaptive_optical_workflow(**payload)
+        result = (
+            wait_result("optical_workflow", payload) if SERVER else run_adaptive_optical_workflow(**payload)
+        )
         result["research_run"] = _run_reference(
             _safe_create_run(kind="optical_workflow", inputs=payload, result=result)
         )
@@ -207,12 +211,16 @@ def optical_workflow_get(workflow_id: str):
 def optical_workflow_resume(workflow_id: str, req: OpticalWorkflowRequest):
     try:
         saved = get_optical_workflow(workflow_id)
+        if SERVER:
+            return wait_result("workflow_resume", {"workflow_id": workflow_id, "request": req.model_dump()})
         if saved["inputs"].get("external_calculator"):
             return submit_job("workflow_resume", {"workflow_id": workflow_id, "request": req.model_dump()})
         return _resume_optical_workflow(workflow_id, req)
     except OriginalBackendError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except (ValueError, RIPL4Error, WorkflowStateError) as exc:
+    except WorkflowStateError as exc:
+        raise HTTPException(404, "Not found") from exc
+    except (ValueError, RIPL4Error) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 

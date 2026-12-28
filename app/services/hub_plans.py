@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import logging
+from functools import lru_cache
+from app.sessions import SERVER
 from app.services.fit_core import FIELDS as FIT_FIELDS
 from copy import deepcopy
-from functools import lru_cache
 from hashlib import sha256
 from math import isfinite
 import re
@@ -2370,6 +2371,10 @@ def resume(scope, job_id, workflow_id, interventions=None, stage=None):
             or job.get("status") != "completed"
             or (job.get("payload") or {}).get("owner") != _scope_key(scope)
         ):
+            if SERVER:
+                from fastapi import HTTPException
+
+                raise HTTPException(404, "Not found")
             raise ValueError("No paused calculation in this conversation.")
         previous_steps = job["payload"]["steps"]
         for index, row in enumerate(job["result"]["steps"]):
@@ -2689,7 +2694,7 @@ def research_context(scope, context):
     return None
 
 
-@lru_cache(maxsize=64)
+@lru_cache(maxsize=0 if SERVER else 32)
 def _research_evidence(job_id):
     from app.services.job_queue import get_job
 

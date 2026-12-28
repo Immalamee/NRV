@@ -118,18 +118,29 @@
 }
 .mass-readable .mass-mode .chart-mass {
   display: block;
+  color: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .hub-nuclide.mass-mode {
   text-shadow: none !important;
 }
-.hub-nuclide.chart-selected {
-  outline: 2px solid #174d42 !important;
+#hubMapViewport:has(#chartMotion) #hubMapSelection {
+  display: none;
+}
+#hubMapSelection {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 23px;
+  height: 23px;
+  border-radius: 4px;
+  pointer-events: none;
+  transform-origin: 0 0;
+  will-change: transform;
+  outline: 2px solid #174d42;
   outline-offset: 2px;
   box-shadow: 0 0 0 2px white;
   z-index: 4;
-}
-.hub-map-card:has(.chart-workspace) {
-  height: auto;
 }
 .chart-switch button:focus-visible,
 #chartMini:focus-visible {
@@ -295,8 +306,119 @@
 .chart-overview:has(.chart-switch) #chartMessage {
   display: none;
 }
-.hub-map-card:fullscreen .hub-map-viewport {
-  height: calc(100dvh - 64px);
+/* Let the main chart occupy the remaining grid row, including below mobile navigation. */
+.app-shell:has(#hub.active[data-view="nuclide_map"]) {
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: minmax(0, 1fr);
+}
+@media (max-width: 800px) {
+  .app-shell:has(#hub.active[data-view="nuclide_map"]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+}
+.app-content:has(#hub.active[data-view="nuclide_map"]) {
+  min-height: 0;
+}
+main:has(#hub.active[data-view="nuclide_map"]) {
+  max-width: none;
+  height: 100%;
+  padding: 8px;
+}
+#hub.page[data-view="nuclide_map"],
+#hub[data-view="nuclide_map"] :is(.hub-shell, .hub-stage, .hub-stage-body) {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+}
+#hub[data-view="nuclide_map"] .hub-toolbar {
+  display: none;
+}
+#hubStage .hub-map-card {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100%;
+}
+#hubStage .hub-map-viewport {
+  height: 100%;
+  min-height: 0;
+}
+.hub-map-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  background: white;
+  border-bottom: 1px solid rgba(13, 58, 53, 0.09);
+}
+.hub-map-controls .hub-stage-navigation {
+  margin: 0;
+  gap: 0;
+}
+.hub-map-controls h2 {
+  margin: 0 8px 0 0;
+  font-size: 15px;
+}
+.hub-map-controls .hub-map-toolbar {
+  display: contents;
+}
+.hub-map-controls #hubMapStatus:empty,
+.map-expanded .hub-stage-navigation,
+.map-expanded .hub-map-controls h2 {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .hub-map-controls h2 {
+    display: none;
+  }
+  .hub-map-controls {
+    gap: 6px;
+    padding: 6px;
+  }
+}
+html.hub-map-open,
+html.hub-map-open body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.hub-map-card.map-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  max-height: none;
+}
+.hub-map-card.map-expanded .hub-map-controls {
+  max-height: 45dvh;
+  overflow: auto;
+}
+.hub-map-card.map-expanded .chart-workspace {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+.hub-map-card.map-expanded .chart-workspace > .hub-map-legend {
+  position: static;
+  max-width: none;
+  max-height: 24dvh;
+  overflow: auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 11px;
+}
+.hub-map-card.map-expanded .hub-map-legend > b {
+  width: auto;
+}
+.hub-map-card.map-expanded .chart-overview {
+  max-height: calc(100% - 24px);
+  overflow: auto;
 }
 @media (max-width: 700px) {
   .chart-overview {
@@ -333,6 +455,15 @@
   }
   .hub-map-toolbar {
     gap: 6px;
+  }
+  .hub-map-card .hub-map-controls button {
+    padding-inline: 7px;
+  }
+  .hub-map-card .hub-map-toolbar #hubNuclideSearch {
+    flex-grow: 1;
+  }
+  .hub-map-card:not(.map-expanded) .hub-map-toolbar #hubNuclideSearch {
+    width: 105px;
   }
   .chart-workspace > .hub-map-legend i {
     flex-shrink: 0;

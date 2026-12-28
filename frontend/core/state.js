@@ -1,4 +1,10 @@
 const API = "/api";
+const serverSession = document.querySelector('meta[name="nrv-session"]')?.content || "";
+if ((sessionStorage.getItem("nrv.server") || "") !== serverSession) {
+  for (const key of ["nrv_hub_messages", "nrv_hub_conversation", "nrv.elastic.mode"])
+    sessionStorage.removeItem(key);
+  sessionStorage.setItem("nrv.server", serverSession);
+}
 
 const palette = {
   deep: "#0D3A35",
@@ -65,4 +71,4 @@ state.alphaDecay = state.alphaDecay || { last: null, running: false, manual: fal
 
 state.betaDecay = { last: null, edits: {}, sequence: 0, controller: null };
 
-export { API, AUTO_ANGLE_PADDING_DEG, chartExports, chartRenderers, palette, state };
+export { serverSession, API, AUTO_ANGLE_PADDING_DEG, chartExports, chartRenderers, palette, state };

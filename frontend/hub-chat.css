@@ -786,6 +786,7 @@ button.hub-plan-card:focus-visible {
   gap: 12px;
   align-items: start;
 }
+.hub-research > .chart,
 .hub-research-comparison .chart {
   width: 100%;
   height: clamp(320px, 41vh, 460px);

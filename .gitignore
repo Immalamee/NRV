@@ -58,3 +58,7 @@ Desktop.ini
 !/app/reference_data/omp_articles/Koning_Delaroche_2003_proton.pdf
 !/app/reference_data/omp_articles/Varner_CH89_1991.pdf
 !/app/reference_data/sources/tunl_c12_2017.pdf
+!/nrv_opticmod/SmartFit-v1.0-RC/SmartFit.exe
+!/nrv_opticmod/SmartFit-v1.0-RC/gate/guard.exe
+!/nrv_opticmod/SmartFit-v1.0-RC/gate/candidate.exe
+/server-data/

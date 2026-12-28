@@ -69,6 +69,46 @@ const { chromium } = require(process.env.NRV_PLAYWRIGHT_MODULE || "playwright"),
   await p.waitForSelector("#chartMini");
   assert.equal(await p.locator(".hub-map-toolbar #chartZ").count(), 1);
   assert.equal(await p.locator(".chart-switch").count(), 2);
+  for (const [label, expected] of [
+    ["Fe-56", [[100, "rgb(0, 0, 0)"]]],
+    [
+      "Cr-50",
+      [
+        [50, "rgb(0, 0, 0)"],
+        [50, "rgb(255, 0, 0)"],
+      ],
+    ],
+    [
+      "K-40",
+      [
+        [50, "rgb(0, 0, 0)"],
+        [5.36, "rgb(255, 0, 0)"],
+        [44.64, "rgb(0, 0, 255)"],
+      ],
+    ],
+    ["Co-60", [[100, "rgb(0, 0, 255)"]]],
+  ]) {
+    await p.evaluate((label) => openHubNuclide(label), label);
+    const section = p.locator('#hubNuclidePanel[data-nuclide="' + label + '"] [data-section="decays"]');
+    await section.waitFor();
+    const bands = await section
+      .locator(".ncp-branch-bar span")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => [parseFloat(node.style.width), getComputedStyle(node).backgroundColor]),
+      );
+    assert.deepEqual(bands, expected, label);
+    if (label === "K-40") {
+      const shares = await section.locator(".ncp-branch-list").innerText();
+      assert.match(shares, /89[.,]28\s*%/);
+      assert.match(shares, /10[.,]72\s*%/);
+    }
+    await p.keyboard.press("Escape");
+  }
+  await p.evaluate(() => openHubSection("nuclide_map"));
+  await p.waitForSelector("#chartMini");
+  assert.equal(await p.locator(".hub-map-controls [data-click=hubBackHome]").count(), 1);
+  await p.locator(".hub-map-controls [data-click=hubBackHome]").click();
+  await p.waitForSelector("#hubHomeView");
   assert.deepEqual(errors, []);
   console.log("compact UI checks passed");
   await b.close();

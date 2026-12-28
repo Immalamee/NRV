@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import logging
+import math
 import threading
 import time
 from typing import Any
 
+from app.sessions import SERVER, private
 from app.config import STORAGE_ROOT
 from app.services.json_files import read_object, write_object
 from app.services.nuclear_utils import parse_nucleus
@@ -43,7 +45,7 @@ def _normalize(payload: dict[str, Any]) -> dict[str, Any]:
         raise ValueError(
             "Energy must be a numeric value in MeV. / Энергия должна быть числом в МэВ."
         ) from exc
-    if energy <= 0:
+    if not math.isfinite(energy) or energy <= 0:
         raise ValueError("Energy must be greater than zero. / Энергия должна быть больше нуля.")
     energy_frame = (
         str(payload.get("energy_frame") or "lab").strip().lower().replace("/", "_").replace("-", "_")
@@ -87,15 +89,26 @@ def _normalize(payload: dict[str, Any]) -> dict[str, Any]:
 
 def get_workspace() -> dict[str, Any]:
     with _LOCK:
-        if WORKSPACE_PATH.exists():
+        path = private(WORKSPACE_PATH)
+        if path.exists():
             try:
-                stored = read_object(WORKSPACE_PATH)
+                stored = read_object(path)
+                if SERVER and stored is None:
+                    raise OSError("Unable to read workspace")
                 if stored is not None:
-                    return {**_normalize(stored), "updated_at": stored.get("updated_at")}
-            except (ValueError, TypeError, OverflowError):
+                    return {
+                        **(stored if SERVER else {}),
+                        **_normalize(stored),
+                        "updated_at": stored.get("updated_at"),
+                    }
+            except (ValueError, TypeError, OverflowError) as exc:
+                if SERVER:
+                    raise OSError("Invalid workspace data") from exc
                 logging.getLogger(__name__).debug("Настройки рабочей области", exc_info=True)
         value = {**_normalize(_DEFAULT), "updated_at": int(time.time())}
-        write_object(WORKSPACE_PATH, value)
+        if SERVER:
+            value.update(revision=0, series_ids=[], stitch_series=False)
+        write_object(path, value)
         return value
 
 
@@ -104,9 +117,31 @@ def update_workspace(payload: dict[str, Any]) -> dict[str, Any]:
         current = get_workspace()
         merged = {**current, **payload}
         value = {**_normalize(merged), "updated_at": int(time.time())}
-        write_object(WORKSPACE_PATH, value)
+        if SERVER:
+            from fastapi import HTTPException
+            from app.services.dataset_catalog import require_series
+
+            base = payload.get("base", {})
+            if any(
+                current.get(k) != old and current.get(k) != payload[k]
+                for k, old in base.items()
+                if k in payload
+            ):
+                raise HTTPException(409, "Workspace changed in another tab. Reload to review.")
+            value.update(
+                series_ids=merged.get("series_ids", []),
+                stitch_series=merged.get("stitch_series", False),
+                revision=current.get("revision", 0) + 1,
+            )
+            require_series(
+                value["series_ids"] + ([value["dataset_frame_id"]] if value["dataset_frame_id"] else [])
+            )
+        write_object(private(WORKSPACE_PATH), value)
         return value
 
 
 def select_dataset(dataset_frame_id: str | None) -> dict[str, Any]:
-    return update_workspace({"dataset_frame_id": dataset_frame_id or None})
+    selection = {"dataset_frame_id": dataset_frame_id or None}
+    if SERVER:
+        selection.update(series_ids=[], stitch_series=False)
+    return update_workspace(selection)

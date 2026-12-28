@@ -99,7 +99,16 @@ def desktop():
             raise SystemExit(1)
 
 
-if __name__ == "__main__" and "--desktop" in sys.argv:
+if __name__ == "__main__" and "--server" not in sys.argv:
+    os.environ["NRV_PROFILE"] = "desktop"
+
+if __name__ == "__main__" and "--server" in sys.argv:
+    if sys.argv[1:] != ["--server"]:
+        raise SystemExit("--server cannot be combined with other flags")
+    from app.server_launch import serve
+
+    serve()
+elif __name__ == "__main__" and "--desktop" in sys.argv:
     desktop()
 elif __name__ == "__main__":
     uvicorn.run(

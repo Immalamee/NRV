@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from app.sessions import SERVER
+
 import json
 import re
 from time import perf_counter
@@ -287,6 +289,17 @@ def answer_hub(
                 result["model_warning"] = str(exc)
         else:
             result["model_warning"] = "Ollama/model unavailable"
+        if info.get("status") == "BUSY" or result.get("model_warning") == "BUSY":
+            result.update(
+                model_warning="BUSY",
+                answer="Модель занята. Повторите позже." if ru else "Model busy. Try again later.",
+            )
+            return result
+        if SERVER:
+            result["answer"] = (
+                "Модель недоступна. Повторите позже." if ru else "Model unavailable. Try again later."
+            )
+            return result
         result["answer"] = result["message"] + (
             "\nLLM недоступна. Для численных данных укажите изотоп или реакцию."
             if ru

@@ -93,6 +93,30 @@ async function smoke(browser) {
     return route.continue();
   });
   await map(page, "ru");
+  const samples = await page.evaluate(async () => {
+    const { inMeV, nuclideUnits } = await import("/static/nuclides/units.js");
+    const { quantityText, halfLifeText } = nuclideUnits(() => "en");
+    const raw = Object.freeze({ value: 250, unit: "keV", plus: 3, minus: 2 });
+    return [
+      quantityText(raw),
+      quantityText(inMeV(raw)),
+      quantityText({ value: 1, unit: "eV", limit: "lt" }),
+      quantityText({ value: 0, unit: "keV", interval: { lower: -250, upper: 500, left_closed: true } }),
+      quantityText({ value: 4, unit: "MeV", symmetric: 0.005 }),
+      halfLifeText("4.468 Gy 0.006"),
+    ];
+  });
+  assert.deepEqual(
+    samples.map((v) => v.replaceAll("\u00a0", " ")),
+    [
+      "0.25 +0.003 −0.002 MeV",
+      "0.25 +0.003 −0.002 MeV",
+      "<0.000001 MeV",
+      "[−0.25 … 0.5) MeV",
+      "4 ± 0.005 MeV",
+      "(4.468 ± 0.006) × 10⁹ y",
+    ],
+  );
   const health = await get(page, "/api/health");
   await waitFor(
     page,
@@ -107,9 +131,11 @@ async function smoke(browser) {
   assert.match(await page.locator(bySection("geometry")).innerText(), /Оценка радиуса/);
   assert.doesNotMatch(await page.locator(bySection("geometry")).innerText(), /Зарядовый радиус/);
   assert.match(await page.locator(bySection("mass")).innerText(), /AME2020/);
+  assert.match(await page.locator(bySection("mass")).innerText(), /47,307732 ± 0,001492\s+МэВ/);
   const beforeLanguage = calls.length;
   await page.locator('[data-action="language"]').click();
   assert.equal(calls.length, beforeLanguage);
+  assert.match(await page.locator(bySection("mass")).innerText(), /47\.307732 ± 0\.001492\s+MeV/);
   assert.match(await page.locator(bySection("status")).innerText(), /Retrieving ENSDF/);
   await page.locator('[data-action="language"]').click();
   await page.setViewportSize({ width: 1440, height: 570 });
@@ -126,7 +152,9 @@ async function smoke(browser) {
   assert.ok(Math.abs((await sources.evaluate((node) => node.getBoundingClientRect().top)) - anchorTop) < 35);
   await page.setViewportSize({ width: 1440, height: 900 });
   assert.equal(await page.locator(bySection("levels") + " tbody tr").count(), 9);
-  assert.match(await page.locator(bySection("q_values")).innerText(), /−147,4/);
+  assert.doesNotMatch(await page.locator(panel).innerText(), /(?:^|[\s,])(?:к?эВ|k?eV)/u);
+  assert.match(await page.locator(bySection("levels")).innerText(), /0,044916 ± 0,000013/);
+  assert.match(await page.locator(bySection("q_values")).innerText(), /−0,1474/);
   assert.match(await page.locator(bySection("q_values")).innerText(), /Энергии отделения/);
   assert.equal(await page.locator(`${panel} pre`).count(), 0);
   await page.locator('[data-action="diagnostics"]').click();
@@ -137,6 +165,8 @@ async function smoke(browser) {
   await page.locator('[data-action="diagram"]').click();
   assert.equal(await page.locator(".ncp-diagram svg line").count(), 9);
   assert.equal(await page.locator(".ncp-diagram svg g:has(line):has(path):has(text)").count(), 9);
+  assert.match(await page.locator(".ncp-diagram").textContent(), /Eₓ, МэВ/);
+  assert.match(await page.locator(".ncp-diagram").textContent(), /0,044916 ± 0,000013/);
   const identityBox = await page.locator(bySection("identity")).boundingBox();
   const levelsBox = await page.locator(bySection("levels")).boundingBox();
   assert.equal(identityBox.y, levelsBox.y);
@@ -184,6 +214,8 @@ async function smoke(browser) {
   await save(page, "3.0.1.1-U238-ru.png");
   assert.equal(calls.length, beforeCached);
   await page.setViewportSize({ width: 390, height: 844 });
+  // matchMedia dispatches its change event on the next rendering frame.
+  await page.locator(panel + '[aria-modal="true"]').waitFor({ timeout: 2000 });
   assert.equal(await page.locator(panel).evaluate((node) => node.scrollWidth <= node.clientWidth), true);
   assert.equal(await page.locator(panel).getAttribute("aria-modal"), "true");
   await page.locator('[data-action="language"]').focus();

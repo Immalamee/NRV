@@ -1,3 +1,4 @@
+import { nuclideUnits } from "./units.js";
 import { state } from "../core/state.js";
 import { esc } from "../core/controls.js";
 import { tr } from "../core/language.js";
@@ -178,10 +179,8 @@ function decayDescription(x) {
     parts.push(detail ? `${channel}: ${detail}` : channel);
   }
   if (x.abundance) {
-    const { value, uncertainty, precision } = x.abundance;
-    const amount =
-      value.toFixed(precision) + (uncertainty == null ? "" : ` ± ${uncertainty.toFixed(precision)}`);
-    parts.push((ru ? "Изотопная распространённость: " : "Isotopic abundance: ") + amount + " %");
+    const amount = quantityText({ ...x.abundance, symmetric: x.abundance.uncertainty, unit: "%" });
+    parts.push((ru ? "Изотопная распространённость: " : "Isotopic abundance: ") + amount);
   }
   if (x.decay_segments?.length > 1 && x.decay_segments[0].category === "stable") {
     parts.push(
@@ -190,7 +189,7 @@ function decayDescription(x) {
         : "Black half marks the presence of abundance data by NRV1 convention",
     );
   }
-  if (x.half_life) parts.push(`T½: ${x.half_life}`);
+  if (x.half_life) parts.push(`T½: ${halfLifeText(x.half_life)}`);
   if (x.decay_schematic)
     parts.push(
       x.decay_display_source
@@ -215,10 +214,19 @@ function decayDescription(x) {
   return parts.join(" · ");
 }
 
+const { quantityText, halfLifeText } = nuclideUnits(() => state.lang);
+
+function massText(item) {
+  return Number.isFinite(item.mass_excess_kev)
+    ? quantityText({ value: item.mass_excess_kev, unit: "keV" })
+    : "";
+}
+
 function nuclideDescription(x) {
   if (overview.dataMode !== "mass") return decayDescription(x);
   const m = massInfo(x);
-  return `${x.label} · Z=${x.z}, A=${x.a}, N=${x.n} · ${tr("decay_colors_mass_excess")}: ${m.value ?? "?"} MeV · AME2020${
+  const mass = massText(x) || "?";
+  return `${x.label} · Z=${x.z}, A=${x.a}, N=${x.n} · ${tr("decay_colors_mass_excess")}: ${mass} · AME2020${
     m.outside ? " · " + tr("decay_colors_outside_range") : ""
   }${x.estimated ? " · " + tr("decay_colors_estimated_mass") : ""}`;
 }
@@ -247,6 +255,7 @@ function nuclideLegend() {
 }
 
 export {
+  massText,
   NUCLIDE_COLORS,
   decayClass,
   decayPolygon,

@@ -24,7 +24,11 @@ from app.services.fit_protocol import (
 from app.services.fit_quality import compare_fit_quality, evaluate_fit_quality
 from app.services.fit_strategy import analyse_parameter_sensitivity, build_fit_stages
 from app.services.global_omp import evaluate_global_omp, list_global_omp_candidates
-from app.services.integration_defaults import recommended_integration_parameters
+from app.services.integration_defaults import (
+    OPTICMOD_GRID_THRESHOLD,
+    opticmod_grid_check,
+    recommended_integration_parameters,
+)
 from app.services.kb_store import read_dataset_frames
 from app.services.localization import bilingual, normalize_locale, tr
 from app.services.nrv1_elastic import FIT_CODES, screening_cache
@@ -470,6 +474,10 @@ def _calculate_with_numerical_protocol(
         coarse_step = float(effective.get("radial_step") or candidate.radial_step)
         refined_step = max(0.001, coarse_step * 0.5)
         native = candidate.solver_mode == "nrv_original"
+        if native:
+            protocol.update(
+                threshold=OPTICMOD_GRID_THRESHOLD, maximum_relative_curve_change=None, converged=False
+            )
         if native and float(effective["rmax"]) / refined_step > 500:
             refined_step = math.ceil(float(effective["rmax"]) / 499 * 1e6) / 1e6
             if refined_step >= coarse_step * 0.9:
@@ -496,10 +504,28 @@ def _calculate_with_numerical_protocol(
             refined = calculate_elastic_scattering(refined_input)
             if native:
                 protocol["refined_native_calls"] = (refined.get("solver_meta") or {}).get("native_calls", [])
-            change = _curve_relative_change(
-                (result.get("series") or {}).get("calculated_before"),
-                (refined.get("series") or {}).get("calculated_before"),
-            )
+            coarse_series, fine_series = result.get("series") or {}, refined.get("series") or {}
+            coarse_curve = coarse_series.get("calculated_before")
+            fine_curve = fine_series.get("calculated_before")
+            if native:
+                angles = coarse_series.get("angles_deg")
+                if not (
+                    coarse_curve
+                    and fine_curve
+                    and angles
+                    and len(coarse_curve) == len(fine_curve) == len(angles)
+                    and angles == fine_series.get("angles_deg")
+                    and coarse_series.get("observable") == fine_series.get("observable")
+                    and all(math.isfinite(x) for values in (angles, coarse_curve, fine_curve) for x in values)
+                    and (result.get("validation_before") or {}).get("ok")
+                    and (refined.get("validation_before") or {}).get("ok")
+                ):
+                    raise ValueError("Invalid or incomparable OpticMod curves in the grid check.")
+            change = _curve_relative_change(coarse_curve, fine_curve)
+            if native:
+                protocol.update(opticmod_grid_check(change), refined_step_fm=refined_step)
+                result["numerical_protocol"] = protocol
+                return result
             converged = bool(change is not None and change < 0.01)
             protocol.update(
                 {
@@ -515,11 +541,7 @@ def _calculate_with_numerical_protocol(
                     ),
                 }
             )
-            if native and not converged:
-                protocol["decision"] = (
-                    "NRV1 h/2 changes the curve by at least 1%; review the radial grid before interpreting the fit."
-                )
-            elif not converged:
+            if not converged:
                 result = refined
         except InterruptedError:
             raise
@@ -541,7 +563,12 @@ def _baseline_input(projectile, target, energy_mev, energy_frame, dataset, paylo
     controls = dict(payload)
     if bool(controls.get("auto_integration_grid", True)):
         defaults = recommended_integration_parameters(
-            projectile, target, energy_mev, energy_frame=energy_frame, **_parameter_fields(controls)
+            projectile,
+            target,
+            energy_mev,
+            energy_frame=energy_frame,
+            solver_mode=solver_mode,
+            **_parameter_fields(controls),
         )
         controls.setdefault("radial_step", defaults.get("radial_step_fm"))
         controls.setdefault("rmax", defaults.get("rmax_fm"))
@@ -763,6 +790,7 @@ def run_adaptive_optical_workflow(
     fit_engine: FitEngine | None = None,
     fit_strategy=None,
     fit_kernel=None,
+    fit_data=None,
     fit_budget_calls=None,
     fit_policy=None,
     fit_model_version=None,
@@ -1174,7 +1202,27 @@ class _OpticalStages:
             set(self.progress.interventions or {})
             & {"projectile", "target", "energy_mev", "energy_frame", "dataset_id"}
         )
-        if self.progress.inputs.get("dataset_series_ids"):
+        if self.progress.inputs.get("fit_kernel") == "smart_fit_rc":
+            data = self.progress.inputs.get("fit_data")
+            if not data or identity_changed:
+                raise ValueError("Select the experimental data again")
+            grouped = bool(self.progress.inputs.get("dataset_series_ids"))
+            self.dataset = dict(
+                id=data["dataset_frame_id"],
+                energy_mev=data["experimental_energy_mev"],
+                energy_frame="lab",
+                angle_frame="cm",
+                value_frame="cm",
+                observable=data["experimental_observable"],
+                points=data["experimental_points"],
+                metadata={"series": data["fit_series"]},
+                y_unit="mb/sr",
+                projectile=self.reaction.projectile,
+                target=self.reaction.target,
+                source="working_series" if grouped else data["fit_series"][0]["source"],
+            )
+            ranked = []
+        elif self.progress.inputs.get("dataset_series_ids"):
             from app.services.dataset_catalog import working_dataset
 
             self.dataset = working_dataset(
@@ -1782,6 +1830,12 @@ class _OpticalStages:
         self.fit_trials: list[dict[str, Any]] = []
         self.accepted_fit: dict[str, Any] | None = None
         self.stage_events: list[dict[str, Any]] = []
+        if self.settings.auto_fit and self.progress.inputs.get("fit_kernel") == "smart_fit_rc":
+            self._fit_selected_opticmod()
+            self._record_fit(None)
+            return _pause_or_continue(
+                self.progress.state, "fit", self.progress.stop_after_stage, self.progress.save_state
+            )
         if self.settings.auto_fit and self.dataset and len(self.dataset.get("points") or []) >= 4:
             valid = [x for x in self.screened if not x.get("error")]
             valid = rank_omp_baselines(valid)
@@ -1805,6 +1859,63 @@ class _OpticalStages:
             self.progress.state, "fit", self.progress.stop_after_stage, self.progress.save_state
         ):
             return self.progress.state
+
+    def _fit_selected_opticmod(self):
+        # Сравнение ОМП определяет единственный старт. Ветвями управляет координатор.
+        inputs = self.progress.inputs
+        baseline = self.winner["calculation"]
+        if not physical_fit_decision.baseline_usable(self.winner):
+            raise ValueError("Selected potential was not verified")
+        start = baseline["input"]
+        manual = inputs.get("manual_parameters") or {}
+        settings = {
+            key: manual[key]
+            for key in ("fit_parameters", "fit_fixed", "fit_allowed", "fit_required", "fit_bounds")
+            if key in manual
+        }
+        request = dict(
+            start | inputs["fit_data"] | settings,
+            fit=True,
+            fit_kernel="smart_fit_rc",
+            fit_strategy=inputs["fit_strategy"],
+            fit_engine=inputs["fit_engine"],
+            legacy_fit_steps=inputs["legacy_fit_steps"],
+            legacy_fit_accuracy=inputs["legacy_fit_accuracy"],
+            fit_limit_parameter_drift=inputs["limit_parameter_drift"],
+            dataset_series_ids=inputs.get("dataset_series_ids") or [],
+        )
+        self.hooks.check_cancelled()
+        protocol = baseline["numerical_protocol"]
+        self.hooks.emit(
+            45.0,
+            "fit",
+            "Fitting the selected potential",
+            selected_grid={
+                "candidate_id": self.winner["candidate_id"],
+                "name": (self.winner.get("omp_selection") or {}).get("name"),
+                "protocol": protocol,
+            },
+        )
+        calc = calculate_elastic_scattering(OpticalModelInput(**request), cancel=self.hooks.cancel_callback)
+        self.hooks.check_cancelled()
+        fit = calc["fit"]
+        trial = dict(
+            candidate_id=self.winner["candidate_id"],
+            omp_selection=self.winner.get("omp_selection"),
+            stage=dict(id="fit", name="Smart Fit" if self.settings.smart else "Standard"),
+            starting_parameters=start,
+            fitted_parameters=self.winner["parameters"] | fit["parameters"],
+            selected_parameters=fit["selected_parameters"],
+            before_quality=self.winner.get("quality"),
+            after_quality=calc["quality_after"],
+            validation_after=calc["validation_after"],
+            comparison={"accepted": True},
+            fit_success=True,
+            numerical_protocol={"baseline_convergence": protocol},
+            calculation=calc,
+        )
+        self.fit_trials.append(trial)
+        self.accepted_fit = trial
 
     def _screen_candidates(self):
         for index, candidate in enumerate(self.fit_candidates):
@@ -1897,6 +2008,13 @@ class _OpticalStages:
                         self.settings.solver_mode,
                     )
                 )
+                if self.settings.solver_mode == "nrv_original" and not physical_fit_decision.baseline_usable(
+                    {
+                        "calculation": self.variant_baseline,
+                        "validation": self.variant_baseline.get("validation_before"),
+                    }
+                ):
+                    continue
                 variant_quality = self.variant_baseline.get("quality_before") or {}
                 variant_score = float(variant_quality.get("robust_score", math.inf))
                 screened_variants.append(
@@ -2530,6 +2648,9 @@ class _OpticalStages:
             }
             decision["native_calls"] = len(self.source.native_measurement[1])
             decision["elapsed_seconds"] = time.monotonic() - self.source.native_measurement[0]
+        self._record_fit(decision)
+
+    def _record_fit(self, decision):
         if decision and decision["status"] == "review":
             code, fit_status, values = "fit.rejected", "review", {}
         elif not self.settings.auto_fit:

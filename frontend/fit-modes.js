@@ -1,5 +1,8 @@
-import { state } from "./core/state.js";
-import { num, toast, val } from "./core/controls.js";
+import { focusOpticalField } from "./elastic-template.js";
+import { renderFitChecks } from "./optical/parameters.js";
+import { constraints, restoreRules, syncRules } from "./optical/constraints.js";
+import { state, serverSession } from "./core/state.js";
+import { num, setOpticalField, toast, val } from "./core/controls.js";
 import { api } from "./core/api.js";
 import { downloadBlob } from "./charts/export.js";
 import { opticalNumber } from "./charts/axes.js";
@@ -24,8 +27,23 @@ const fitModes = (() => {
   function sync() {
     const engine = get("fitEngine");
     if (!engine) return;
-    const smart = engine.value === "smart";
     const solver = get("solverMode").value;
+    const native = solver === "nrv_original";
+    const old = engine.querySelector('[value="nrv_ai"]');
+    old.hidden = old.disabled = native;
+    if (native && (!engine.value || engine.value === "nrv_ai")) {
+      engine.selectedIndex = -1;
+      toast(
+        label(
+          "Прежний метод недоступен. Выберите Standard или Smart Fit",
+          "Previous method unavailable. Select Standard or Smart Fit",
+        ),
+      );
+    }
+    const smart = engine.value === "smart";
+    const standard = engine.querySelector('[value="nrv_legacy"]');
+    if (native) standard.textContent = "Standard";
+    get("optical").classList.toggle("opticmod", native);
     const drift = get("fitLimitDrift");
     if (drift && solver !== previousSolver) {
       if (previousSolver) driftBySolver.set(previousSolver, drift.checked);
@@ -33,7 +51,7 @@ const fitModes = (() => {
       get("fitDrift").disabled = !drift.checked;
       previousSolver = solver;
     }
-    const key = "nrv.fit." + solver + "." + engine.value;
+    const key = serverSession + "nrv.fit." + solver + "." + engine.value;
     if (previous !== key) {
       try {
         if (previous) localStorage.setItem(previous, JSON.stringify(settings()));
@@ -46,12 +64,13 @@ const fitModes = (() => {
     }
     const calls = get("fitCalls");
     if (calls) {
-      calls.parentElement.hidden = !smart;
+      calls.parentElement.hidden = !smart || native;
       calls.parentElement.firstChild.textContent = label("Вызовы решателя", "Solver calls");
     }
     get("optical").classList.toggle("smart-fit", smart);
     const agent = get("agentParameterControl")?.closest("label");
     if (agent) agent.hidden = smart;
+    syncRules();
   }
   function init() {
     const engine = get("fitEngine");
@@ -59,6 +78,7 @@ const fitModes = (() => {
     engine.dataset.modes = "1";
     engine.addEventListener("change", () => {
       sync();
+      if (get("solverMode").value === "nrv_original" && state.opticalResult?.smart_fit) return;
       state.opticalResult = null;
       get("opticalStale")?.remove();
       renderSolverComparison(null);
@@ -94,13 +114,36 @@ const fitModes = (() => {
     sync();
     if (input.fit_budget_calls && get("fitCalls")) get("fitCalls").value = input.fit_budget_calls;
   }
-  function options(fit) {
+  function restoreProfile(input) {
+    if (Array.isArray(input.fit_parameters)) renderFitChecks(input.fit_parameters);
+    restore(input);
+    if (input.legacy_fit_accuracy != null) setOpticalField("legacyFitAccuracy", input.legacy_fit_accuracy);
+    if (input.legacy_fit_steps != null) setOpticalField("legacyFitSteps", input.legacy_fit_steps);
+    restoreRules(input);
+  }
+  function options(fit, manual = false) {
     const value = get("fitEngine").value;
+    if (manual && get("solverMode").value === "nrv_original" && fit) {
+      if (!["nrv_legacy", "smart"].includes(value))
+        throw Error(label("Выберите Standard или Smart Fit", "Select Standard or Smart Fit"));
+      const smart = value === "smart";
+      return {
+        fit_engine: smart ? "nrv_ai" : "nrv_legacy",
+        fit_strategy: smart ? "smart" : "standard",
+        fit_kernel: "smart_fit_rc",
+        legacy_fit_steps: num("legacyFitSteps"),
+        legacy_fit_accuracy: num("legacyFitAccuracy"),
+        series_locale: state.lang,
+        ...(smart ? constraints() : {}),
+      };
+    }
     if (value === "smart") {
       if (!fit) return { fit_engine: "nrv_ai" };
       const budget = get("fitCalls").valueAsNumber;
-      if (!Number.isSafeInteger(budget) || budget < 1)
+      if (!Number.isSafeInteger(budget) || budget < 1) {
+        focusOpticalField(get("fitCalls"));
         throw Error(label("Укажите целое число вызовов", "Enter a positive call budget"));
+      }
       return {
         fit_engine: "nrv_ai",
         fit_strategy: "smart",
@@ -128,6 +171,7 @@ const fitModes = (() => {
       "#optical input:not([type=file]),#optical select,#addCalculator,#clearDataset,#optical .es-spin-choices button,#optical .es-integration button,#optical [data-click='clearWorkspaceDataset']",
     );
     for (const node of nodes) {
+      if (serverSession && node.matches("#wsEnergy,#wsProjectile,#wsTarget,#wsEnergyFrame")) continue;
       if (on && !node.disabled) {
         node.dataset.fitLocked = "1";
         node.disabled = true;
@@ -159,7 +203,7 @@ const fitModes = (() => {
     const seq = ++revision;
     get("fitProtocol")?.remove();
     const id = result.fit_session_id;
-    if (!id) return;
+    if (!id || result.smart_fit) return;
     const smart = result.fit_configuration?.fit_strategy === "smart";
     const mode = smart
       ? "Smart Fit"
@@ -264,7 +308,7 @@ const fitModes = (() => {
     box.append(button);
     get("opticalResults").prepend(box);
   }
-  return { init, mount, sync, busy, restore, options, report };
+  return { init, mount, sync, busy, restore, restoreProfile, options, report };
 })();
 
 export { fitModes };

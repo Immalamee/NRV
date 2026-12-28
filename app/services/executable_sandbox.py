@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
+from app.sessions import private
 from app.config import APP_ROOT, STORAGE_ROOT
 from app.services.json_files import read_object
 
@@ -66,8 +67,8 @@ def resolve_run_artifact(run_id: str, relative_path: str) -> Path:
     safe_run = "".join(ch for ch in str(run_id) if ch.isalnum() or ch in "-_")
     if not safe_run or safe_run != str(run_id):
         raise ModuleSandboxError("Invalid module run id")
-    run_root = (RUNS_ROOT / safe_run).resolve()
-    if run_root != RUNS_ROOT.resolve() / safe_run or not run_root.is_dir():
+    run_root = (private(RUNS_ROOT) / safe_run).resolve()
+    if run_root != private(RUNS_ROOT).resolve() / safe_run or not run_root.is_dir():
         raise ModuleSandboxError(f"Module run {run_id!r} was not found")
     relative = _safe_archive_member(relative_path)
     path = (run_root / relative).resolve()

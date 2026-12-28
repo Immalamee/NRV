@@ -1,3 +1,4 @@
+import { smart, updateCount } from "./constraints.js";
 import { state } from "../core/state.js";
 import { $, esc, nrvNumberValue, num, setOpticalField, toast, val } from "../core/controls.js";
 import { api } from "../core/api.js";
@@ -41,10 +42,13 @@ function renderFitChecks(selected = ["v0", "r0"]) {
 }
 
 function selectedFitParams() {
-  return [...document.querySelectorAll("#fitChecks input:checked")].map((x) => x.value);
+  return [...document.querySelectorAll("#fitChecks input")]
+    .filter((x) => (x.dataset.standard == null ? x.checked : x.dataset.standard === "true"))
+    .map((x) => x.value);
 }
 
 function fitCheckChanged(el) {
+  if (smart()) return;
   const selected = selectedFitParams();
   if (selected.length > 5) {
     el.checked = false;
@@ -54,7 +58,7 @@ function fitCheckChanged(el) {
 }
 
 function updateFitCount() {
-  $("fitCount").textContent = `${selectedFitParams().length} / 5`;
+  updateCount();
 }
 
 const POTENTIAL_FORM_IDS = [
@@ -93,12 +97,7 @@ function renderInitialPotential() {
   if (!target) return;
   const current =
     state.initialPotential?.key === initialPotentialQuery().toString() ? state.initialPotential : null;
-  const name = current?.name;
-  target.textContent = name
-    ? tr("parameters_starting_potential") + " · " + name
-    : current?.unmatched
-      ? tr("parameters_no_global_potential_matches_this_reaction")
-      : "";
+  target.textContent = current?.unmatched ? tr("parameters_no_global_potential_matches_this_reaction") : "";
 }
 
 function clearInitialPotential() {
