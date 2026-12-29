@@ -4,7 +4,7 @@ import re
 from threading import Lock
 from urllib.parse import urlencode
 
-from app.services import nuclear_data_gateway as gateway
+from app.services import nuclear_data_gateway as gateway, nuclide_reference as reference
 from app.services.nuclear_utils import ELEMENT_ALIASES, SYMBOL_BY_Z, parse_nucleus
 
 
@@ -85,11 +85,7 @@ def _half_life(raw, source):
 def _kev(raw, source=None, quality=None):
     unit = _text(_mapping(raw).get("unit"))
     scale = {"ev": 0.001, "kev": 1, "mev": 1000}.get(unit.lower()) if unit else None
-    return (
-        _measure(raw, "keV", source=source, quality=quality, scale=scale)
-        if scale is not None
-        else _measure(raw, source=source, quality=quality)
-    )
+    return _measure(raw, "keV", source=source, quality=quality, scale=scale) if scale is not None else None
 
 
 def _spin(raw):
@@ -108,6 +104,8 @@ def _channel(value):
         "2b-": "2β⁻",
         "2b+": "2β⁺",
         "ec": "EC",
+        "ec+b+": "β⁺/EC",
+        "b++ec": "β⁺/EC",
         "sf": "SF",
         "f": "SF",
         "it": "IT",
@@ -138,6 +136,7 @@ def _levels(rows, default_source):
                 energy=energy,
                 spin=spin,
                 half=half,
+                width=_kev(_mapping(row.get("decayWidths")).get("totalWidth"), source),
                 source=source,
                 offset=_text(row.get("offsetLabel") or _mapping(row.get("energy")).get("offsetLabel")),
                 stable=row.get("isStable") if isinstance(row.get("isStable"), bool) else None,
@@ -174,7 +173,28 @@ def _tunl_levels(tunl):
     )
 
 
-def _decays(rows, ground, source):
+def _parent_level(parent, levels):
+    energy = _kev(parent.get("levelEnergy"), "ENSDF")
+    if _mapping(parent.get("levelEnergy")).get("offsetLabel"):
+        return None
+    if energy:
+        return energy
+    seconds = _number(_mapping(parent.get("halfLifeSeconds")).get("value"))
+    spin = _spin(parent.get("spinParity"))
+    if not seconds:
+        return None
+    matches = [
+        r
+        for r in levels
+        if not r.get("offsetLabel")
+        and not _mapping(r.get("energy")).get("offsetLabel")
+        and r.get("halflifeSeconds") == seconds
+        and (not spin or not _spin(r.get("spinParity")) or spin == _spin(r.get("spinParity")))
+    ]
+    return _kev(matches[0].get("energy"), "ENSDF") if len(matches) == 1 else None
+
+
+def _decays(rows, ground, source, levels=()):
     result = []
     ratios = _mapping(ground.get("decayBranchingRatios"))
     for index, record in enumerate(rows if isinstance(rows, list) else []):
@@ -184,7 +204,10 @@ def _decays(rows, ground, source):
             continue
         parent, daughter = _mapping(row.get("parent")), _mapping(row.get("daughter"))
         normalization = _mapping(_mapping(parent.get("normalizations")).get("branchingRatio"))
-        parent_energy = _number(_mapping(parent.get("levelEnergy")).get("value"))
+        state_energy = _parent_level(parent, levels)
+        parent_energy = (state_energy or {}).get("value")
+        if parent_energy == 0 and mode == "EC" and "EC+B+" in ratios and "EC" not in ratios:
+            mode = "β⁺/EC"
         ratio = (
             next(
                 (
@@ -211,7 +234,9 @@ def _decays(rows, ground, source):
                 daughter=child.normalized if child else None,
                 branch=branch,
                 possible=row.get("possible") is True or row.get("observed") is False,
-                parent_energy=_kev(parent.get("levelEnergy"), source),
+                parent_energy=state_energy,
+                parent_spin=_spin(parent.get("spinParity")),
+                parent_half=_half_life(parent.get("halfLife"), source),
                 q=_kev(parent.get("qValue"), source),
                 source=source,
             )
@@ -382,8 +407,14 @@ def compact_card(card, bundle=None):
     )
     ensdf_spin = _spin(ground.get("spinParity"))
     local_spin = _spin(summary.get("jpi"))
-    spin = ensdf_spin or local_spin or local_ground.get("spin")
-    spin_source = "ENSDF" if ensdf_spin else "NRV_LOCAL" if local_spin else local_ground.get("source")
+    spin = ensdf_spin or local_spin or local_ground.get("spin") or nubase.get("spin")
+    spin_source = (
+        "ENSDF"
+        if ensdf_spin
+        else "NRV_LOCAL"
+        if local_spin
+        else local_ground.get("source") or ("NUBASE2020" if spin else None)
+    )
     if stable is None:
         stable = local_ground.get("stable")
     identity = dict(
@@ -438,21 +469,27 @@ def compact_card(card, bundle=None):
         radius=_measure(derived.get("radius_fm_estimate"), "fm", source="NRV_MODEL", quality="model"),
     )
     deformation = _mapping(card.get("deformation"))
-    ground_deformation = _mapping(ground.get("deformation"))
     for order in (2, 3, 4, 6):
         coefficient = deformation.get(f"beta{order}", deformation.get(f"beta_{order}"))
-        geometry[f"beta{order}"] = _measure(coefficient, "1", source="NRV_LOCAL") or _measure(
-            ground_deformation.get(f"B{order}"), "1", source="ENSDF"
-        )
+        geometry[f"beta{order}"] = _measure(coefficient, "1", source="NRV_LOCAL")
     levels = (
         _collection(ensdf_levels, bundle, "levels")
         if ensdf_levels
         else dict(rows=local_levels[:80], total=len(local_levels) if local_levels else None, next_offset=None)
     )
-    decays = _decays(bundle.get("decays"), ground, "ENSDF") or _decays(card.get("decays"), {}, "NRV_LOCAL")
-    ground_channels = {row["channel"] for row in decays if not (row["parent_energy"] or {}).get("value")}
+    decays = _decays(bundle.get("decays"), ground, "ENSDF", bundle.get("levels") or []) or _decays(
+        card.get("decays"), {}, "NRV_LOCAL"
+    )
+    ground_channels = {
+        row["channel"]
+        for row in decays
+        if (row["parent_energy"] or {}).get("value") == 0 and not (row["channel"] == "SF" and row["daughter"])
+    }
+    combined = any(m.get("mode") == "B+" and not m.get("secondary") for m in nubase.get("decay_modes", []))
     for mode in nubase.get("decay_modes", []):
         channel = _channel(mode.get("mode"))
+        if combined and channel == "β⁺":
+            channel = "β⁺/EC"
         if not channel or channel in ground_channels or mode.get("secondary"):
             continue
         decays.append(
@@ -460,7 +497,7 @@ def compact_card(card, bundle=None):
                 key=f"NUBASE2020:{channel}",
                 channel=channel,
                 daughter=None,
-                branch=_measure(mode.get("branch_pct"), "%", source="NUBASE2020"),
+                branch=_nubase_ratio(mode),
                 possible=mode.get("possible", False),
                 estimated=mode.get("estimated"),
                 parent_energy=None,
@@ -485,7 +522,7 @@ def compact_card(card, bundle=None):
         geometry=geometry,
         actions=_actions(action_notation),
         levels=levels,
-        decays=_collection(decays, bundle, "decays"),
+        decays=dict(_collection(bundle.get("decays") or [], bundle, "decays"), rows=decays),
         decay_branches=card_branches(nubase, z=summary.get("z"), a=summary.get("a")),
         q_values=_collection(q_values, bundle, "q_values"),
         local_sources=local_sources,
@@ -496,6 +533,7 @@ def compact_card(card, bundle=None):
             errors=bool(bundle.get("errors")),
             unavailable=bundle.get("unavailable", []),
             date=_text(dataset.get("cutoffDate")),
+            **({"fetched_at_unix": bundle["fetched_at_unix"]} if bundle.get("fetched_at_unix") else {}),
             version=_text(release.get("dataGeneratedAt") or release.get("version") or release.get("release")),
         ),
     )
@@ -552,13 +590,47 @@ def panel_card(notation, *, live=False, retry=False):
                     if any(endpoint.startswith(path) for endpoint in endpoints)
                 ],
             )
-    return compact_card(card, bundle)
+    view = compact_card(card, bundle)
+    if not view["identity"].get("spin"):
+        old = next(iter(reference.records(nucleus.z, nucleus.a).get("spin_t", [])), {})
+        if old.get("jpi"):
+            view["identity"].update(spin=old["jpi"], spin_source="NRV")
+    if live and not view["levels"]["rows"]:
+        view["levels"] = reference_levels(nucleus, 0)
+    supplement_decays(view, bundle, nucleus.z, nucleus.a, include_states=live)
+    return view
 
 
-def panel_levels(notation, offset):
+def reference_levels(n, offset):
+    raw = reference.records(n.z, n.a).get("levels", [])
+    rows = []
+    for r in raw[offset : offset + 20]:
+        if not r.get("e"):
+            continue
+        seconds = float(r.get("t", -1))
+        energy = r["e"]
+        uncertainty = reference.last_digits(energy, r.get("de"))
+        rows.append(
+            dict(
+                key=f"NRV:{r['id']}",
+                source="NRV",
+                spin=r.get("spin"),
+                stable=seconds == 2e17,
+                energy=_measure(float(energy), "keV", uncertainty=uncertainty),
+                offset=r.get("se") or None,
+                half=_measure(seconds, "s") if 0 < seconds < 2e17 else None,
+                state="resonance" if 0 < seconds < 1e-18 else None,
+            )
+        )
+    return dict(rows=rows, total=len(raw), next_offset=offset + 20 if offset + 20 < len(raw) else None)
+
+
+def panel_levels(notation, offset, local=False):
     nucleus = parse_nucleus(notation)
     if not nucleus:
         raise ValueError("Unknown nuclide")
+    if local:
+        return reference_levels(nucleus, offset)
     query = urlencode(
         {"nuclide": f"{nucleus.a}{nucleus.symbol}", "document-type": "adopted", "offset": offset, "limit": 20}
     )
@@ -575,3 +647,173 @@ def panel_levels(notation, offset):
         raise ValueError("Invalid levels page")
     pagination = dict(total=meta.get("total"), offset=offset, limit=20)
     return _collection(_levels(records, "ENSDF"), {"pagination": {"levels": pagination}}, "levels")
+
+
+def _nubase_ratio(mode):
+    raw = mode.get("raw", "")
+    match = re.search(r"([<>=~]+)([0-9.eE+-]+)(?:\s+(\d+))?", raw)
+    data = dict(value=mode.get("branch_pct"))
+    if match:
+        sign, value, error = match.groups()
+        try:
+            data.update(
+                value=float(value),
+                limit=None if sign == "=" else sign,
+                uncertainty=reference.last_digits(value, error),
+            )
+        except ValueError:
+            pass
+    return _measure(data, "%", source="NUBASE2020")
+
+
+def supplement_decays(view, bundle, z, a, *, page=False, include_states=True):
+    rows = view["decays"]["rows"]
+    levels = bundle.get("levels") or []
+    historical = reference.records(z, a).get("decmodes", []) if include_states else []
+    for row in rows:
+        e = (row["parent_energy"] or {}).get("value")
+        row["group"] = (
+            "products"
+            if row["channel"] == "SF" and row["daughter"]
+            else (
+                "ground"
+                if e == 0 or row["source"] == "NUBASE2020"
+                else "excited"
+                if e is not None
+                else "unknown"
+            )
+        )
+        if row["group"] == "products":
+            # The ENSDF normalisation of a fission dataset is not a product yield.
+            row["normalization"] = row.pop("branch", None)
+            row["branch"] = None
+    if not page and any(row["group"] == "products" for row in rows):
+        ratios = _mapping(_ground(levels).get("decayBranchingRatios"))
+        for row in rows:
+            if row["group"] != "ground":
+                continue
+            ratio = next((v for k, v in ratios.items() if _channel(k) == row["channel"]), None)
+            if _mapping(ratio).get("unit") == "%" and row["source"] == "NUBASE2020":
+                row.update(
+                    branch=_measure(ratio, source="ENSDF"), source="ENSDF", key="adopted:" + row["channel"]
+                )
+    for level in [] if page else levels:
+        e = _kev(level.get("energy"), "ENSDF")
+        if not e or e["value"] == 0 or level.get("offsetLabel") or level["energy"].get("offsetLabel"):
+            continue
+        ratios = level.get("decayBranchingRatios") or {}
+        seconds = level.get("halflifeSeconds")
+        if not ratios or not (
+            level.get("isIsomer")
+            or level.get("isResonance")
+            or (seconds and (seconds < 1e-18 or seconds >= 1e-9))
+            or any(r.get("metastable") == "Y" and float(r["e"]) == e["value"] for r in historical)
+        ):
+            continue
+        for mode, ratio in ratios.items():
+            channel = _channel(mode)
+            if any(
+                r["channel"] == channel and (r["parent_energy"] or {}).get("value") == e["value"]
+                for r in rows
+            ):
+                continue
+            rows.append(
+                dict(
+                    key=f"level:{level.get('id')}:{mode}",
+                    source="ENSDF",
+                    channel=channel,
+                    group="excited",
+                    branch=_measure(ratio, source="ENSDF"),
+                    parent_energy=e,
+                    daughter=None,
+                )
+            )
+    for row in rows:
+        if row["group"] == "excited":
+            level = next(
+                (
+                    x
+                    for x in levels
+                    if (_kev(x.get("energy")) or {}).get("value") == row["parent_energy"]["value"]
+                ),
+                {},
+            )
+            row["width"] = _kev(_mapping(level.get("decayWidths")).get("totalWidth"), "ENSDF")
+            row["parent_spin"] = _spin(level.get("spinParity")) or row.get("parent_spin")
+            row["parent_half"] = _half_life(level.get("halflife"), "ENSDF") or row.get("parent_half")
+    if not page:
+        for x in historical:
+            if x.get("metastable") != "Y" or not float(x.get("p", 0)):
+                continue
+            matched = [
+                r
+                for r in rows
+                if r["group"] == "excited"
+                and r["source"] == "ENSDF"
+                and abs(r["parent_energy"]["value"] - float(x["e"]))
+                <= (r["parent_energy"].get("symmetric") or 0)
+            ]
+            if levels and (not matched or any(r["channel"] == _channel(x.get("mode_text")) for r in matched)):
+                continue
+            t = float(x.get("t", -1))
+            rows.append(
+                dict(
+                    key=f"NRV:{x['id']}",
+                    group="excited",
+                    source="NRV",
+                    channel=_channel(x.get("mode_text") or x["mode"]),
+                    parent_energy=matched[0]["parent_energy"] if matched else _measure(float(x["e"]), "keV"),
+                    parent_spin=matched[0].get("parent_spin") if matched else None,
+                    offset="x" if float(x["e"]) == 0 else None,
+                    parent_half=matched[0].get("parent_half")
+                    if matched
+                    else _measure(t, "s")
+                    if t > 0
+                    else None,
+                    branch=_measure(dict(value=float(x["p"]), limit=x.get("sign")), "%"),
+                )
+            )
+    for row in rows:
+        if row["group"] == "excited":
+            half = row.get("parent_half") or {}
+            if not row.get("width") and half.get("unit") == "s" and 0 < half["value"] < 1e-18:
+                row["width"] = _measure(
+                    float(f"{4.56237762e-22 / half['value']:.5g}"), "MeV", quality="model"
+                )
+        if not row.get("daughter") and row["group"] != "unknown":
+            dz, da = {
+                "β⁻": (1, 0),
+                "β⁺/EC": (-1, 0),
+                "EC": (-1, 0),
+                "β⁺": (-1, 0),
+                "α": (-2, -4),
+                "IT": (0, 0),
+            }.get(row["channel"], (None, None))
+            if dz is not None and z + dz in SYMBOL_BY_Z and a + da >= z + dz:
+                row["daughter"] = f"{SYMBOL_BY_Z[z + dz]}-{a + da}"
+
+
+def panel_decays(notation, offset):
+    n = parse_nucleus(notation)
+    if not n:
+        raise ValueError("Invalid nuclide")
+    bundle = gateway.read_ensdf_snapshot(n.normalized)
+    ident = _mapping(bundle.get("nuclide")).get("id")
+    if not str(ident).isdecimal():
+        raise ValueError("No parent ID")
+    path = f"/decays?parent-nuclide-id={ident}&offset={offset}&limit=80"
+    data = _background(("decays", n.normalized, offset), lambda: gateway._fetch_json(path, timeout=4))
+    records = gateway._records(data)
+    meta = _mapping(_mapping(data).get("meta"))
+    if meta.get("offset") != offset or not records:
+        raise ValueError("Invalid decay page")
+    if any(
+        _mapping(_mapping(x).get("parent")).get("nuclideId") not in (None, ident, int(ident), str(ident))
+        for x in records
+    ):
+        raise ValueError("Unexpected parent")
+    result = _collection(records, {"pagination": {"decays": meta}}, "decays")
+    result["rows"] = _decays(records, _ground(bundle.get("levels")), "ENSDF", bundle.get("levels") or [])
+    view = dict(decays=result)
+    supplement_decays(view, bundle, n.z, n.a, page=True)
+    return result

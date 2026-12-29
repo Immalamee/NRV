@@ -69,6 +69,8 @@ const { chromium } = require(process.env.NRV_PLAYWRIGHT_MODULE || "playwright"),
   await p.waitForSelector("#chartMini");
   assert.equal(await p.locator(".hub-map-toolbar #chartZ").count(), 1);
   assert.equal(await p.locator(".chart-switch").count(), 2);
+  await p.evaluate(() => chartMode("decay"));
+  await p.waitForFunction(() => !overview.raf);
   for (const [label, expected] of [
     ["Fe-56", [[100, "rgb(0, 0, 0)"]]],
     [
@@ -90,17 +92,35 @@ const { chromium } = require(process.env.NRV_PLAYWRIGHT_MODULE || "playwright"),
   ]) {
     await p.evaluate((label) => openHubNuclide(label), label);
     const section = p.locator('#hubNuclidePanel[data-nuclide="' + label + '"] [data-section="decays"]');
-    await section.waitFor();
-    const bands = await section
-      .locator(".ncp-branch-bar span")
-      .evaluateAll((nodes) =>
-        nodes.map((node) => [parseFloat(node.style.width), getComputedStyle(node).backgroundColor]),
-      );
+    // The map carries the schematic share. The scientific table must never
+    // display the map's abundance band as a decay probability.
+    const bands = await p
+      .locator('.hub-nuclide[data-nuclide="' + label + '"]')
+      .first()
+      .evaluate((cell) => {
+        const polygons = [...cell.querySelectorAll("polygon")];
+        if (!polygons.length) return [[100, getComputedStyle(cell).backgroundColor]];
+        return polygons.map((poly) => {
+          const pts = [...poly.points];
+          const area = pts.reduce((a, p, i) => {
+            const q = pts[(i + 1) % pts.length];
+            return a + p.x * q.y - p.y * q.x;
+          }, 0);
+          return [Number((Math.abs(area) / 200).toFixed(2)), getComputedStyle(poly).fill];
+        });
+      });
+    if (label === "Fe-56") {
+      await p.locator("#hubNuclidePanel .ncp-stable").waitFor();
+      assert.equal(await section.locator("tr").count(), 0);
+    }
     assert.deepEqual(bands, expected, label);
     if (label === "K-40") {
-      const shares = await section.locator(".ncp-branch-list").innerText();
-      assert.match(shares, /89[.,]28\s*%/);
-      assert.match(shares, /10[.,]72\s*%/);
+      await section.locator("tbody tr").first().waitFor();
+      const shares = await section.innerText();
+      assert.equal(await section.locator("tbody tr").count(), 2);
+      assert.match(shares, /β⁺\/EC/);
+      assert.match(shares, /89[.,]28(?: ± 0[.,]\d+)?\s*%/);
+      assert.match(shares, /10[.,]72(?: ± 0[.,]\d+)?\s*%/);
     }
     await p.keyboard.press("Escape");
   }

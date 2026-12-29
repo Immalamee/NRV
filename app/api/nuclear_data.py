@@ -58,7 +58,7 @@ def invalidate_chart_cache() -> None:
 def hub_chart_metadata():
     from app.services.chart_decay import nrv1_map
 
-    return {**chart_metadata(), "decay_display_source": nrv1_map()[1]}
+    return {**chart_metadata(), "decay_display_source": nrv1_map()[1], "preview_schema": 2}
 
 
 def _build_hub_chart_cache():
@@ -152,11 +152,11 @@ def hub_nuclide(notation: str, live: bool = False, view: str = "", retry: bool =
 
 
 @router.get("/hub/nuclides/{notation}/levels")
-def hub_nuclide_levels(notation: str, offset: int = Query(ge=0, le=10000)):
+def hub_nuclide_levels(notation: str, offset: int = Query(ge=0, le=10000), local: bool = False):
     from app.services.nuclide_panel import panel_levels
 
     try:
-        return panel_levels(notation, offset)
+        return panel_levels(notation, offset, local)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except TimeoutError as exc:
@@ -171,3 +171,36 @@ def get_nuclide_chart(z_min: int = 0, z_max: int = 118, include_estimated: bool 
         return nuclide_chart(z_min=max(0, z_min), z_max=min(118, z_max), include_estimated=include_estimated)
     except ValueError as exc:
         raise HTTPException(503, detail=str(exc)) from exc
+
+
+@router.get("/hub/nuclides/{notation}/reference")
+def hub_nuclide_reference(notation: str, part: str = "summary", table: str = ""):
+    from app.services.nuclide_reference import supplement
+    from app.services.nuclear_utils import parse_nucleus
+
+    n = parse_nucleus(notation)
+    if not n:
+        raise HTTPException(status_code=422, detail="Unknown nuclide")
+    try:
+        if part == "records":
+            from app.services.nuclide_reference import records
+
+            rows = records(n.z, n.a)
+            if table:
+                if table not in rows:
+                    raise HTTPException(status_code=404, detail="No such table for this nuclide")
+                rows = {table: rows[table]}
+            return {"z": n.z, "a": n.a, "source": "NRV 2026-10-16", "records": rows}
+        return supplement(n.z, n.a, part)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/hub/nuclides/{notation}/decays")
+def hub_decay_page(notation: str, offset: int = Query(ge=1, le=100000)):
+    from app.services.nuclide_panel import panel_decays
+
+    try:
+        return panel_decays(notation, offset)
+    except (TimeoutError, ValueError, OSError) as exc:
+        raise HTTPException(502, detail="Decay page unavailable") from exc

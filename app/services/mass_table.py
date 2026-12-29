@@ -214,6 +214,9 @@ def nuclide_chart(
         raise ValueError(
             "AME2020 mass table unavailable. Install the reference data or synchronize the mass table."
         )
+    from app.services.nuclide_reference import previews
+
+    groups = previews() if nrv1_display else {}
     decay_index = index()
     for item in masses.values():
         if item.z < z_min or item.z > z_max:
@@ -237,6 +240,8 @@ def nuclide_chart(
                 "binding_per_a_kev": item.binding_per_a_kev,
             }
         )
+        if states := groups.get(f"{item.z}-{item.a}"):
+            records[-1]["isomers"] = states
         if palette is not None:
             records[-1].update(
                 decay_segments=[dict(category=color, weight=weight) for color, weight in bands],

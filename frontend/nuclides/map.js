@@ -84,7 +84,7 @@ async function renderHubNuclideMapSection() {
     `<form id="chartSearch"><label>Z<input id="chartZ" type="number" min="0" max="118" step="1"` +
     ` value="26" required></label><label>A<input id="chartA" type="number" min="1" step="1"` +
     ` value="56" required></label><button class="hub-soft-btn" type="submit">${tr("map_search")}</button></form>` +
-    `<div id="chartMessage" role="status"></div><div class="chart-axis">${overview.coordinateMode === "zn" ? "X: N · Y: Z" : "X: A · Y: Z"}</div>`;
+    `<div id="chartMessage" role="status"></div><div class="chart-axis">${overview.coordinateMode === "zn" ? "X: N    Y: Z" : "X: A    Y: Z"}</div>`;
   shell.prepend(panel);
   shell.append(document.querySelector(".hub-map-legend"));
   chartCompactToolbar(panel);
@@ -179,7 +179,7 @@ function hubToggleMapFullscreen() {
   setExpanded(card, true);
 }
 
-const HUB_CHART_CACHE_KEY = "nrv_hub_chart_decay_schema8_nrv1";
+const HUB_CHART_CACHE_KEY = "nrv_hub_chart_decay_schema9_nrv1";
 
 async function loadHubMapData() {
   const preview = $("hubMapPreview");
@@ -270,6 +270,15 @@ function buildMapCells() {
     )
     .join("");
   if ($("hubMapPreview")) $("hubMapPreview").style.display = "none";
+  root.onfocusin = (e) => {
+    if (!e.target.matches(".hub-nuclide:focus-visible")) return;
+    const rect = e.target.getBoundingClientRect();
+    hubHoverNuclide(
+      { target: e.target, clientX: rect.right, clientY: rect.top, keyboard: true },
+      e.target.dataset.nuclide,
+    );
+  };
+  root.onfocusout = hubLeaveNuclide;
   hubResetMap();
 }
 
@@ -443,7 +452,7 @@ function hubHoverNuclide(event, label) {
   state.hub.hoverTimer = setTimeout(() => {
     const item = state.hub.nuclides.find((row) => row.label === label),
       tip = $("hubTooltip");
-    if (!item || !tip || !cell.matches(":hover")) return;
+    if (!item || !tip || !cell.matches(event.keyboard ? ":focus" : ":hover")) return;
     const { a, z, n, symbol, half_life: half, primary_decay: decay, abundance } = item;
     const mode =
       {
@@ -457,6 +466,7 @@ function hubHoverNuclide(event, label) {
     const decayLabel =
       mode && Number.isFinite(branch) ? mode + " " + quantityText({ value: branch, unit: "%" }) : mode;
     const rows = [
+      ["Jπ", item.spin],
       [tr("map_half_life"), item.stable ? tr("map_stable") : halfLifeText(half)],
       [tr("map_decay_mode"), decayLabel],
       [
@@ -465,6 +475,20 @@ function hubHoverNuclide(event, label) {
       ],
       [tr("decay_colors_mass_excess"), massText(item)],
     ];
+    if (item.isomers) {
+      const [count, groups] = item.isomers;
+      for (const [e, t, [mode, p]] of groups) {
+        const label = Number(e) ? quantityText({ value: Number(e), unit: "keV" }) : "0+x";
+        const channel = { A: "α", "B-": "β⁻", "EC+%B+": "β⁺/EC" }[mode] || mode;
+        const time = Number(t) > 0 ? quantityText({ value: Number(t), unit: "s" }) : "";
+        rows.push([
+          label,
+          [time, channel, quantityText({ value: Number(p), unit: "%" })].filter(Boolean).join(" "),
+        ]);
+      }
+      if (count > groups.length)
+        rows.push([state.lang === "ru" ? "Другие состояния" : "More states", count - groups.length]);
+    }
     (document.fullscreenElement || document.body).append(tip);
     tip.innerHTML = `<header><strong><sup>${esc(a)}</sup>${esc(symbol)}</strong><span>Z ${esc(z)} &nbsp; N ${esc(n)} &nbsp; A ${esc(a)}</span></header>
       <dl>${rows

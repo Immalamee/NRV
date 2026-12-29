@@ -147,7 +147,11 @@ def ensdf_bundle(
         ):
             return hit
         cached = read_ensdf_snapshot(notation)
-        if cached.get("cache_status") == "disk-cache" and not cached.get("errors"):
+        if (
+            cached.get("cache_status") == "disk-cache"
+            and not cached.get("errors")
+            and (not retry_transient or "decays" in cached.get("pagination", {}))
+        ):
             return _store(key, cached)
     encoded = urllib.parse.quote(name, safe="-")
     started = time.time()

@@ -62,3 +62,5 @@ Desktop.ini
 !/nrv_opticmod/SmartFit-v1.0-RC/gate/guard.exe
 !/nrv_opticmod/SmartFit-v1.0-RC/gate/candidate.exe
 /server-data/
+
+!app/reference_data/nuclides.zip

@@ -130,6 +130,11 @@ def main():
 
 
 def prepare_references(*, with_calculators=False):
+    from app.services.nuclide_reference import ARCHIVE
+
+    expected = (ARCHIVE.with_suffix(".sha256")).read_text(encoding="ascii").strip()
+    if sha256(ARCHIVE.read_bytes()).hexdigest() != expected:
+        raise ValueError("Nuclide reference checksum mismatch")
     manifest = json.loads((DATA / "manifest.json").read_text(encoding="utf-8"))
     with checked_archive("reference.zip", manifest["reference"]) as archive:
         unpack_reference(archive)

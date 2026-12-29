@@ -129,13 +129,13 @@ async function smoke(browser) {
   await page.getByText("Уточняем данные ENSDF…", { exact: true }).first().waitFor();
   assert.equal(await page.locator(".chart-selected").getAttribute("data-nuclide"), "U-238");
   assert.match(await page.locator(bySection("geometry")).innerText(), /Оценка радиуса/);
-  assert.doesNotMatch(await page.locator(bySection("geometry")).innerText(), /Зарядовый радиус/);
+  await page.locator(bySection("geometry")).getByText("Зарядовый радиус").waitFor();
   assert.match(await page.locator(bySection("mass")).innerText(), /AME2020/);
-  assert.match(await page.locator(bySection("mass")).innerText(), /47,307732 ± 0,001492\s+МэВ/);
+  assert.match(await page.locator(bySection("mass")).innerText(), /47,307732 ± 0,001492/);
   const beforeLanguage = calls.length;
   await page.locator('[data-action="language"]').click();
   assert.equal(calls.length, beforeLanguage);
-  assert.match(await page.locator(bySection("mass")).innerText(), /47\.307732 ± 0\.001492\s+MeV/);
+  assert.match(await page.locator(bySection("mass")).innerText(), /47\.307732 ± 0\.001492/);
   assert.match(await page.locator(bySection("status")).innerText(), /Retrieving ENSDF/);
   await page.locator('[data-action="language"]').click();
   await page.setViewportSize({ width: 1440, height: 570 });
@@ -154,8 +154,14 @@ async function smoke(browser) {
   assert.equal(await page.locator(bySection("levels") + " tbody tr").count(), 9);
   assert.doesNotMatch(await page.locator(panel).innerText(), /(?:^|[\s,])(?:к?эВ|k?eV)/u);
   assert.match(await page.locator(bySection("levels")).innerText(), /0,044916 ± 0,000013/);
-  assert.match(await page.locator(bySection("q_values")).innerText(), /−0,1474/);
+  assert.match(await page.locator(bySection("q_values")).innerText(), /AME2020/);
+  assert.match(
+    await page.locator(bySection("q_values")).locator("td[title*='β⁻']").first().getAttribute("title"),
+    /−0,1474/,
+  );
+  await page.locator('[data-action="all-q"]').click();
   assert.match(await page.locator(bySection("q_values")).innerText(), /Энергии отделения/);
+  await page.locator('[data-action="all-q"]').click();
   assert.equal(await page.locator(`${panel} pre`).count(), 0);
   await page.locator('[data-action="diagnostics"]').click();
   await page.locator(`${panel} pre`).waitFor();
@@ -163,15 +169,15 @@ async function smoke(browser) {
   await page.locator('[data-action="diagnostics"]').click();
   await sources.locator("summary").click();
   await page.locator('[data-action="diagram"]').click();
-  assert.equal(await page.locator(".ncp-diagram svg line").count(), 9);
-  assert.equal(await page.locator(".ncp-diagram svg g:has(line):has(path):has(text)").count(), 9);
+  assert.equal(await page.locator(".ncp-diagram svg line").count(), 10);
+  assert.equal(await page.locator(".ncp-diagram svg g:has(line):has(path):has(text)").count(), 10);
   assert.match(await page.locator(".ncp-diagram").textContent(), /Eₓ, МэВ/);
   assert.match(await page.locator(".ncp-diagram").textContent(), /0,044916 ± 0,000013/);
   const identityBox = await page.locator(bySection("identity")).boundingBox();
   const levelsBox = await page.locator(bySection("levels")).boundingBox();
   assert.equal(identityBox.y, levelsBox.y);
   assert.ok(Math.abs(identityBox.x + identityBox.width - levelsBox.x) <= 1);
-  assert.equal(await page.locator(bySection("geometry") + " .ncp-source").count(), 0);
+  assert.equal(await page.locator(bySection("geometry") + " .ncp-source").count(), 2);
   await save(page, "3.0.1.1-level-diagram-ru.png");
   await page.locator('[data-action="diagram"]').click();
   await page.locator('[data-action="more"]').click();
@@ -180,7 +186,7 @@ async function smoke(browser) {
   await page.getByText("Не удалось загрузить следующую страницу.").waitFor();
   assert.equal(await page.locator(bySection("levels") + " tbody tr").count(), 11);
   await page.locator('[data-action="more"]').click();
-  await page.getByText("Показано 13 · загружено 13 из 13").waitFor();
+  await page.getByText("13 из 13").waitFor();
   await page.keyboard.press("Escape");
   assert.equal(await page.locator(panel).isVisible(), false);
   assert.equal(

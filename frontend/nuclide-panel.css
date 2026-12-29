@@ -296,6 +296,8 @@
   margin-top: 8px;
 }
 .ncp-diagram figcaption {
+  display: flex;
+  justify-content: space-between;
   color: #4a6057;
   font-size: 12px;
 }
@@ -357,35 +359,171 @@
     padding-inline: 3px;
   }
 }
+#hubNuclideContent section:empty {
+  display: none;
+}
+.ncp-state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 10px 0 4px;
+  align-items: baseline;
+}
+.hub-nuclide-panel .ncp-link {
+  background: none;
+  padding: 0;
+  border: 0;
+  color: #146758;
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+}
+[data-section="levels"] th:nth-child(3):last-child {
+  width: 35%;
+}
+#hubNuclideContent [data-section="status"]:empty {
+  display: none;
+}
+#hubNuclideContent h3 .ncp-source {
+  font-weight: 400;
+}
+#hubNuclideContent .ncp-columns:has([data-section="mass"] table) {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+[data-section="mass"] th:nth-child(2) {
+  width: 39%;
+}
+[data-section="mass"] td:not(:first-child) {
+  text-align: right;
+}
+[data-section="mass"] .ncp-table {
+  margin: 8px 0;
+}
+@container (max-width:680px) {
+  #hubNuclideContent .ncp-columns:has([data-section="mass"] table) {
+    grid-template-columns: 1fr;
+  }
+}
+.ncp-density {
+  display: block;
+  margin: 10px 0;
+}
+.ncp-density-plot {
+  width: 100%;
+  display: block;
+  fill: currentColor;
+  font: 13px system-ui;
+}
+.hub-nuclide-panel [data-curve] {
+  width: 100%;
+  font: inherit;
+}
+[data-section="geometry"] .ncp-table {
+  margin-top: 8px;
+}
+[data-section="geometry"] .ncp-table :is(td, th) {
+  padding-inline: 1px;
+  text-align: center;
+}
+#ncp-sources dd {
+  text-align: start;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+#ncp-sources [data-cite]:focus {
+  outline: 1px solid #176658;
+  outline-offset: 2px;
+}
+#ncp-sources dl > div {
+  display: grid;
+  grid-template-columns: minmax(8em, 20%) minmax(0, 1fr);
+}
+#ncp-sources {
+  font-size: 14px;
+}
+
+@container (max-width:440px) {
+  #ncp-sources dl > div {
+    display: block;
+  }
+  #ncp-sources dt {
+    font-weight: 600;
+  }
+  #hubNuclideContent [data-section="mass"] th:first-child {
+    width: 27%;
+  }
+}
+.hub-nuclide-panel {
+  max-width: 100%;
+}
+[data-section="decays"] .ncp-table + .ncp-source {
+  display: block;
+  width: fit-content;
+  margin: 4px 0;
+}
+[data-section="q_values"] th:first-child {
+  width: 23%;
+}
+[data-section="q_values"] :is(td, th):not(:first-child) {
+  text-align: right;
+}
+@container (max-width:440px) {
+  [data-section="q_values"] th:first-child {
+    width: 22%;
+  }
+  [data-section="q_values"] .ncp-table :is(td, th) {
+    padding-inline: 1px;
+  }
+}
+
+#hubNuclideContent [data-section="extras"] h3:not(:first-child) {
+  margin-top: 16px;
+}
 .ncp-branch-bar {
   display: flex;
-  height: 12px;
-  overflow: hidden;
-  border: 1px solid #d5ded8;
-  border-radius: 4px;
-  background: #edf0ee;
-}
-.ncp-branch-bar span {
-  flex: none;
-}
-.ncp-branch-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  list-style: none;
-  padding: 0;
-  margin: 6px 0;
-}
-.ncp-branch-list li {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-.ncp-branch-color {
-  width: 9px;
-  height: 9px;
-  flex: none;
-  border: 1px solid #263d3855;
+  height: 8px;
+  margin: 8px 0 10px;
   border-radius: 2px;
+  overflow: hidden;
+  background: #e8edea;
+}
+.ncp-diagram svg {
+  touch-action: pinch-zoom;
+  user-select: none;
+  cursor: crosshair;
+}
+.ncp-selection {
+  fill: #1b856029;
+  stroke: #247253;
+  pointer-events: none;
+}
+.ncp-diagram.ncp-zoom text {
+  font-size: 13px;
+  font-weight: 500;
+}
+.ncp-pager {
+  justify-content: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.hub-nuclide-panel .ncp-pager button {
+  min-width: 38px;
+  padding: 0 8px;
+  height: 36px;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.ncp-diagram svg:focus:not(:focus-visible) {
+  outline: none;
+}
+.ncp-diagram svg:focus-visible {
+  outline: 1px solid #247253;
+  outline-offset: 2px;
+}
+.ncp-selected line {
+  stroke-width: 3;
+}
+.ncp-selected text {
+  font-weight: 650;
 }

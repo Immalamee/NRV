@@ -201,6 +201,7 @@ def parse_line(line):
         decay_category=cat,
         decay_diagnostic=diagnostic,
         decay_estimated=any(m.get("estimated") for m in modes),
+        spin=line[88:102].strip().rstrip("*"),
         half_life=(half + " " + line[78:80].strip() + " " + line[81:88].strip()).strip(),
         **display_segments(stable, modes, abundance),
     )
