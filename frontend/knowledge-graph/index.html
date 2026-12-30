@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>NRV · Knowledge Atlas</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="mark">NRV</div>
+    <div class="brand-divider"></div>
+    <div class="heading"><span class="breadcrumb">Knowledge Base</span><h1>Knowledge Atlas</h1></div>
+  </div>
+  <div class="status">
+    <span class="source-status"><span class="dot"></span><span id="sourceStatus">Reference snapshot · DEV 3.2.6</span></span>
+    <button id="refresh" hidden>↻ Refresh</button>
+    <button id="presentation" title="Toggle presentation view">Presentation mode</button>
+    <button id="export" class="export-btn" title="Export graph canvas as high resolution PNG">Export PNG</button>
+  </div>
+</header>
+<main>
+  <aside class="left">
+    <div class="panel-title">Filters</div>
+    <label class="search"><span class="search-icon" aria-hidden="true"></span><input id="search" aria-label="Search nodes" placeholder="Search isotope, EXFOR, DOI…"></label>
+    <div id="searchResults" class="results" hidden></div>
+    <div class="section-title"><span>Entity types</span><button id="allLayers" class="text-btn">Show all</button></div>
+    <div id="layers" class="layers"></div>
+    <div class="section-title">Relationships</div>
+    <label class="check"><input type="checkbox" id="direct" checked><span class="line-key"></span> Recorded links</label>
+    <label class="check"><input type="checkbox" id="derived" checked><span class="line-key derived"></span> RIPL scope candidates</label>
+    <div class="spacer"></div>
+    <button class="primary" id="example">Explore evidence chain <span aria-hidden="true">→</span></button>
+    <button id="reset">Reset view and filters</button>
+    <div class="hint">Drag to orbit · scroll to zoom<br>Shift + drag to pan · click to inspect</div>
+  </aside>
+  <section class="viewport" id="viewport">
+    <div class="graph-head">
+    <div class="graphHUD" aria-label="Graph statistics">
+      <div class="metric"><b id="nodeCount">–</b><span>Entities</span></div>
+      <div class="metric"><b id="edgeCount">–</b><span>Relationships</span></div>
+      <div class="metric"><b id="derivedCount">–</b><span>Scope matches</span></div>
+    </div>
+    <div class="camera" aria-label="Graph view controls">
+      <button id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
+      <button id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
+      <span class="tool-divider"></span>
+      <button id="mode" title="Switch between 2D and 3D projection">3D</button>
+      <button id="orbit" title="Toggle slow orbital rotation">Orbit</button>
+      <button id="fit" title="Fit graph to viewport">Fit</button>
+    </div>
+    </div>
+    <div class="plot"><canvas id="graph" aria-label="Interactive knowledge graph, click nodes to inspect relationships"></canvas></div>
+    <div class="graph-footer"><span class="line-key derived" aria-hidden="true"></span> Scope candidate ≠ validated fit</div>
+  </section>
+  <aside class="detail">
+    <div class="panel-title">Entity details</div>
+    <div id="detailBody"></div>
+    <div class="info-note">Automatically extracted scientific rules require review. Relationships use stored records and explicit numeric constraints.</div>
+  </aside>
+</main>
+<footer><span id="footerMeta">Reference snapshot · SHA-256 verified</span><span id="viewStatus">All entities visible</span></footer>
+<script src="snapshot.js"></script><script src="graph-core.js"></script><script src="viewer.js"></script>
+</body>
+</html>
